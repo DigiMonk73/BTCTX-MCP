@@ -128,7 +128,7 @@ COMMON_ERRORS = [
     ["\"A Deposit comes from External\"", "Deposit must be: from External, to one of your accounts"],
     ["\"A Transfer goes to another account: only a bitcoin account can send to itself\"", "Only a wallet or an exchange's BTC can send to itself (a consolidation); a dollar account can't"],
     ["\"A consolidation within the same wallet or exchange records only its network fee\"", "A transfer from a wallet (or an exchange's BTC) to itself needs its fee_amount in BTC"],
-    ["\"The header has the column ... more than once\"", "A column BitcoinTX reads may be in the header only once: remove or rename the others (a column BitcoinTX doesn't read, such as one of your own notes, may repeat)"],
+    ["\"The header has the column ... more than once\"", "A column BitcoinTX reads may be in the header only once: remove or rename the others (a column BitcoinTX doesn't read, such as one you added for yourself, may repeat)"],
     ["\"Date '...' is when the clocks change in ..., so its time is unclear\"", "A time without a timezone that your tax timezone's clocks skip or repeat (the hour daylight saving time starts or ends): write it with its offset, as the error shows, or in UTC (ending in Z)"],
     ["\"... a date with slashes that reads two ways\" (a warning)", "The rows import, read month first (05/03/2024 is May 3, 2024). If your file writes the day first, write its dates year first (2024-03-05)"],
     ["\"row N's cell in column X runs over more than one line\"", "Put that cell on one line: no cell may hold a line break. If it starts with a quote (\"), remove it: a stray quote joins the rows after it into one cell"],

@@ -24,11 +24,13 @@ All notable changes to BitcoinTX are documented in this file.
     one, which moves the price of that hour and, near midnight, the day.
     The row is refused now, with both readings to choose from ("…write it
     with its offset (2024-11-03T01:30:00-05:00 or
-    2024-11-03T01:30:00-06:00)"), as an exchange's file already was. In
-    `acquired_at`, which keeps only the day, the same refusal only when
-    the two readings are two different days (a tax timezone whose clocks
-    change at midnight, such as Havana's); elsewhere both are the same
-    day, read as before.
+    2024-11-03T01:30:00-06:00)"), as an exchange's file already was. So is
+    a date alone on a day its timezone left out (30 December 2011 in
+    Samoa), whose noon doesn't exist. In `acquired_at`, which keeps only
+    the day, a time gets the same refusal only when its two readings are
+    two different days (a tax timezone whose clocks change at midnight,
+    such as Havana's); elsewhere both are the same day, read as before,
+    and so is every date alone there.
   - **A date that reads two ways.** `05/03/2024` was read as May 3, with
     no note that a file writing the day first means 5 March. It is still
     read month first, and one warning in the preview now names the rows

@@ -638,11 +638,8 @@ def _optional_acquired_at(row: dict[str, str], row_number: int, tz) -> date | No
     try:
         acquired = _parse_date(text, tz)
         if acquired is not None:
-            # Only its day is kept, so a clock-change time is unclear only
-            # when its two readings are two days (clocks that change at
-            # midnight, a day a zone left out)
-            unclear = _clock_change(text, tz)
-            if unclear and local_date(unclear[0], tz) != local_date(unclear[1], tz):
+            unclear = _two_days(text, tz)
+            if unclear:
                 raise _clock_change_refused(row_number, "acquired_at", text, tz, unclear)
             return original_date(acquired, tz)
     except DateOutOfRange:
@@ -967,6 +964,19 @@ def _clock_change(date_str: str, tz) -> tuple[datetime, datetime] | None:
     naive = written[0].replace(hour=12) if written[2] else written[0]
     first, second = naive.replace(tzinfo=tz, fold=0), naive.replace(tzinfo=tz, fold=1)
     return (first, second) if first.utcoffset() != second.utcoffset() else None
+
+
+def _two_days(text: str, tz) -> tuple[datetime, datetime] | None:
+    """The two readings (_clock_change) of a time in `acquired_at`, when
+    they are two days in `tz`. Only its day is kept, so a clock-change time
+    is unclear only where the clocks change at midnight (Havana: 00:30 is
+    01:30 that day or 23:30 the day before). None for a date alone, which
+    BitcoinTX's export writes: it reads as it did."""
+    readings = _clock_change(text, tz)
+    if readings is None or _written(text)[2]:
+        return None
+    first, second = readings
+    return readings if local_date(first, tz) != local_date(second, tz) else None
 
 
 def _two_readings(text: str) -> tuple[date, date] | None:

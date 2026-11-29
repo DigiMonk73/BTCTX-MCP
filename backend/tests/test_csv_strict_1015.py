@@ -16,9 +16,13 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 import pytest
+from fastapi.testclient import TestClient
 
+from backend.main import app
+from backend.schemas.entry_import import EntryRow
 from backend.services.csv_import import parse_csv_file
-from backend.services.entry_import import _normalize_date
+from backend.services.entry_import import _normalize_date, validate_rows
+from backend.tests.conftest import default_login
 
 CHICAGO = ZoneInfo("America/Chicago")
 HEADER = "date,type,amount,from_account,to_account,cost_basis_usd"
@@ -136,6 +140,23 @@ def test_a_clock_change_time_is_refused_with_its_two_readings(text, first, secon
     assert r.transactions == []
 
 
+def test_the_import_refuses_a_clock_change_time_and_saves_nothing(fresh_app):
+    client = TestClient(app)
+    assert client.post("/api/login", json=default_login()).status_code == 200
+    assert client.put("/api/settings/tax-timezone", json={"timezone": "America/Chicago", "chosen": True}) \
+        .status_code == 200
+    text = "2024-11-03 01:30:00"
+    refused = clock_change(text, "2024-11-03T01:30:00-05:00", "2024-11-03T01:30:00-06:00")
+    file = csv_file(HEADER, "2024-11-02 10:00:00," + BUY, f"{text}," + BUY)
+    preview = client.post("/api/import/preview", files=file).json()
+    assert [(e["row_number"], e["message"]) for e in preview["errors"]] == [(3, refused)]
+    assert preview["can_import"] is False
+    r = client.post("/api/import/execute", files=file)
+    assert r.status_code == 400, r.text
+    assert refused in r.json()["detail"]
+    assert client.get("/api/transactions").json() == []
+
+
 def test_a_date_alone_on_a_day_its_zone_left_out_is_refused_too():
     """Samoa went from 29 to 31 December 2011: a date alone is its noon, and that day has none."""
     r = parse(HEADER, "2011-12-30," + BUY, "2011-12-29," + BUY, tz=ZoneInfo("Pacific/Apia"))
@@ -187,11 +208,18 @@ def test_a_date_originally_acquired_that_is_one_day_or_the_day_before_is_refused
     assert r.transactions == []
 
 
-def test_a_date_originally_acquired_on_a_day_its_zone_left_out_is_refused():
-    r = parse(DEPOSIT_HEADER, DEPOSIT + "2011-12-30", tz=ZoneInfo("Pacific/Apia"))
+def test_a_time_originally_acquired_on_a_day_its_zone_left_out_is_refused():
+    r = parse(DEPOSIT_HEADER, DEPOSIT + "2011-12-30 10:00:00", tz=ZoneInfo("Pacific/Apia"))
     assert said(r.errors) == [(2, "acquired_at", (
-        "Date '2011-12-30' is when the clocks change in Pacific/Apia, so its time is unclear: write it with its "
-        "offset (2011-12-30T12:00:00-10:00 or 2011-12-30T12:00:00+14:00)."))]
+        "Date '2011-12-30 10:00:00' is when the clocks change in Pacific/Apia, so its time is unclear: write it "
+        "with its offset (2011-12-30T10:00:00-10:00 or 2011-12-30T10:00:00+14:00)."))]
+
+
+def test_a_date_alone_originally_acquired_is_read_as_before_even_on_that_day():
+    """BitcoinTX's export writes acquired_at as a date alone, so a date alone is never refused here. The one
+    it reads a day late (Samoa's left-out day, as every version has) is not this change's to move."""
+    r = parse(DEPOSIT_HEADER, DEPOSIT + "2011-12-30", tz=ZoneInfo("Pacific/Apia"))
+    assert r.errors == [] and r.transactions[0]["acquired_at"].isoformat() == "2011-12-31"
 
 
 @pytest.mark.parametrize("text, tz, day", [
@@ -215,6 +243,19 @@ def test_the_ais_import_reads_a_clock_change_time_as_it_did():
     assert _normalize_date("05/03/2024", CHICAGO) == "2024-05-03T17:00:00Z"
 
 
+@pytest.mark.parametrize("field, text, tz", [
+    ("date", "2024-11-03 01:30:00", CHICAGO),
+    ("acquired_at", "2024-03-10 00:30:00", ZoneInfo("America/Havana")),
+    ("acquired_at", "05/03/2021", CHICAGO),
+])
+def test_the_ais_rows_pass_the_row_check_as_they_did(field, text, tz):
+    """The same row check reads the AI's rows (validate_rows): none of the file's refusals or its warning."""
+    entry = dict(date="2024-06-01T10:00:00Z", type="Deposit", amount="0.1", from_account="External",
+                 to_account="Wallet", source="MyBTC", cost_basis_usd="5000")
+    [prepared] = validate_rows([EntryRow(**{**entry, field: text})], tz)
+    assert prepared.result.errors == [] and prepared.result.warnings == []
+
+
 # A date that reads two ways
 
 def two_ways(rows, example, month_first, day_first):
@@ -231,6 +272,23 @@ def test_dates_that_read_two_ways_are_named_in_one_warning():
     assert [t["timestamp"] for t in r.transactions] == [
         datetime(2024, 5, 3, 12, tzinfo=timezone.utc), datetime(2024, 5, 4, 10, tzinfo=timezone.utc),
         datetime(2024, 6, 7, 10, tzinfo=timezone.utc)]
+
+
+def test_the_warning_comes_first_and_says_a_row_with_two_such_dates_once():
+    """The preview shows a file's first warnings: this one is about the whole file, so it leads."""
+    r = parse(DEPOSIT_HEADER,
+              "2024-06-02T10:00:00Z,Deposit,0.1,External,Wallet,5000,MyBTC,2021-03-14",
+              "06/01/2024 10:00:00,Deposit,0.1,External,Wallet,5000,MyBTC,05/03/2021")
+    assert said(r.warnings) == [
+        two_ways("Row 3 writes", "06/01/2024", "June 1, 2024", "2024-01-06"),
+        (3, "date", "Row is not in chronological order. Import will sort by date.")]
+
+
+def test_past_twenty_rows_the_rest_are_counted():
+    r = parse(HEADER, *["05/03/2024," + BUY] * 25)
+    listed = ", ".join(str(n) for n in range(2, 22))
+    assert said(r.warnings) == [two_ways(f"Rows {listed}, … and 5 more write", "05/03/2024", "May 3, 2024",
+                                         "2024-03-05")]
 
 
 def test_one_row_is_said_as_one():
@@ -254,11 +312,15 @@ def test_a_date_originally_acquired_that_reads_two_ways_is_named_too():
 
 
 def test_the_preview_shows_the_warning_and_the_file_still_imports(auth_client):
+    auth_client.delete("/api/transactions/delete_all?confirm=DELETE")
     file = csv_file(HEADER, "05/03/2024," + BUY)
     body = auth_client.post("/api/import/preview", files=file).json()
     assert body["errors"] == [] and body["can_import"] is True
     row, column, message = two_ways("Row 2 writes", "05/03/2024", "May 3, 2024", "2024-03-05")
     assert {"row_number": row, "column": column, "message": message, "severity": "warning"} in body["warnings"]
+    r = auth_client.post("/api/import/execute", files=file)
+    assert r.status_code == 200, r.text
+    assert [tx["timestamp"][:10] for tx in auth_client.get("/api/transactions").json()] == ["2024-05-03"]
 
 
 # The Instructions PDF
