@@ -369,7 +369,7 @@ test("River: with one of each nothing is asked; with two of each the file's exch
 
 /** What the switch moves for that sale (long-term, bought on the exchange in 2023): from K, reported without its
  * basis, to L, on no 1099-DA (5.7); the box a sentence of its own (5.8). Its time is Chicago's, the test's tax timezone. */
-const BOX_MOVE = "2025-03-03 09:00 · Sell · 0.10000000 BTC — Form 8949 box K -> L.";
+const BOX_MOVE = "2025-03-03 09:00 · Sell · 0.10000000 BTC — Form 8949 box K → L.";
 
 test("an exchange's 1099-DA switch: in 5.9's words, and past years' boxes move only once the owner says so", async ({
   authedPage: page,

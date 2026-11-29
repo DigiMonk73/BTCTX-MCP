@@ -3,7 +3,7 @@
 // Assistant prompt, and About BitcoinTX.
 import {
   test, expect, seedKnownLedger, createTx, listTx, loginViaUi, acceptDialogs, openSection, python, USER, PASSWORD,
-  REPO, BLOCKED_KEY_FOLDER, sendConfirmed, SAVE_ANYWAY, AI_SERVER_NAME,
+  REPO, BLOCKED_KEY_FOLDER, sendConfirmed, saveForm, SAVE_ANYWAY, AI_SERVER_NAME,
 } from "./fixtures";
 import { request as playwrightRequest, type Page } from "@playwright/test";
 import { readFileSync, readdirSync, rmSync, statSync } from "node:fs";
@@ -45,7 +45,7 @@ test("changing the tax timezone moves a sale across the year boundary", async ({
   await page.getByRole("region", { name: "Account" }).getByRole("button", { name: "Save", exact: true }).click();
   // It moves earlier tax years' figures: asked first, the sale under both years (2.0 spec 5.8, #353)
   const dialog = page.getByRole("dialog", { name: "Change an earlier tax year?" });
-  await expect(dialog).toContainText(/tax year 2024 -> 2025/i);
+  await expect(dialog).toContainText(/tax year 2024 → 2025/i);
   await dialog.getByRole("button", { name: SAVE_ANYWAY }).click();
   await expect(page.getByText("Tax timezone set to Asia/Tokyo. Gains were recalculated.")).toBeVisible();
   expect((await historyCsv(page, 2024)).match(/Sell/g)).toHaveLength(1);
@@ -505,6 +505,28 @@ test("ledger review lists a $0 spend and changes nothing", async ({ authedPage: 
   expect(await listTx(page.request)).toEqual(before);
 });
 
+test("ledger review: a row's Edit opens its transaction in the form, and a save clears the row (#1016)", async ({ authedPage: page }) => {
+  await seedKnownLedger(page.request);
+  const spend = await createTx(page.request, {
+    type: "Withdrawal", timestamp: "2024-06-01T15:00:07Z", from_account_id: 2, to_account_id: 99,
+    amount: "0.01", proceeds_usd: "0", fee_amount: "0", fee_currency: "BTC", purpose: "Spent",
+  });
+  await openSettings(page, "Ledger Review");
+  const review = page.getByRole("region", { name: "Ledger review" });
+  const row = review.getByRole("listitem").filter({ hasText: `#${spend.id} · ` });
+  await row.getByRole("button", { name: "Edit" }).click();
+  await expect(page.getByRole("heading", { name: "Edit Transaction" })).toBeVisible();
+  // That transaction, not another: its own amount and its $0 proceeds
+  await expect(page.getByLabel("Amount", { exact: true })).toHaveValue("0.01");
+  await page.getByLabel("Proceeds (USD)").fill("650");
+  await saveForm(page, "Update Transaction");
+
+  // Still on Settings, the review asked again: the row is gone
+  await expect(review.getByText("Nothing to review.")).toBeVisible();
+  const saved = (await listTx(page.request)).find((t) => t.id === spend.id)!;
+  expect(Number(saved.gross_proceeds_usd)).toBe(650);
+});
+
 test("ledger review: a My BTC deposit without its original date is a folded reminder (#128)", async ({ authedPage: page }) => {
   await seedKnownLedger(page.request);
   const mine = await createTx(page.request, {
@@ -542,7 +564,7 @@ test("ledger review prices a day-valued fee again after asking (#144)", async ({
   const title = "Values priced at the day's price that the hour would change";
   await expect(review.getByText(`${title}: 1`)).toBeVisible();
   const item = review.getByRole("listitem").filter({ hasText: `#${transfer.id} · ` });
-  await expect(item).toContainText("Fee value $6.00 -> $5.00.");
+  await expect(item).toContainText("Fee value $6.00 → $5.00.");
   const apply = review.getByRole("button", { name: "Apply to the ticked ones" });
   await expect(apply).toBeDisabled();
   await item.getByRole("checkbox").check();
