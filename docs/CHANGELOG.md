@@ -66,12 +66,12 @@ All notable changes to BitcoinTX are documented in this file.
   every inline `code` now takes it.
 
 ### Documentation
-- **How to judge an `npm audit` finding in the StartOS package**
-  (`docs/STARTOS-PACKAGE.md`, "Bumping the SDK"): whether the module is in
-  the built package, whether the package calls it, how old the releases a
-  fix brings are, and never `--force`. With the two findings of
-  2026-11-29 as examples; neither can be reached, and the package's
-  lockfile is unchanged.
+- **How to judge an `npm audit` finding in the StartOS package** (for
+  #1032; `docs/STARTOS-PACKAGE.md`, "Bumping the SDK"): whether the module
+  is in the built package, whether anything in it can reach the module,
+  how old the releases a fix brings are, and never `--force`. With the two
+  findings of 2026-11-29 as examples; neither can be reached, and the
+  package's lockfile is unchanged.
 - **The CSV import's Instructions say what 2.0.3's import refuses**
   (#1022). The `amount` and `fee_amount` columns now say a bitcoin amount
   takes a point for decimals and no comma or thousands separator (#953),
