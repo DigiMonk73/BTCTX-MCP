@@ -122,13 +122,20 @@ plans for 2.0's documentation and its Start9 release, finished, are in
 | Code in a comment | What it is | Where |
 |---|---|---|
 | "2.0 spec 5.8", or a bare "5.13" beside it | a numbered section of the accounts spec; section 5 is the design (5.8 the past-year warning, 5.13 the screens…) | `docs/spec/2.0-accounts.md` |
-| "Q4", "Q11" with a spec section | one of the open questions the owner answered before the design (Q1 to Q21), each answer kept under its question | `docs/spec/2.0-accounts.md`, section 4 |
-| "decision 17" | one of the owner's numbered decisions on the plan's issue, each dated | #251; the spec's first page lists them |
+| "Q4", "Q11" with a spec section | one of the open questions of the accounts spec (Q1 to Q21), each with its recommendation; the owner accepted them as recommended, and a later change to one is in 5.18 | `docs/spec/2.0-accounts.md`, section 4 and the start of section 5 |
+| "decision 17" | one of the owner's numbered decisions on the plan's issue, each dated; the spec cites one where it applies | #251 |
 | "B5b", "B6p", "B10a" | a build step: one session and one pull request (B0 to B10b) | `docs/spec/2.0-accounts.md`, section 7 |
 | "P1" to "P7" | a planning phase: inventory, design, the try to break it, the build steps (P1 to P4), then later additions | `docs/spec/2.0-accounts.md`, its first page |
-| "#711, Q1" to "Q5" | a question the owner decided for choosing coins | `docs/spec/2.0-coin-choice.md`, section 11 |
+| "S2", "S7" | a finding of the review of how 1.x read its very old rows (#333), which the spec cites by its number | #333; `docs/spec/2.0-accounts.md`, section 7 |
+| "#711, Q1", or a bare "(Q1)" to "(Q5)" in the code that chooses coins | a question decided for choosing coins (by the owner; Q5 by the lead). In `chosen_coins`, `csv_choices`, `transfer_coins`, the picker and the report's "Coins you chose", a bare Q is this spec's, not the accounts spec's | `docs/spec/2.0-coin-choice.md`, section 11 |
+| "call (g)" | one of the calls the coin-choice plan made itself, lettered | `docs/spec/2.0-coin-choice.md`, section 3 |
 | "C1" to "C6" | a build step of choosing coins | `docs/spec/2.0-coin-choice.md`, section 9 |
 | "IRS digital asset FAQ Q60", or a bare "Q97" | a question of the IRS's digital asset FAQs, not one of the spec's: any number above Q21 is the IRS's, and a lower one is when the comment names the IRS | the spec's section 3 quotes the ones it relies on |
+
+Not the 2.0 spec's: a code beside an issue number ("D1, #253") is that
+issue's own; "D6" and "D7a" are steps of 2.0's documentation plan
+(`docs/archive/2.0-docs.md`); and "F1" to "F42" are the hardening
+findings of v0.9.2 (`docs/archive/HARDENING_FINDINGS.md`).
 
 ## Key files
 

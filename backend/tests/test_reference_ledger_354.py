@@ -149,7 +149,9 @@ def test_the_new_rows_use_only_new_accounts_but_the_split():
     row moves its year's totals and the holdings after it, never an older
     row's figures (test_old_rows_keep_their_figures)."""
     new = [r for r in raw_rows() if "since" in r]
-    assert {r["since"] for r in new} == {"2.0"}
+    # "2.0", or the later version that added the row ("2.0.4"): an earlier 2.x release's fixture
+    # leaves that one out (fixtures/make_reference_2x_db.py)
+    assert all(re.fullmatch(r"2\.\d+(\.\d+)?", r["since"]) for r in new), {r["since"] for r in new}
     assert all("since" in r for r in raw_rows() if "added" in r)  # so a 1.x release never gets one
     assert all({r["from_account_id"], r["to_account_id"]} <= NEW_ACCOUNTS | {EXTERNAL} for r in new if r != split_row())
     assert (split_row()["to_account_id"], split_row()["fee_amount"]) == (COLDCARD, "0")

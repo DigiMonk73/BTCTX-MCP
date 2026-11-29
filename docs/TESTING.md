@@ -536,7 +536,10 @@ for it in `reference_v2_0_3_figures.json` (`test_reference_2x.py`, which
 runs on every `reference_v2_*.db` there: migrated and recalculated, each
 must give its figures). The next migration then has a 2.x ledger to
 upgrade. `fixtures/make_reference_2x_db.py --release vX.Y.Z` makes a
-release's pair once it is tagged.
+release's pair once it is tagged. A reference row added after 2.0.3 is
+marked `"since"` the version that adds it (`"since": "2.0.4"`, not
+`"2.0"`): an earlier release's fixture then leaves it out, and its test
+still counts the rows that release knew.
 
 ## Yearly IRS templates
 

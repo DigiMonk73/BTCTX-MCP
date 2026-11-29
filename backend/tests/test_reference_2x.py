@@ -88,8 +88,20 @@ def test_the_fixture_is_the_reference_ledger_as_its_release_knew_it(fixture):
     seed_ledger = _script("seed_ledger")
     release = fixture.stem.removeprefix("reference_").replace("_", ".")
     rows = maker.rows_known_to(release, seed_ledger.LEDGER, seed_ledger.NOTES)
-    assert q(fixture, "SELECT COUNT(*) FROM transactions") == [(len(rows),)]
+    # Seeded in the file's order, so in id order
+    assert q(fixture, "SELECT type FROM transactions ORDER BY id") == [(row["type"],) for row in rows], (
+        f"the reference ledger changed: rerun fixtures/make_reference_2x_db.py --release {release}")
     assert q(fixture, "SELECT username FROM users") == [(maker.USER,)]  # a test login, nothing real
+
+
+@EACH
+def test_the_fixture_was_written_by_its_release(fixture):
+    """The release's own code recalculated it and says so (recalculated_by: its version, its schema's
+    head, the tax timezone): a file made with later code would name that code."""
+    version = fixture.stem.removeprefix("reference_v").replace("_", ".")
+    [(by,)] = q(fixture, "SELECT value FROM app_settings WHERE key = 'recalculated_by'")
+    assert by.split()[0] == version, by
+    assert by.split()[1:] == [q(fixture, "SELECT version_num FROM alembic_version")[0][0], "UTC"], by
 
 
 def test_a_row_marked_since_a_later_version_is_left_out(tmp_path):

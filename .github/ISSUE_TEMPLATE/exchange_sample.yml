@@ -26,7 +26,7 @@ body:
     id: export
     attributes:
       label: Which export, and when you downloaded it
-      description: "The exchange's name for the report and where you got it, and the month you downloaded it (formats change)."
+      description: "The exchange's name for the report and where you got it, and the month you downloaded it (formats change). If the exchange isn't in the list above, name it here too."
       placeholder: "Kraken: History > Export > Ledgers, downloaded 2026-11"
     validations:
       required: true

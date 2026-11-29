@@ -9,7 +9,8 @@ reference_1x.db is for 1.x (make_reference_1x_db.py, whose steps these are):
   release's own app, on a throwaway database, claims its install, sets the
   tax timezone to UTC, adds the ledger's accounts and takes every row of
   testdata/reference_ledger.json the release knows (a row marked "since" a
-  later version is left out) through its API, with the price source off.
+  later version is left out, and so are the "priced" rows, which need a
+  stored price) through its API, with the price source off.
   Its session and AI-key hashes are then deleted and the file vacuumed: the
   repository is public.
 - the figures: what the latest code (by default the commit this branch
@@ -88,7 +89,9 @@ def make(release: str, figures_from: str) -> None:
 def _run_on(ref: str, work: Path, *step: str) -> None:
     """This file again, in a child process whose `backend` is `ref`'s."""
     code = Path(tempfile.mkdtemp(prefix="code-", dir=work))
-    archive = subprocess.run(["git", "-C", str(ROOT), "archive", ref, "backend"], check=True, capture_output=True)
+    # VERSION too: without it the release calls itself "unknown" in what it saves (recalculated_by)
+    archive = subprocess.run(["git", "-C", str(ROOT), "archive", ref, "backend", "VERSION"], check=True,
+                             capture_output=True)
     subprocess.run(["tar", "-x", "-C", str(code)], input=archive.stdout, check=True)
     (work / "dist").mkdir(exist_ok=True)  # the app serves no page here
     env = {k: v for k, v in os.environ.items() if not k.startswith("BTCTX_") and k != "DEBUG"}

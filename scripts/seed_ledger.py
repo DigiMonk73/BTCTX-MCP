@@ -90,7 +90,9 @@ def ledger_rows(with_prices: bool = False) -> list[dict]:
     """Every transaction to create, oldest first, each as the API takes it
     but for its keys, which create_rows turns into ids
     (testdata/reference_ledger.json without its notes: "why", "since",
-    which marks a row 2.0 added, "added", the change that added it, and
+    which marks a row 2.0 added ("2.0") or the later version that did
+    ("2.0.4": a 2.x release's fixture leaves out a row newer than itself,
+    backend/tests/fixtures/make_reference_2x_db.py), "added", the change that added it, and
     "priced"). The rows marked "priced" only with_prices: they take a value
     from the stored-price fixture, which a server has only once
     store_prices put it in its database (#715)."""
