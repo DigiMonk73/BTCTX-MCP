@@ -334,6 +334,15 @@ WHEN_NOTHING_IS_ASKED: dict[str, str] = {
 # recording has no price there, as the Edit form says (#1001)
 MEMPOOL_ALONE = ("Your Mempool has prices only from when it began recording: for an older hour, unless BitcoinTX "
                  "already has its price, type the value.")
+# Public price sites through Tor, after CHECKS' advice: Bitstamp refuses
+# BitcoinTX's requests there (#241), so an older hour may have no price, as
+# the Edit form says, under each answer to "Download the price history once
+# without Tor?" but Yes (priceStatus.ts, throughTorRefused and torWarning;
+# #1011)
+THROUGH_TOR = ("Through Tor, Bitstamp currently refuses BitcoinTX's requests, so an older hour may have no price: "
+               "{then}.")
+THEN_UNANSWERED = "then type the value, or let BitcoinTX download the price history once without Tor when it asks"
+THEN_KEPT_ON_TOR = "then type the value (you chose to keep the price history on Tor)"
 
 
 LISTED_FROM = Decimal("1.00")
@@ -524,7 +533,8 @@ def _lots_made(db: Session, tz) -> dict[int, dict[str, Any]]:
 def advice(key: str) -> str:
     """A check's advice for the price choice in use: CHECKS' own, or, for a
     value to fill from a price, WHEN_NOTHING_IS_ASKED's while BitcoinTX asks
-    no one, and MEMPOOL_ALONE after it while it asks your Mempool alone."""
+    no one, MEMPOOL_ALONE after it while it asks your Mempool alone, and
+    THROUGH_TOR after it while public price sites are asked through Tor."""
     settings = outbound.current()
     if key not in WHEN_NOTHING_IS_ASKED:
         return CHECKS[key][1]
@@ -533,6 +543,9 @@ def advice(key: str) -> str:
         return WHEN_NOTHING_IS_ASKED[key].format(why=why)
     if settings.own_node and not settings.mempool_fallback:
         return f"{CHECKS[key][1]} {MEMPOOL_ALONE}"
+    if settings.proxy_url and settings.public_allowed and not settings.history_direct:
+        kept_on_tor = outbound.without_tor_answer() == "no"
+        return f"{CHECKS[key][1]} {THROUGH_TOR.format(then=THEN_KEPT_ON_TOR if kept_on_tor else THEN_UNANSWERED)}"
     return CHECKS[key][1]
 
 
