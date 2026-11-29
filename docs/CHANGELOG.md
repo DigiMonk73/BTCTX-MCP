@@ -4,6 +4,19 @@ All notable changes to BitcoinTX are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Docker: BitcoinTX can answer only at the names you list** (#1010). Set
+  `BTCTX_ALLOWED_HOSTS` to the names you reach BitcoinTX by, separated by
+  commas (`localhost`, or the name your reverse proxy serves it at). A
+  request asked under any other name is refused before the sign-in or any
+  page, with a message naming the address asked, so a web page that points
+  a name of its own at your BitcoinTX reaches nothing, not even the sign-in.
+  `127.0.0.1` and `localhost` always work, and the log says at the start
+  which names BitcoinTX answers at. Nothing changes unless you set
+  it, and nothing changes on StartOS, which already refuses a name it
+  doesn't serve, or in the Mac app, which answers only at this computer.
+
 ### Fixed
 
 - **BitcoinTX's own CSV import no longer reads four kinds of hand-made
