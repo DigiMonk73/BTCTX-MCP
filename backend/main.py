@@ -55,10 +55,12 @@ ALLOWED_ORIGINS = cors_origins(os.getenv("CORS_ALLOW_ORIGINS"))
 from backend.database import init_db, get_db, SessionLocal
 from backend.session_auth import end_session, require_login, session_user_id, start_session
 from backend.security_headers import (
+    AllowedHostsMiddleware,
     CrossSiteGuardMiddleware,
     LocalAddressOnlyMiddleware,
     PageVersionMiddleware,
     SecurityHeadersMiddleware,
+    say_allowed_hosts,
 )
 from backend.services import ai_key
 from backend.unexpected_errors import UnexpectedErrorMiddleware, log_unexpected
@@ -292,6 +294,7 @@ async def lifespan(app: FastAPI):
     file, and with public price sites chosen the hourly price history's
     download."""
     _read_timezone_names()
+    say_allowed_hosts()
     init_db()
     _prepare_first_run()
     _load_network_settings()
@@ -360,6 +363,10 @@ app.add_middleware(
     session_cookie=SESSION_COOKIE,
     max_age=SESSION_MAX_AGE,
 )
+# Outside the body limit, which a name BitcoinTX isn't served at never
+# reaches: a server answers only the names in BTCTX_ALLOWED_HOSTS, when its
+# operator set it (421 otherwise), Docker's form of the Mac app's rule (#1010).
+app.add_middleware(AllowedHostsMiddleware)
 # Outside those: an error no route handled answers one fixed sentence and
 # leaves only its type in the log (unexpected_errors.py, #430).
 app.add_middleware(UnexpectedErrorMiddleware)
