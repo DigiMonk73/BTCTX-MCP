@@ -49,6 +49,7 @@ def repos(tmp_path, monkeypatch):
     (proj / "scripts").mkdir(parents=True)
     (proj / "startos").mkdir()
     shutil.copy(SCRIPT, proj / "scripts" / "start9-pull.sh")
+    shutil.copy(SCRIPT.parent / "image_digest.py", proj / "scripts" / "image_digest.py")
     (proj / "startos" / "main.ts").write_text("one\ntwo\n")
     git(tmp_path, "init", "-q", "-b", "develop", str(proj))
     git(proj, "add", "-A")
@@ -287,30 +288,32 @@ def test_a_record_committed_without_the_take_back_doesnt_count(repos):
 
 
 IMAGE = "ghcr.io/digimonk73/btctx-mcp:v1.0.0"
-DIGEST = "@sha256:" + "ab" * 32
 MANIFEST_TS = ("export const manifest = setupManifest({{\n  images: {{\n    main: {{\n      source: {{\n"
-               "        dockerTag: '{}',\n      }},\n      arch: ['x86_64', 'aarch64'],\n    }},\n  }},\n}})\n")
+               "        dockerTag:{},\n      }},\n      arch: ['x86_64', 'aarch64'],\n    }},\n  }},\n}})\n")
+PLAIN = f" '{IMAGE}'"
+WITH_DIGEST = f"\n          '{IMAGE}@sha256:{'ab' * 32}'"  # on its own line, as the formatter puts a long one
 
 
 def manifests(proj, fork):
     """The package's manifest in each: startos/ with the plain tag, the
     mirror and Start9's fork with the image's digest beside it (#1009)."""
     mirror = Path(os.environ["MIRROR_URL"])
-    (proj / "startos" / "manifest").mkdir()
-    (proj / "startos" / "manifest" / "index.ts").write_text(MANIFEST_TS.format(IMAGE))
+    (proj / "startos" / "startos" / "manifest").mkdir(parents=True)
+    (proj / "startos" / "startos" / "manifest" / "index.ts").write_text(MANIFEST_TS.format(PLAIN))
     git(proj, "add", "-A")
     git(proj, "commit", "-qm", "the manifest")
-    (mirror / "manifest").mkdir()
-    (mirror / "manifest" / "index.ts").write_text(MANIFEST_TS.format(IMAGE + DIGEST))
+    (mirror / "startos" / "manifest").mkdir(parents=True)
+    (mirror / "startos" / "manifest" / "index.ts").write_text(MANIFEST_TS.format(WITH_DIGEST))
     git(mirror, "add", "-A")
     git(mirror, "commit", "-qm", f"Sync from DigiMonk73/BTCTX-MCP@{git(proj, 'rev-parse', '--short', 'HEAD').strip()} (1.0.0:0)")
     git(fork, "pull", "-q")
-    return proj / "startos" / "manifest" / "index.ts", fork / "manifest" / "index.ts"
+    return proj / "startos" / "startos" / "manifest" / "index.ts", fork / "startos" / "manifest" / "index.ts"
 
 
 def test_their_change_beside_the_images_digest_is_taken_without_the_digest(repos):
-    """The mirror's tag line has the digest, startos/'s doesn't: their
-    change to the line under it must still apply here, and count as taken."""
+    """The mirror's tag has the digest, on a line of its own; startos/'s
+    doesn't. Their change to the line under it must still apply here, and
+    count as taken."""
     proj, fork = repos
     ours, theirs = manifests(proj, fork)
     theirs.write_text(theirs.read_text().replace("'aarch64']", "'aarch64', 'riscv64']"))
@@ -319,7 +322,7 @@ def test_their_change_beside_the_images_digest_is_taken_without_the_digest(repos
     git(proj, "switch", "-qc", "start9-changes")
     applied = run(proj, "--apply", **FORKED)
     assert applied.returncode == 0, applied.stderr
-    assert ours.read_text() == MANIFEST_TS.format(IMAGE).replace("'aarch64']", "'aarch64', 'riscv64']")
+    assert ours.read_text() == MANIFEST_TS.format(PLAIN).replace("'aarch64']", "'aarch64', 'riscv64']")
     git(proj, "add", "-A")
     git(proj, "commit", "-qm", "Take Start9's architecture")
     assert run(proj, "--check", **FORKED).returncode == 0
@@ -332,4 +335,15 @@ def test_a_digest_of_theirs_is_nothing_to_take(repos):
     _, theirs = manifests(proj, fork)
     theirs.write_text(theirs.read_text().replace("ab" * 32, "cd" * 32))
     git(fork, "commit", "-qam", "Start9 pins another digest")
-    assert run(proj, "--check", **FORKED).returncode == 0
+    checked = run(proj, "--check", **FORKED)
+    assert checked.returncode == 0 and "nothing to take" in checked.stdout
+
+
+def test_a_tag_of_theirs_is_theirs_to_take(repos):
+    """Only the digest is left out: another image tag on their fork is a
+    change like any other."""
+    proj, fork = repos
+    _, theirs = manifests(proj, fork)
+    theirs.write_text(theirs.read_text().replace("v1.0.0", "v1.0.1"))
+    git(fork, "commit", "-qam", "Start9 names another version")
+    assert run(proj, "--check", **FORKED).returncode == 1

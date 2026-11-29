@@ -18,8 +18,9 @@ IMAGE = "ghcr.io/digimonk73/btctx-mcp:v2.0.3"
 OCI_INDEX = "application/vnd.oci.image.index.v1+json"
 CHALLENGE = 'Bearer realm="https://ghcr.io/token",service="ghcr.io",scope="repository:digimonk73/btctx-mcp:pull"'
 MANIFEST = ("export const manifest = setupManifest({{\n  images: {{\n    main: {{\n      source: {{\n"
-            "        // published by image.yml\n        dockerTag: '{}',\n      }},\n"
+            "        // published by image.yml\n        dockerTag:{}'{}',\n      }},\n"
             "      arch: ['x86_64', 'aarch64'],\n    }},\n  }},\n}})\n")
+ONE_LINE, OWN_LINE = " ", "\n          "  # the tag beside dockerTag, or under it as the formatter puts a long one
 
 
 def _script():
@@ -107,23 +108,27 @@ def test_only_bitcointxs_image_at_a_released_version_is_looked_up(image):
 def test_write_puts_the_digest_on_the_one_tag_line(tmp_path):
     script = _script()
     manifest = tmp_path / "index.ts"
-    manifest.write_text(MANIFEST.format(IMAGE))
+    manifest.write_text(MANIFEST.format(ONE_LINE, IMAGE))
     line = f"dockerTag: '{IMAGE}@{DIGEST}',"
     assert script.write_digest(manifest, registry()) == line
-    assert manifest.read_text() == MANIFEST.format(f"{IMAGE}@{DIGEST}")
-    # Again on what it wrote: the same line, the file as it is
+    assert manifest.read_text() == MANIFEST.format(OWN_LINE, f"{IMAGE}@{DIGEST}")
+    # Again on what it wrote: the same tag, the file as it is
     assert script.write_digest(manifest, registry()) == line
-    assert manifest.read_text() == MANIFEST.format(f"{IMAGE}@{DIGEST}")
+    assert manifest.read_text() == MANIFEST.format(OWN_LINE, f"{IMAGE}@{DIGEST}")
+    # And back: the manifest as startos/ has it, without asking the registry
+    assert script.without_digest(manifest.read_text()) == MANIFEST.format(ONE_LINE, IMAGE)
+    assert script.without_digest(MANIFEST.format(ONE_LINE, IMAGE)) == MANIFEST.format(ONE_LINE, IMAGE)
+    assert script.without_digest("export const x = 1\n") == "export const x = 1\n"
 
 
 @pytest.mark.parametrize("text, why", [
-    (MANIFEST.format(IMAGE).replace("dockerTag", "dockerImage"), "exactly one dockerTag line"),
-    (MANIFEST.format(IMAGE) + MANIFEST.format(IMAGE), "exactly one dockerTag line"),
-    (MANIFEST.format(IMAGE) + "// dockerTag is above\n", "exactly one dockerTag line"),
-    (MANIFEST.format(IMAGE).replace(f"'{IMAGE}'", f'"{IMAGE}"'), "exactly one dockerTag line"),
-    (MANIFEST.format(IMAGE).replace(f"'{IMAGE}',", "tag(),"), "exactly one dockerTag line"),
-    (MANIFEST.format("ghcr.io/someone/else:v1.0.0"), "released version"),
-    (MANIFEST.format(f"{IMAGE}@sha256:" + "ef" * 32), "the registry's is"),
+    (MANIFEST.format(ONE_LINE, IMAGE).replace("dockerTag", "dockerImage"), "exactly one dockerTag"),
+    (MANIFEST.format(ONE_LINE, IMAGE) + MANIFEST.format(ONE_LINE, IMAGE), "exactly one dockerTag"),
+    (MANIFEST.format(ONE_LINE, IMAGE) + "// dockerTag is above\n", "exactly one dockerTag"),
+    (MANIFEST.format(ONE_LINE, IMAGE).replace(f"'{IMAGE}'", f'"{IMAGE}"'), "exactly one dockerTag"),
+    (MANIFEST.format(ONE_LINE, IMAGE).replace(f"'{IMAGE}',", "tag(),"), "exactly one dockerTag"),
+    (MANIFEST.format(ONE_LINE, "ghcr.io/someone/else:v1.0.0"), "released version"),
+    (MANIFEST.format(OWN_LINE, f"{IMAGE}@sha256:" + "ef" * 32), "the registry's is"),
 ])
 def test_write_leaves_a_file_it_doesnt_know_as_it_is(tmp_path, text, why):
     script = _script()
@@ -141,13 +146,31 @@ def test_a_registry_out_of_reach_stops_the_command_with_the_reason(tmp_path, mon
     import sys
 
     manifest = tmp_path / "index.ts"
-    manifest.write_text(MANIFEST.format(IMAGE))
+    manifest.write_text(MANIFEST.format(ONE_LINE, IMAGE))
     monkeypatch.setenv("IMAGE_REGISTRY_URL", "http://127.0.0.1:9")  # the discard port: nothing answers
     done = subprocess.run([sys.executable, str(ROOT / "scripts" / "image_digest.py"), "--write", str(manifest)],
                           capture_output=True, text=True)
     assert done.returncode == 1 and done.stdout == ""
     assert done.stderr.startswith("image_digest.py: can't reach 127.0.0.1:9")
-    assert manifest.read_text() == MANIFEST.format(IMAGE)
+    assert manifest.read_text() == MANIFEST.format(ONE_LINE, IMAGE)
+
+
+def test_the_digest_line_is_as_the_packages_formatter_writes_it(tmp_path):
+    """Start9's build formats the package before it packs: a line it would
+    change makes their package differ from the mirror's commit."""
+    import shutil
+    import subprocess
+
+    prettier = ROOT / "startos" / "node_modules" / ".bin" / "prettier"
+    if shutil.which("node") is None or not prettier.exists():
+        pytest.skip("needs node and startos/node_modules (npm ci in startos/)")
+    written = tmp_path / "index.ts"
+    shutil.copy(ROOT / "startos" / "startos" / "manifest" / "index.ts", written)
+    _script().write_digest(written, registry())
+    assert f"v{(ROOT / 'VERSION').read_text().strip()}@{DIGEST}" in written.read_text()
+    checked = subprocess.run([str(prettier), "--config", ".prettierrc", "--check", str(written)],
+                             cwd=ROOT / "startos", capture_output=True, text=True)
+    assert checked.returncode == 0, checked.stdout + checked.stderr
 
 
 def test_the_real_manifest_has_the_line_write_knows():

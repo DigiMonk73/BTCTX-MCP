@@ -6,6 +6,7 @@ choice, 2026-11-29).
 
     scripts/image_digest.py ghcr.io/digimonk73/btctx-mcp:v2.0.3   # prints sha256:...
     scripts/image_digest.py --write <mirror>/startos/manifest/index.ts
+    scripts/image_digest.py --plain < manifest/index.ts            # the manifest as startos/ has it
 
 Start9 builds its package from the mirror days after our release, fetching
 the image the manifest names. A tag can be pointed at another image later;
@@ -21,10 +22,18 @@ architecture's, which wouldn't select the other. It is worked out here from
 the bytes the registry sends (their SHA-256), compared with the registry's
 own header, and the list must hold both linux/amd64 and linux/arm64.
 
---write changes the file's one dockerTag line and prints it. It refuses a
-file without exactly one such line naming BitcoinTX's image at a released
-version. A line that already carries a digest must carry this one. Anything
-it can't do exits 1 with the reason, before the caller pushes anything.
+--write changes the file's one dockerTag and prints it. With the digest
+the value passes the line's width, so it goes on a line of its own, as the
+package's formatter writes it: Start9's build formats the package, and must
+find nothing to change. It refuses a file without exactly one dockerTag
+naming BitcoinTX's image at a released version. One that already carries a
+digest must carry this one. Anything it can't do exits 1 with the reason,
+before the caller pushes anything.
+
+--plain is the other way, without the registry: the manifest on stdin with
+its digest taken out, the tag back on its line, as startos/ has it. So
+scripts/start9-pull.sh compares what Start9 changed with startos/'s own
+lines. A manifest it doesn't know goes through as it is.
 
 IMAGE_REGISTRY_URL  the registry's address, to try it against a local
                     stand-in (default: https://<the image's registry>)
@@ -40,7 +49,8 @@ import urllib.request
 from pathlib import Path
 
 IMAGE = re.compile(r"(?P<registry>ghcr\.io)/(?P<repository>digimonk73/btctx-mcp):(?P<tag>v\d+\.\d+\.\d+)")
-TAG_LINE = re.compile(r"^(?P<before>\s+dockerTag: ')(?P<image>[^'@\s]+)(?P<digest>@sha256:[0-9a-f]{64})?(?P<after>',)$",
+# The tag on dockerTag's own line, or on the next line when the digest makes it too long for one
+TAG_LINE = re.compile(r"^(?P<indent>[ \t]+)dockerTag:(?: |\n[ \t]+)'(?P<image>[^'@\s]+)(?P<digest>@sha256:[0-9a-f]{64})?',$",
                       re.MULTILINE)
 INDEX_TYPES = ("application/vnd.oci.image.index.v1+json", "application/vnd.docker.distribution.manifest.list.v2+json")
 PLATFORMS = {("linux", "amd64"), ("linux", "arm64")}
@@ -113,25 +123,42 @@ def index_digest(image: str, get=_get) -> str:
     return digest
 
 
+def _the_tag(text: str, where: str) -> re.Match:
+    """The text's one dockerTag, as the package writes it."""
+    if len(TAG_LINE.findall(text)) != 1 or text.count("dockerTag") != 1:
+        raise Refused(f"{where} doesn't have exactly one dockerTag as the package writes it")
+    return TAG_LINE.search(text)
+
+
 def write_digest(manifest: Path, get=_get) -> str:
-    """Put the digest on `manifest`'s one dockerTag line; the line, as written."""
+    """Put the digest beside `manifest`'s one dockerTag; the tag, as written."""
     text = manifest.read_text(encoding="utf-8")
-    lines = TAG_LINE.findall(text)
-    if len(lines) != 1 or text.count("dockerTag") != 1:
-        raise Refused(f"{manifest} doesn't have exactly one dockerTag line as the package writes it")
-    found = TAG_LINE.search(text)
+    found = _the_tag(text, str(manifest))
     digest = index_digest(found["image"], get)
     if found["digest"] and found["digest"] != f"@{digest}":
         raise Refused(f"{manifest} carries {found['digest'][1:]}, the registry's is {digest}")
-    line = f"{found['before']}{found['image']}@{digest}{found['after']}"
-    manifest.write_text(text[:found.start()] + line + text[found.end():], encoding="utf-8")
-    return line.strip()
+    tag = f"'{found['image']}@{digest}',"
+    written = f"{found['indent']}dockerTag:\n{found['indent']}  {tag}"
+    manifest.write_text(text[:found.start()] + written + text[found.end():], encoding="utf-8")
+    return f"dockerTag: {tag}"
+
+
+def without_digest(text: str) -> str:
+    """`text` with its dockerTag's digest taken out and the tag back on its
+    line; `text` itself when it has no such dockerTag."""
+    try:
+        found = _the_tag(text, "the manifest")
+    except Refused:
+        return text
+    return text[:found.start()] + f"{found['indent']}dockerTag: '{found['image']}'," + text[found.end():]
 
 
 def main() -> int:
     try:
         if len(sys.argv) == 3 and sys.argv[1] == "--write":
             print(write_digest(Path(sys.argv[2])))
+        elif sys.argv[1:] == ["--plain"]:
+            sys.stdout.buffer.write(without_digest(sys.stdin.buffer.read().decode("utf-8")).encode("utf-8"))
         elif len(sys.argv) == 2 and not sys.argv[1].startswith("-"):
             print(index_digest(sys.argv[1]))
         else:

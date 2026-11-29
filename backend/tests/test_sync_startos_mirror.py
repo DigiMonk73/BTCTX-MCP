@@ -19,7 +19,13 @@ from backend.tests.registry_stand_in import DIGEST, registry
 SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 IMAGE = "ghcr.io/digimonk73/btctx-mcp:v1.2.4"
 MANIFEST_TS = "export const manifest = setupManifest({{\n  images: {{\n    main: {{\n      source: {{\n" \
-              "        dockerTag: '{}',\n      }},\n    }},\n  }},\n}})\n"
+              "        dockerTag:{},\n      }},\n    }},\n  }},\n}})\n"
+
+
+def tag(image, digest=None):
+    """A manifest's tag: beside dockerTag, or with its digest on a line of
+    its own, as the package's formatter puts a long one."""
+    return f"\n          '{image}@{digest}'" if digest else f" '{image}'"
 
 FAKE_GH = """#!/bin/sh
 case "$1 $2" in
@@ -39,13 +45,13 @@ def git(cwd, *args):
     return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
 
 
-def write_package(root, main_ts, image=IMAGE):
+def write_package(root, main_ts, digest=None):
     """The package as startos/ has it; the mirror's has the image's digest
     beside its tag (#1009)."""
     (root / "startos" / "versions").mkdir(parents=True, exist_ok=True)
     (root / "startos" / "versions" / "current.ts").write_text(CURRENT_TS)
     (root / "startos" / "manifest").mkdir(exist_ok=True)
-    (root / "startos" / "manifest" / "index.ts").write_text(MANIFEST_TS.format(image))
+    (root / "startos" / "manifest" / "index.ts").write_text(MANIFEST_TS.format(tag(IMAGE, digest)))
     (root / "main.ts").write_text(main_ts)
 
 
@@ -77,7 +83,7 @@ def repos(tmp_path, monkeypatch):
 
     seed = tmp_path / "seed"
     git(tmp_path, "init", "-q", "-b", "main", str(seed))
-    write_package(seed, BASE, f"{IMAGE}@{DIGEST}")
+    write_package(seed, BASE, DIGEST)
     git(seed, "add", "-A")
     git(seed, "commit", "-qm", "Sync from DigiMonk73/BTCTX-MCP@aaaaaaa (1.2.4:0)")
     mirror = tmp_path / "mirror.git"
@@ -225,13 +231,13 @@ def test_the_mirrors_manifest_carries_the_images_digest(repos):
     published (#1009)."""
     proj, mirror, _, out = repos
     manifest = proj / "startos" / "startos" / "manifest" / "index.ts"
-    manifest.write_text(MANIFEST_TS.format(IMAGE.replace("1.2.4", "1.2.5")))
+    manifest.write_text(MANIFEST_TS.format(tag(IMAGE.replace("1.2.4", "1.2.5"))))
     git(proj, "commit", "-qam", "1.2.5")
     r = run(proj, out, "--push")
     line = f"dockerTag: 'ghcr.io/digimonk73/btctx-mcp:v1.2.5@{DIGEST}',"
     assert f"The mirror's image: {line}" in r.stdout
     assert git(mirror, "show", "main:startos/manifest/index.ts") == MANIFEST_TS.format(
-        f"ghcr.io/digimonk73/btctx-mcp:v1.2.5@{DIGEST}").strip()
+        tag("ghcr.io/digimonk73/btctx-mcp:v1.2.5", DIGEST)).strip()
     assert git(mirror, "diff", "--numstat", "main~1", "main") == "1\t1\tstartos/manifest/index.ts"
     assert "@sha256" not in manifest.read_text()
     assert git(proj, "status", "--porcelain") == ""

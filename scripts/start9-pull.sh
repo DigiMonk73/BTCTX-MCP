@@ -104,13 +104,25 @@ if [ -n "$TAKEN" ] \
   && [ -n "$(git -C "$ROOT" diff-tree --no-commit-id --name-only -r "$RECORDED_IN" -- startos)" ]; then
   BASE="$TAKEN"
 fi
-git -C "$TMP/mirror" diff --binary "$BASE" start9 > "$TMP/start9.patch"
 # The mirror's manifest has the image's digest beside its tag, startos/ the
-# plain tag (#1009, sync-startos-mirror.sh). Without the digest the patch's
-# lines are startos/'s own: a change of theirs beside that line applies
-# here, and a digest of theirs alone changes nothing of ours.
-sed -E "s/^([ +-].*dockerTag: '[^'@]+)@sha256:[0-9a-f]{64}'/\\1'/" "$TMP/start9.patch" > "$TMP/start9.plain"
-mv "$TMP/start9.plain" "$TMP/start9.patch"
+# plain tag (#1009, sync-startos-mirror.sh). So both sides are compared as
+# startos/ would have them: a change of theirs beside that tag applies here,
+# and a digest of theirs alone is nothing to take.
+MANIFEST_TS=startos/manifest/index.ts
+as_startos_has_it() {  # <commit>: its tree, the manifest's digest taken out
+  local index="$TMP/index.$1" entry blob
+  GIT_INDEX_FILE="$index" git -C "$TMP/mirror" read-tree "$1"
+  entry="$(git -C "$TMP/mirror" ls-tree "$1" -- "$MANIFEST_TS")"
+  if [ -n "$entry" ]; then
+    blob="$(git -C "$TMP/mirror" show "$1:$MANIFEST_TS" | python3 "$ROOT/scripts/image_digest.py" --plain \
+      | git -C "$TMP/mirror" hash-object -w --stdin)"
+    GIT_INDEX_FILE="$index" git -C "$TMP/mirror" update-index --cacheinfo "${entry%% *},$blob,$MANIFEST_TS"
+  fi
+  GIT_INDEX_FILE="$index" git -C "$TMP/mirror" write-tree
+}
+OURS="$(as_startos_has_it "$BASE")"
+THEIRS="$(as_startos_has_it start9)"
+git -C "$TMP/mirror" diff --binary "$OURS" "$THEIRS" > "$TMP/start9.patch"
 if [ ! -s "$TMP/start9.patch" ]; then
   if [ "$BASE" = main ]; then echo "$FORK matches the mirror: nothing to take."
   else echo "$FORK has nothing new since ${TAKEN:0:7}, which startos/ took: nothing to take."; fi
@@ -145,7 +157,7 @@ if [ "$MODE" = --check ]; then
       exit 0
     fi
   done
-  git -C "$TMP/mirror" diff --stat "$BASE" start9 >&2
+  git -C "$TMP/mirror" diff --stat "$OURS" "$THEIRS" >&2
   if [ -n "$OPEN" ]; then
     echo "Start9 changed $FORK while our pull request there is still open ($OPEN), so their changes can't be told from ours. Ask them to merge (or close) it, then take their changes: scripts/start9-pull.sh --apply on a branch cut from develop." >&2
     exit 1
@@ -160,7 +172,7 @@ if [ -n "$OPEN" ]; then
   echo "The difference below also undoes what they contain; take only Start9's own hunks." >&2
 fi
 git -C "$TMP/mirror" log --oneline "$BASE..start9"
-git -C "$TMP/mirror" diff --stat "$BASE" start9
+git -C "$TMP/mirror" diff --stat "$OURS" "$THEIRS"
 
 if [ "$MODE" = show ]; then
   echo
