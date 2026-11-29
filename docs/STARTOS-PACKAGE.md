@@ -279,6 +279,67 @@ BTCTX-MCP's `scripts/start9-watch.sh` opens an issue when npm has a newer
    version"), unless Start9's review asks for it (the paragraph after that
    one).
 
+**When `npm audit` reports something in `startos/`.** `make audit-deps`
+doesn't scan it, and nearly all of it comes with the SDK. Before changing
+the lockfile, answer four questions:
+
+- **Is the module in the built package?** After
+  `rm -rf javascript && make javascript/index.js`,
+  `grep 'MODULE: .*/node_modules/<name>/' javascript/index.js` finds a
+  module the bundle names, a copy nested inside the SDK too. A match
+  proves it is there. No match proves nothing: a module that another one
+  loads with `require` has no such line (node-fetch is in the bundle
+  without one). To say "not there", show where it hangs
+  (`npm ls <name>`: only under the lint tools) or search the bundle for a
+  name from the module's own source.
+- **Can it be reached?** By anything in the bundle: the package's own
+  code, the sibling packages' code the bundle holds (it runs when the
+  bundle loads, step 2) and the SDK's own. A module that none of them
+  hands anything from outside can't be reached on a server. A tool that
+  isn't in the bundle still runs in the build, in the job that holds the
+  signing key: ask what the build hands it (a pattern, a file we didn't
+  write). An advisory that says the release itself is bad counts
+  whatever it is handed.
+- **How old are the releases a fix brings?**
+  `npm audit fix --package-lock-only` writes the lockfile and installs
+  nothing; a plain `npm audit fix` installs them, and so does `make` after
+  a lockfile change. Read the lockfile's diff module by module ("Read the
+  lockfile diff as code review", above), a module new to the lockfile first, then
+  `git checkout package-lock.json` unless the fix is taken. The build runs
+  where the signing key is, ours and Start9's, so a release a few days
+  old waits unless the advisory can be reached.
+- **Never `npm audit fix --force`.** For a module the SDK pins, its "fix"
+  is another start-sdk, which can be an old one. The fix is Start9's next SDK,
+  taken as this section says. A finding that can be reached doesn't wait
+  for it: it is a security problem, handled as BTCTX-MCP's `AGENTS.md`
+  says ("Public, and on GitHub": never public before its fix).
+
+A lockfile change is a `startos/` change: it waits for the owner's "merge"
+and reaches Start9's fork. After one that moved only lint tools, the
+bundle is byte-identical (`shasum -a 256 javascript/index.js` before and
+after). After any other, one that moved what builds the bundle
+(`@vercel/ncc`, `typescript`) or a module in it, read the bundle's diff.
+
+The two cases of 2026-11-29, on start-sdk 4.1.0:
+
+- **minimatch, under the SDK's lint tools** (GHSA-g3hv-75wg-m249, a
+  slowdown on crafted patterns). Not in the bundle: `npm ls minimatch`
+  shows it only under eslint and typescript-eslint. In the build, the
+  flagged copy (typescript-eslint's) is handed no pattern at all: it
+  matches only a setting the SDK's lint settings leave out
+  (`allowDefaultProject`). The fix would
+  move 15 lint modules, 13 of them released that week, and add one,
+  `@isaacs/nonrecursive-glob-match`, a package a month old. Left as it is:
+  it comes with Start9's next SDK, whose source asks for a newer
+  typescript-eslint.
+- **fast-xml-parser 5.7.x, which the SDK pins** (GHSA-474x-hrwr-fgx4, a
+  slowdown on crafted XML, with an option only a caller sets). In the
+  bundle, but nothing in it reads XML: the one use is the SDK's
+  `FileHelper.xml`, which no code in the bundle calls, and BitcoinTX's two
+  files are JSON. The only "fix" offered is start-sdk 1.2.0. Start9's
+  source already asks for a fixed fast-xml-parser, so it comes with their
+  next SDK.
+
 ## Building locally
 
 Needs Docker with Engine API 1.48 or later (Start9's guide,
