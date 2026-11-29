@@ -43,7 +43,8 @@ def test_the_error_table_has_the_quote_errors_and_the_comma_refusal_in_the_impor
 
 def test_each_new_error_says_what_to_do():
     solutions = {row[0]: row[1] for row in generator.COMMON_ERRORS}
-    assert "close it, or remove it" in solutions['"a cell opens a quote (\\") that is never closed"'.replace('\\"', '"')]
+    assert "close it, or remove it" in solutions['"a cell opens a quote (") that is never closed"']
+    assert "remove what follows it" in solutions['"a cell has more text after its closing quote (")"']
     assert "2.5 or 1234, not 2,5 or 1,234" in solutions['"A bitcoin amount takes no comma"']
 
 
