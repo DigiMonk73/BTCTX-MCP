@@ -249,6 +249,14 @@ each test starts `scripts/smoke_test.py --serve` on a fresh temp database
   with `choosePriceSource()` (`e2e/fixtures.ts`), which then tells the open
   page as the price card does after its own save: the page asks again in
   place, with no page load.
+- A failed test's report has the server's output attached (`server.log`).
+  The click-through server writes there when each request starts and ends,
+  in UTC, the times a test's trace gives its own requests (`RequestLog` in
+  `scripts/smoke_test.py`, #1031): `12:16:42.767 → POST /api/import/execute`,
+  then `12:16:42.807 ← POST /api/import/execute 200 41 ms`. A request with a
+  start and no end was still running when the test gave up. The method and
+  the path only: CI attaches the log to a public run, so never add a query,
+  a header, a cookie or a body to it.
 - `test.use({ fakeInternet: true })` swaps the stubbed prices for a fake
   internet (`fake_internet` in `scripts/smoke_test.py`): the app's own
   choice of price source, fallback and proxy runs; each past day has its

@@ -4,6 +4,18 @@ All notable changes to BitcoinTX are documented in this file.
 
 ## [Unreleased]
 
+### Development
+- **The click-through tests' server says when each request starts and
+  ends** (for #1031). A click-through test failed once in CI because the
+  CSV import had not answered after 6.4 s (it takes about 0.04 s) and a
+  read of the Transactions list was refused as busy meanwhile. The failed
+  run's server log had no line from the import, so it couldn't show where
+  the import was; 160 repeat runs did not bring it back. Now
+  `scripts/smoke_test.py`'s server writes each request's start and end
+  with its duration (`RequestLog`: the method and the path only, never a
+  query, a header, a cookie or a body), so the next failure's `server.log`
+  shows it. Only the test server changes: nothing the app runs does.
+
 ## [v2.0.3] - 2026-11-28 - A maintenance update: eight tax-figure fixes, and the coins a sale uses shown before you save
 
 **In short.** 2.0.3 is the third maintenance update of 2.0. It fixes eight

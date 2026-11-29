@@ -34,9 +34,10 @@ import subprocess
 import sys
 import tempfile
 import time
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
+from urllib.parse import quote
 
 import httpx
 
@@ -104,7 +105,50 @@ def serve(port: int, db_path: str) -> None:
                 outbound.save(db, "public", None, False, None)
 
     import uvicorn
-    uvicorn.run("backend.main:app", host="127.0.0.1", port=port, log_level="warning")
+
+    from backend.main import app
+
+    uvicorn.run(RequestLog(app), host="127.0.0.1", port=port, log_level="warning")
+
+
+class RequestLog:
+    """
+    The app, with each request's start and end on the server's output: a
+    failed click-through test attaches that output (server.log), and a
+    request that never answered left no line there (#1031: an import still
+    running when its test gave up). Around the whole app, so nothing the app
+    runs changes. The method and the path only, never a query, a header, a
+    cookie or a body: CI attaches the log to a public run.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        what = f"{scope['method']} {quote(scope['path'])}"  # quoted: a %0A is no new line
+        status = "no answer"
+
+        async def send_noting_status(message) -> None:
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+            await send(message)
+
+        started = time.monotonic()
+        _say_at_this_moment(f"→ {what}")
+        try:
+            await self.app(scope, receive, send_noting_status)
+        finally:
+            _say_at_this_moment(f"← {what} {status} {round((time.monotonic() - started) * 1000)} ms")
+
+
+def _say_at_this_moment(line: str) -> None:
+    """`line` after the time in UTC to the millisecond, as a test's trace gives its requests' times."""
+    now = datetime.now(timezone.utc)
+    print(f"{now:%H:%M:%S}.{now.microsecond // 1000:03d} {line}", flush=True)
 
 
 def stub_prices() -> None:
