@@ -42,11 +42,22 @@ login) aren't checked. A page CORS_ALLOW_ORIGINS allows must send it too.
 LocalAddressOnlyMiddleware: the Mac app answers only requests addressed to
 127.0.0.1, localhost or [::1] (421 otherwise), the names its window and the
 AI connector use.
+
+AllowedHostsMiddleware: a server (Docker, a run from source) answers only
+the names its operator listed in BTCTX_ALLOWED_HOSTS, and those three (421
+otherwise). Unset, it answers every name: it is reached at names of the
+owner's choosing. StartOS's package never sets it: StartOS refuses a name it
+doesn't serve before BitcoinTX (#1010).
 """
 
 from __future__ import annotations
 
+import ipaddress
+import logging
+import os
+import re
 from collections.abc import Iterable
+from functools import lru_cache
 from urllib.parse import urlsplit
 
 from starlette.responses import JSONResponse
@@ -54,6 +65,8 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from backend.services.desktop import is_desktop
 from backend.version import app_version
+
+logger = logging.getLogger(__name__)
 
 CSP = "; ".join([
     "default-src 'self'",
@@ -235,6 +248,87 @@ class LocalAddressOnlyMiddleware:
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http" and is_desktop() and _host_name(_header(scope, b"host") or "") not in LOCAL_NAMES:
             response = JSONResponse({"detail": NOT_LOCAL_REFUSED}, status_code=421)
+            await response(scope, receive, send)
+            return
+        await self.app(scope, receive, send)
+
+
+ALLOWED_HOSTS_SETTING = "BTCTX_ALLOWED_HOSTS"
+NOT_SERVED_HERE = ("Refused: BitcoinTX isn't served at {name}. If that is your address for it, "
+                   "add it to BTCTX_ALLOWED_HOSTS and restart BitcoinTX.")
+LONGEST_NAME_SAID = 100
+# A DNS name or an IPv4 address: letters, digits, "-" and "_" in parts joined by single dots
+DNS_NAME = re.compile(r"[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?)*")
+
+
+def _served_name(host: str) -> str | None:
+    """A Host header's name as the list holds names: lower case, without a
+    numeric port or one last dot (the same host in DNS), an IPv6 address in
+    brackets in its shortest writing. None when it is no name or address."""
+    name = _host_name(host)
+    if name.startswith("["):
+        try:
+            return f"[{ipaddress.IPv6Address(name[1:-1] if name.endswith(']') else '')}]"
+        except ValueError:
+            return None
+    name = name.removesuffix(".")
+    return name if DNS_NAME.fullmatch(name) else None
+
+
+def _listed_name(part: str) -> str | None:
+    """One part of the setting as a name: a name, an address or a whole URL,
+    with or without a port; an IPv6 address with or without its brackets."""
+    part = part.strip().lower()
+    if "://" in part:
+        part = urlsplit(part).netloc
+    if part.count(":") > 1 and not part.startswith("["):
+        part = f"[{part}]"
+    return _served_name(part)
+
+
+@lru_cache(maxsize=8)
+def allowed_hosts(raw: str | None) -> frozenset[str]:
+    """The names BTCTX_ALLOWED_HOSTS lists (comma-separated). Empty when it
+    is unset or nothing in it is a name: every name is then answered. A
+    setting that names nothing can't be told from a typo, and refusing every
+    name for one would shut the operator out of their own ledger, so the
+    check stays off and the log says so, once for each setting (the cache)."""
+    parts = [part.strip() for part in (raw or "").split(",") if part.strip()]
+    names = set()
+    for part in parts:
+        name = _listed_name(part)
+        if name is None:
+            logger.warning('%s: "%s" is not a name or an address, left out', ALLOWED_HOSTS_SETTING, part)
+        else:
+            names.add(name)
+    if parts and not names:
+        logger.warning("%s names no address: the address check is off", ALLOWED_HOSTS_SETTING)
+    return frozenset(names)
+
+
+def _name_to_say(host: str) -> str:
+    """The name asked, in quotes, to send back: only when it is a name or
+    an address, and no longer than one is."""
+    name = _served_name(host)
+    return f'"{name[:LONGEST_NAME_SAID]}"' if name else "that name"
+
+
+class AllowedHostsMiddleware:
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    def _refuse(self, scope: Scope) -> bool:
+        # The Mac app keeps its own, fixed rule (LocalAddressOnlyMiddleware)
+        allowed = allowed_hosts(os.environ.get(ALLOWED_HOSTS_SETTING))
+        if not allowed or is_desktop():
+            return False
+        host = _header(scope, b"host") or ""
+        return _host_name(host) not in LOCAL_NAMES and _served_name(host) not in allowed
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and self._refuse(scope):
+            detail = NOT_SERVED_HERE.format(name=_name_to_say(_header(scope, b"host") or ""))
+            response = JSONResponse({"detail": detail}, status_code=421)
             await response(scope, receive, send)
             return
         await self.app(scope, receive, send)

@@ -55,6 +55,7 @@ ALLOWED_ORIGINS = cors_origins(os.getenv("CORS_ALLOW_ORIGINS"))
 from backend.database import init_db, get_db, SessionLocal
 from backend.session_auth import end_session, require_login, session_user_id, start_session
 from backend.security_headers import (
+    AllowedHostsMiddleware,
     CrossSiteGuardMiddleware,
     LocalAddressOnlyMiddleware,
     PageVersionMiddleware,
@@ -339,6 +340,9 @@ app.add_middleware(CrossSiteGuardMiddleware, trusted_origins=ALLOWED_ORIGINS)
 # The Mac app answers only at 127.0.0.1 or localhost (421 otherwise): a page
 # whose own name points there (DNS rebinding) is refused.
 app.add_middleware(LocalAddressOnlyMiddleware)
+# A server answers only the names in BTCTX_ALLOWED_HOSTS, when its operator
+# set it (421 otherwise): the same refusal, for Docker (#1010).
+app.add_middleware(AllowedHostsMiddleware)
 # Before all of those: a body over its limit is refused before anything
 # reads it (body_limit.py). A route taking a file takes a logged-in owner's
 # file up to its own limit.
