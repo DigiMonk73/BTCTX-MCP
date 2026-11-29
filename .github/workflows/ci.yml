@@ -431,6 +431,10 @@ jobs:
         run: make javascript/index.js
       - name: Manifest (id, version vs VERSION, image tag, upgrade paths)
         run: node --no-deprecation scripts/check-manifest.mjs
+      # The release tests' backup-path rule reads the package with this
+      # job's TypeScript; the Python jobs have none and skip it (#962)
+      - name: The backup-path rule's reading of the package
+        run: node --test ../scripts/gate/release_text.test.mjs
 
   startos-pack:
     name: StartOS package pack (x86_64, image from this commit)
