@@ -279,6 +279,42 @@ BTCTX-MCP's `scripts/start9-watch.sh` opens an issue when npm has a newer
    version"), unless Start9's review asks for it (the paragraph after that
    one).
 
+**When `npm audit` reports something in `startos/`.** `make audit-deps`
+doesn't scan it, and nearly all of it comes with the SDK. Before changing
+the lockfile, answer four questions:
+
+- **Is the module in the built package?** After
+  `rm -rf javascript && make javascript/index.js`, look for it in the
+  bundle (`grep 'MODULE: ./node_modules/<name>/' javascript/index.js`). A
+  lint or build tool isn't there; a module the SDK uses at run time is,
+  whether or not BitcoinTX's package calls it.
+- **Does the package call it?** A module in the bundle that nothing in
+  `startos/startos/` reaches can't be reached on a server either.
+- **How old are the releases a fix brings?** Read `npm audit fix
+  --dry-run`, then the lockfile diff, module by module ("Read the lockfile
+  diff as code review", above). The build runs where the signing key is,
+  ours and Start9's, so a release a few days old waits unless the advisory
+  is reachable.
+- **Never `npm audit fix --force`.** For a module the SDK pins, its "fix"
+  is another start-sdk, often an old one. The fix is Start9's next SDK,
+  taken as this section says.
+
+A lockfile change is a `startos/` change: it waits for the owner's "merge"
+and reaches Start9's fork. After one, the bundle must be byte-identical
+when only tools moved (`shasum -a 256 javascript/index.js` before and
+after).
+
+The two cases of 2026-11-29, on start-sdk 4.1.0:
+
+- **minimatch, under the SDK's lint tools** (a slowdown on crafted
+  patterns). Not in the bundle, and it only ever reads our own files.
+  `npm audit fix` would move 15 lint modules, most of them released that
+  week. Left as it is: it comes with the next SDK bump or sibling refresh.
+- **fast-xml-parser 5.7.x, which the SDK pins** (a slowdown on crafted
+  XML). In the bundle, but the package reads no XML: its two files are
+  JSON. The only "fix" offered is start-sdk 1.2.0. Start9's source already
+  asks for a fixed fast-xml-parser, so it comes with their next SDK.
+
 ## Building locally
 
 Needs Docker with Engine API 1.48 or later (Start9's guide,
