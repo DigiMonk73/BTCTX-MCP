@@ -454,7 +454,7 @@ more for restores.
   (the last 1.x release's, `RELEASE` in `fixtures/make_reference_1x_db.py`).
 
 **2.0's migrations** (on the `2.0` branch while 2.0 is built; plan:
-`docs/temp/2.0-accounts.md` 5.3 and 7.2):
+`docs/spec/2.0-accounts.md` 5.3 and 7.2):
 
 - Their ids start at 0100, so 1.x, numbering on from its own head on
   `develop`, never takes one of them (Alembic refuses two revisions with one

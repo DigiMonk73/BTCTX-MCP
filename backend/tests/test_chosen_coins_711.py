@@ -7,7 +7,7 @@ together exactly what leaves. The engine then takes those coins instead of
 the oldest, the network fee from the oldest of them first. The choice is
 saved with the transaction, survives every recalculation, and a write that
 would take chosen coins away is refused, naming the transaction that chose
-them. Nothing chosen is per-wallet FIFO, as before (docs/temp/2.0-coin-choice.md,
+them. Nothing chosen is per-wallet FIFO, as before (docs/spec/2.0-coin-choice.md,
 C2a; 8.1's tests).
 
 The figures are worked out by hand in each test: a piece of a lot costs its

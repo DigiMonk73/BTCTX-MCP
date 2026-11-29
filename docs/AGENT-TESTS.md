@@ -2133,7 +2133,7 @@ and REF on its commit's artifacts, run these with the pre-release's own
 files (Inputs); before a later one, those of what changed. (Before alpha.1
 the gate is CI's full set green on `2.0` and B9's VM trial repeated on that
 build: the update over Start9's 1.2.10 and the ways back.) Their names come
-from B10a's plan (7.4 of `docs/temp/2.0-accounts.md`, with decision 28's
+from B10a's plan (7.4 of `docs/spec/2.0-accounts.md`, with decision 28's
 "BitcoinTX Preview"): a name that differs in the build is a FAIL to report,
 not a step to skip.
 

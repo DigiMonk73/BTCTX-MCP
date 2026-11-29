@@ -333,7 +333,7 @@ def test_an_exchange_whose_accounts_disagree_on_a_note_stops_the_seed(tmp_path, 
         seed_ledger.ledger_accounts()
 
 
-# A choice's keys (#711, docs/temp/2.0-coin-choice.md 8.3): a row names the
+# A choice's keys (#711, docs/spec/2.0-coin-choice.md 8.3): a row names the
 # coins it acquired, and a later row chooses them by that name
 OLDER = {"type": "Deposit", "timestamp": "2025-01-09T12:00:00Z", "from_account_id": EXTERNAL,
          "to_account_id": WALLET, "amount": "0.01", "fee_amount": "0", "fee_currency": "BTC", "source": "MyBTC",

@@ -1,6 +1,6 @@
 """
 The independent calculation checks each transaction's accounts against
-its type, as 2.0's rules do (docs/temp/2.0-accounts.md 5.5, in its
+its type, as 2.0's rules do (docs/spec/2.0-accounts.md 5.5, in its
 words), before any figure: a transaction it can't place stops it, never
 skipped (5.15), and a fee account is named by none (5.1). A dollar
 transfer between any two dollar accounts moves no bitcoin (5.6, #490).

@@ -15,7 +15,7 @@ map.
 Full steps, the package version and the signing/mirror secrets:
 `docs/STARTOS-PACKAGE.md`. In short:
 
-2.0's pre-releases and its release follow `docs/temp/2.0-accounts.md`,
+2.0's pre-releases and its release follow `docs/spec/2.0-accounts.md`,
 7.4's B10a and B10b: their version bumps go into `2.0`, not
 `develop`; a pre-release, an alpha and later a beta (#251's decision
 28), is published from `prerelease/v2.0.0-alpha.N` or

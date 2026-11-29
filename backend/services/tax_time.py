@@ -247,7 +247,7 @@ def current_tax_year(tz: ZoneInfo) -> int:
     """
     The tax year it is now in the tax timezone `tz`: a year before it may
     already be filed, so 2.0's past-year warning asks before a write changes
-    one (docs/temp/2.0-accounts.md 5.8). The one clock for "this tax year"
+    one (docs/spec/2.0-accounts.md 5.8). The one clock for "this tax year"
     (5.15), which the tests pin to 2009 (backend/tests/conftest.py), so the
     suite doesn't change on its own every 1 January: callers read it as
     tax_time.current_tax_year, never bound by name, or the pin would miss

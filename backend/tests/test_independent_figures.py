@@ -95,7 +95,7 @@ def test_a_network_fee_without_a_value_stops_the_replay(given, purpose):
         independent.replay([COINS, out])
 
 
-# Chosen coins (#711, docs/temp/2.0-coin-choice.md 8.2): a row leaving one
+# Chosen coins (#711, docs/spec/2.0-coin-choice.md 8.2): a row leaving one
 # of your wallets may name the coins that leave (specific identification,
 # Treas. Reg. §1.1012-1(j)(2)), each by the key of the Buy or Deposit that
 # acquired them. Every figure below is worked out by hand in the comments,

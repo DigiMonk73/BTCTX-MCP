@@ -1,5 +1,5 @@
 """
-The AI key chooses coins (#711, step C5 #733; docs/temp/2.0-coin-choice.md
+The AI key chooses coins (#711, step C5 #733; docs/spec/2.0-coin-choice.md
 6.5; the owner's Q4): the AI connector may record coins the user says they
 chose by the time the coins left, and see which coins a wallet holds. Its
 add (the entry import) takes `chosen_coins` on a row leaving a wallet, its

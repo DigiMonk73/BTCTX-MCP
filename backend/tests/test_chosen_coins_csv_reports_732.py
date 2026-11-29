@@ -1,6 +1,6 @@
 """
 Chosen coins in the CSV, the reports, Ledger Review and the exchange
-imports (#711, step C4 #732; docs/temp/2.0-coin-choice.md 6.3, 6.4, 6.6,
+imports (#711, step C4 #732; docs/spec/2.0-coin-choice.md 6.3, 6.4, 6.6,
 6.7; the owner's Q1).
 
 - The CSV: three columns, `id` (the row's label in this file: the

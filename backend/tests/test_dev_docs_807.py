@@ -1,6 +1,6 @@
 """
 The developer documents for 2.0 (#807, docs step D6 and D7a of
-docs/temp/2.0-docs.md): no count that goes out of date as tests are added,
+docs/archive/2.0-docs.md): no count that goes out of date as tests are added,
 the records in docs/archive/ with nothing pointing at their old places, and
 the owner's rules for pull requests from outside (2026-10-29, #799) in both
 places a contributor or a session reads them.
@@ -15,7 +15,7 @@ from backend.tests.test_texts_2_0_357 import ROOT, flat, tracked
 # 4,500: a count of tests is only true the day it's written
 TEST_COUNT = re.compile(r"~?\d(?:[\d,]*\d)?\s+(?:hermetic |unit and integration |unit |integration )?tests\b", re.I)
 # History says how many tests a change had then, and that stays true
-HISTORY = ("docs/CHANGELOG.md", "docs/temp/", "docs/archive/")
+HISTORY = ("docs/CHANGELOG.md", "docs/temp/", "docs/spec/", "docs/archive/")
 COUNT_NOT_YET: set[str] = set()
 
 # Records, not guides: their old place -> where they are now

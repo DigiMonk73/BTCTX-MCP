@@ -17,7 +17,7 @@ from backend.tests.test_disclaimer import BETWEEN_WORDS, ROOT, TEXT, unreleased
 from backend.tests.test_test_files import needs_a_checkout
 
 OLD_NAME = re.compile(r"\btrusted keyrings?\b|\bstart9 alpha\b", re.I)
-KEPT_AS_WRITTEN = ("docs/archive/", "docs/temp/")
+KEPT_AS_WRITTEN = ("docs/archive/", "docs/temp/", "docs/spec/")
 # The docs that send someone to the setting: the README's StartOS section, the
 # release tests' VM and Community Beta steps, and the owner's beta check.
 SEND_THERE = ("README.md", "docs/AGENT-TESTS.md", "docs/HOW-CHANGES-FLOW.md")

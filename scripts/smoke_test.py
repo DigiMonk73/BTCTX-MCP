@@ -381,7 +381,7 @@ def create(c: httpx.Client, **data) -> dict:
 
 
 def send_confirmed(c: httpx.Client, method: str, path: str, body: dict | None = None) -> httpx.Response:
-    """A write through 2.0's past-year warning (docs/temp/2.0-accounts.md
+    """A write through 2.0's past-year warning (docs/spec/2.0-accounts.md
     5.8): this test's rows are dated in earlier tax years, and no switch
     turns the warning off on a running server, so a 409 that gives a
     fingerprint (`confirm`) is sent again, once, with ?confirm=<it>. The
