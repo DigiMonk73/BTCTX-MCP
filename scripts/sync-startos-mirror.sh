@@ -15,6 +15,11 @@
 # START9_FORK, START9_BRANCH, FORK_URL  Start9's fork, as for start9-pull.sh
 #             (found with gh otherwise, so a sync by hand needs gh signed in)
 #
+# The mirror's manifest carries the image's digest beside its tag, which
+# startos/ doesn't (#1009): scripts/image_digest.py looks it up in the
+# registry and writes it into the mirror's copy. If the registry can't be
+# reached or hasn't the image, the sync stops before it commits or pushes.
+#
 # Only committed files are mirrored; uncommitted changes in startos/ abort.
 # Once Start9 has forked the mirror, the commit goes on top of their fork's
 # branch (below). Run scripts/start9-pull.sh first once Start9 has changed
@@ -73,6 +78,11 @@ trap 'rm -rf "$STAGE"' EXIT
 git -C "$ROOT" archive HEAD startos | tar -x -C "$STAGE"
 find "$DIR" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -a "$STAGE/startos/." "$DIR/"
+# Start9 builds from the mirror later, fetching the image the manifest names:
+# with the digest it gets the image this release published, or its build
+# fails (Start9's recipe-prebuilt-image.md, "Verify the image")
+LINE="$(python3 "$ROOT/scripts/image_digest.py" --write "$DIR/startos/manifest/index.ts")"
+echo "The mirror's image: $LINE"
 
 git -C "$DIR" add -A
 if git -C "$DIR" diff --cached --quiet; then

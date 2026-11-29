@@ -14,7 +14,12 @@ from pathlib import Path
 
 import pytest
 
+from backend.tests.registry_stand_in import DIGEST, registry
+
 SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
+IMAGE = "ghcr.io/digimonk73/btctx-mcp:v1.2.4"
+MANIFEST_TS = "export const manifest = setupManifest({{\n  images: {{\n    main: {{\n      source: {{\n" \
+              "        dockerTag: '{}',\n      }},\n    }},\n  }},\n}})\n"
 
 FAKE_GH = """#!/bin/sh
 case "$1 $2" in
@@ -34,9 +39,13 @@ def git(cwd, *args):
     return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
 
 
-def write_package(root, main_ts):
+def write_package(root, main_ts, image=IMAGE):
+    """The package as startos/ has it; the mirror's has the image's digest
+    beside its tag (#1009)."""
     (root / "startos" / "versions").mkdir(parents=True, exist_ok=True)
     (root / "startos" / "versions" / "current.ts").write_text(CURRENT_TS)
+    (root / "startos" / "manifest").mkdir(exist_ok=True)
+    (root / "startos" / "manifest" / "index.ts").write_text(MANIFEST_TS.format(image))
     (root / "main.ts").write_text(main_ts)
 
 
@@ -59,7 +68,7 @@ def repos(tmp_path, monkeypatch):
 
     proj = tmp_path / "proj"
     (proj / "scripts").mkdir(parents=True)
-    for name in ("sync-startos-mirror.sh", "start9-pull.sh"):
+    for name in ("sync-startos-mirror.sh", "start9-pull.sh", "image_digest.py"):
         shutil.copy(SCRIPTS / name, proj / "scripts" / name)
     write_package(proj / "startos", BASE)
     git(tmp_path, "init", "-q", "-b", "develop", str(proj))
@@ -68,7 +77,7 @@ def repos(tmp_path, monkeypatch):
 
     seed = tmp_path / "seed"
     git(tmp_path, "init", "-q", "-b", "main", str(seed))
-    write_package(seed, BASE)
+    write_package(seed, BASE, f"{IMAGE}@{DIGEST}")
     git(seed, "add", "-A")
     git(seed, "commit", "-qm", "Sync from DigiMonk73/BTCTX-MCP@aaaaaaa (1.2.4:0)")
     mirror = tmp_path / "mirror.git"
@@ -78,7 +87,9 @@ def repos(tmp_path, monkeypatch):
     git(tmp_path, "clone", "-q", str(mirror), str(fork))
     monkeypatch.setenv("MIRROR_URL", str(mirror))
     monkeypatch.setenv("FORK_URL", str(fork))
-    return proj, mirror, fork, tmp_path / "out"
+    with registry() as address:
+        monkeypatch.setenv("IMAGE_REGISTRY_URL", address)
+        yield proj, mirror, fork, tmp_path / "out"
 
 
 def run(proj, out, *args, **env):
@@ -206,3 +217,46 @@ def test_start9_changes_during_our_open_pull_request_stop_the_sync(repos):
     )
     assert r.returncode == 1 and "still open" in r.stderr
     assert git(mirror, "rev-parse", "main") == before, "nothing pushed"
+
+
+def test_the_mirrors_manifest_carries_the_images_digest(repos):
+    """startos/ keeps the plain tag; only the copy sent to the mirror gets
+    the digest, so Start9's later build fetches the image this release
+    published (#1009)."""
+    proj, mirror, _, out = repos
+    manifest = proj / "startos" / "startos" / "manifest" / "index.ts"
+    manifest.write_text(MANIFEST_TS.format(IMAGE.replace("1.2.4", "1.2.5")))
+    git(proj, "commit", "-qam", "1.2.5")
+    r = run(proj, out, "--push")
+    line = f"dockerTag: 'ghcr.io/digimonk73/btctx-mcp:v1.2.5@{DIGEST}',"
+    assert f"The mirror's image: {line}" in r.stdout
+    assert git(mirror, "show", "main:startos/manifest/index.ts") == MANIFEST_TS.format(
+        f"ghcr.io/digimonk73/btctx-mcp:v1.2.5@{DIGEST}").strip()
+    assert git(mirror, "diff", "--numstat", "main~1", "main") == "1\t1\tstartos/manifest/index.ts"
+    assert "@sha256" not in manifest.read_text()
+    assert git(proj, "status", "--porcelain") == ""
+
+
+def test_a_sync_with_nothing_new_adds_no_commit(repos):
+    """The same tag gives the same digest: a docs-only sync between
+    releases changes nothing in the manifest."""
+    proj, mirror, _, out = repos
+    before = git(mirror, "rev-parse", "main")
+    r = run(proj, out, "--push")
+    assert "Mirror already matches startos/" in r.stdout
+    assert git(mirror, "rev-parse", "main") == before
+
+
+def test_without_the_digest_nothing_is_committed_or_pushed(repos, monkeypatch):
+    """The registry out of reach, or the image not published yet."""
+    proj, mirror, _, out = repos
+    (proj / "startos" / "main.ts").write_text(THEIRS)
+    git(proj, "commit", "-qam", "a change to send")
+    before = git(mirror, "rev-parse", "main")
+    monkeypatch.setenv("IMAGE_REGISTRY_URL", "http://127.0.0.1:9")  # the discard port: nothing answers
+    r = subprocess.run(["bash", str(proj / "scripts" / "sync-startos-mirror.sh"), "--push", str(out)],
+                       capture_output=True, text=True)
+    assert r.returncode != 0 and "image_digest.py: can't reach 127.0.0.1:9" in r.stderr
+    assert "Pushed" not in r.stdout and "Committed" not in r.stdout
+    assert git(mirror, "rev-parse", "main") == before
+    assert git(out, "log", "-1", "--format=%s") == git(mirror, "log", "-1", "--format=%s", "main")

@@ -105,6 +105,12 @@ if [ -n "$TAKEN" ] \
   BASE="$TAKEN"
 fi
 git -C "$TMP/mirror" diff --binary "$BASE" start9 > "$TMP/start9.patch"
+# The mirror's manifest has the image's digest beside its tag, startos/ the
+# plain tag (#1009, sync-startos-mirror.sh). Without the digest the patch's
+# lines are startos/'s own: a change of theirs beside that line applies
+# here, and a digest of theirs alone changes nothing of ours.
+sed -E "s/^([ +-].*dockerTag: '[^'@]+)@sha256:[0-9a-f]{64}'/\\1'/" "$TMP/start9.patch" > "$TMP/start9.plain"
+mv "$TMP/start9.plain" "$TMP/start9.patch"
 if [ ! -s "$TMP/start9.patch" ]; then
   if [ "$BASE" = main ]; then echo "$FORK matches the mirror: nothing to take."
   else echo "$FORK has nothing new since ${TAKEN:0:7}, which startos/ took: nothing to take."; fi

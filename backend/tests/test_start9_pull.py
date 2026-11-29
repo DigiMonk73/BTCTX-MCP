@@ -284,3 +284,52 @@ def test_a_record_committed_without_the_take_back_doesnt_count(repos):
     git(proj, "add", "-A")
     git(proj, "commit", "-qm", "only the record")
     assert run(proj, "--check", **FORKED).returncode == 1
+
+
+IMAGE = "ghcr.io/digimonk73/btctx-mcp:v1.0.0"
+DIGEST = "@sha256:" + "ab" * 32
+MANIFEST_TS = ("export const manifest = setupManifest({{\n  images: {{\n    main: {{\n      source: {{\n"
+               "        dockerTag: '{}',\n      }},\n      arch: ['x86_64', 'aarch64'],\n    }},\n  }},\n}})\n")
+
+
+def manifests(proj, fork):
+    """The package's manifest in each: startos/ with the plain tag, the
+    mirror and Start9's fork with the image's digest beside it (#1009)."""
+    mirror = Path(os.environ["MIRROR_URL"])
+    (proj / "startos" / "manifest").mkdir()
+    (proj / "startos" / "manifest" / "index.ts").write_text(MANIFEST_TS.format(IMAGE))
+    git(proj, "add", "-A")
+    git(proj, "commit", "-qm", "the manifest")
+    (mirror / "manifest").mkdir()
+    (mirror / "manifest" / "index.ts").write_text(MANIFEST_TS.format(IMAGE + DIGEST))
+    git(mirror, "add", "-A")
+    git(mirror, "commit", "-qm", f"Sync from DigiMonk73/BTCTX-MCP@{git(proj, 'rev-parse', '--short', 'HEAD').strip()} (1.0.0:0)")
+    git(fork, "pull", "-q")
+    return proj / "startos" / "manifest" / "index.ts", fork / "manifest" / "index.ts"
+
+
+def test_their_change_beside_the_images_digest_is_taken_without_the_digest(repos):
+    """The mirror's tag line has the digest, startos/'s doesn't: their
+    change to the line under it must still apply here, and count as taken."""
+    proj, fork = repos
+    ours, theirs = manifests(proj, fork)
+    theirs.write_text(theirs.read_text().replace("'aarch64']", "'aarch64', 'riscv64']"))
+    git(fork, "commit", "-qam", "Start9 adds an architecture")
+    assert run(proj, "--check", **FORKED).returncode == 1
+    git(proj, "switch", "-qc", "start9-changes")
+    applied = run(proj, "--apply", **FORKED)
+    assert applied.returncode == 0, applied.stderr
+    assert ours.read_text() == MANIFEST_TS.format(IMAGE).replace("'aarch64']", "'aarch64', 'riscv64']")
+    git(proj, "add", "-A")
+    git(proj, "commit", "-qm", "Take Start9's architecture")
+    assert run(proj, "--check", **FORKED).returncode == 0
+
+
+def test_a_digest_of_theirs_is_nothing_to_take(repos):
+    """startos/ holds no digest: one Start9 writes on their fork changes
+    no line of ours."""
+    proj, fork = repos
+    _, theirs = manifests(proj, fork)
+    theirs.write_text(theirs.read_text().replace("ab" * 32, "cd" * 32))
+    git(fork, "commit", "-qam", "Start9 pins another digest")
+    assert run(proj, "--check", **FORKED).returncode == 0
