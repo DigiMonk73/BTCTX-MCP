@@ -48,7 +48,7 @@ from backend.services.transaction import (
 from backend.schemas.csv_import import CSVRowPreview, CSVParseError
 from backend.services import csv_choices, hourly_prices, outbound, price_history
 from backend.services.reports.safe_text import csv_text
-from backend.services.tax_time import DateOutOfRange, as_utc, date_out_of_range, local_noon_utc
+from backend.services.tax_time import DateOutOfRange, as_utc, date_out_of_range, local_date, local_noon_utc
 from backend.constants import (
     ACCOUNT_EXTERNAL,
     GIFT_LIKE_PURPOSES,
@@ -638,6 +638,12 @@ def _optional_acquired_at(row: dict[str, str], row_number: int, tz) -> date | No
     try:
         acquired = _parse_date(text, tz)
         if acquired is not None:
+            # Only its day is kept, so a clock-change time is unclear only
+            # when its two readings are two days (clocks that change at
+            # midnight, a day a zone left out)
+            unclear = _clock_change(text, tz)
+            if unclear and local_date(unclear[0], tz) != local_date(unclear[1], tz):
+                raise _clock_change_refused(row_number, "acquired_at", text, tz, unclear)
             return original_date(acquired, tz)
     except DateOutOfRange:
         what = original_date_name(row.get("source"))
@@ -664,10 +670,14 @@ def _required_date(row: dict[str, str], row_number: int, tz) -> datetime:
         raise _Rejected(_error(row_number, "date", problem))
     unclear = _clock_change(date_str, tz)
     if unclear:
-        first, second = unclear
-        raise _Rejected(_error(row_number, "date", CLOCK_CHANGE.format(
-            text=date_str, zone=tz, first=first.isoformat(), second=second.isoformat())))
+        raise _clock_change_refused(row_number, "date", date_str, tz, unclear)
     return timestamp
+
+
+def _clock_change_refused(row_number: int, column: str, text: str, tz, readings: tuple[datetime, datetime]) -> _Rejected:
+    first, second = readings
+    return _Rejected(_error(row_number, column, CLOCK_CHANGE.format(
+        text=text, zone=tz, first=first.isoformat(), second=second.isoformat())))
 
 
 def _required_type(row: dict[str, str], row_number: int) -> str:
