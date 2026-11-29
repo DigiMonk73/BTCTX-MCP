@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from backend.tests.registry_stand_in import DIGEST, registry
+from backend.tests.registry_stand_in import DIGEST, MOVED, registry
 
 SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 IMAGE = "ghcr.io/digimonk73/btctx-mcp:v1.2.4"
@@ -253,16 +253,65 @@ def test_a_sync_with_nothing_new_adds_no_commit(repos):
     assert git(mirror, "rev-parse", "main") == before
 
 
+def sync(proj, out):
+    return subprocess.run(["bash", str(proj / "scripts" / "sync-startos-mirror.sh"), "--push", str(out)],
+                          capture_output=True, text=True)
+
+
 def test_without_the_digest_nothing_is_committed_or_pushed(repos, monkeypatch):
-    """The registry out of reach, or the image not published yet."""
+    """The registry out of reach, or the image not published yet: the sync
+    stops before it changes the mirror's folder, so the next run in that
+    folder goes through."""
     proj, mirror, _, out = repos
     (proj / "startos" / "main.ts").write_text(THEIRS)
     git(proj, "commit", "-qam", "a change to send")
     before = git(mirror, "rev-parse", "main")
+    address = os.environ["IMAGE_REGISTRY_URL"]
     monkeypatch.setenv("IMAGE_REGISTRY_URL", "http://127.0.0.1:9")  # the discard port: nothing answers
-    r = subprocess.run(["bash", str(proj / "scripts" / "sync-startos-mirror.sh"), "--push", str(out)],
-                       capture_output=True, text=True)
+    r = sync(proj, out)
     assert r.returncode != 0 and "image_digest.py: can't reach 127.0.0.1:9" in r.stderr
     assert "Pushed" not in r.stdout and "Committed" not in r.stdout
     assert git(mirror, "rev-parse", "main") == before
-    assert git(out, "log", "-1", "--format=%s") == git(mirror, "log", "-1", "--format=%s", "main")
+    assert git(out, "status", "--porcelain") == ""
+    monkeypatch.setenv("IMAGE_REGISTRY_URL", address)
+    again = sync(proj, out)
+    assert again.returncode == 0 and "Pushed" in again.stdout, again.stderr
+    assert git(mirror, "show", "main:main.ts") == THEIRS.strip()
+
+
+def test_a_tag_that_was_moved_stops_the_sync(repos, monkeypatch):
+    """The mirror has a digest for this tag and the registry now gives
+    another: what the digest is there to catch. Nothing is written over
+    it, not even at a docs-only sync."""
+    proj, mirror, _, out = repos
+    (proj / "startos" / "README.md").write_text("A word more.\n")
+    git(proj, "add", "-A")
+    git(proj, "commit", "-qm", "docs")
+    before = git(mirror, "rev-parse", "main")
+    with registry(MOVED) as address:
+        monkeypatch.setenv("IMAGE_REGISTRY_URL", address)
+        r = sync(proj, out)
+    assert r.returncode != 0 and "the tag was moved, or Start9 wrote another digest" in r.stderr
+    assert f"the mirror has {DIGEST} for {IMAGE}" in r.stderr
+    assert git(mirror, "rev-parse", "main") == before
+
+
+def test_a_tag_the_mirror_has_without_a_digest_keeps_its_line(repos, tmp_path, monkeypatch):
+    """The mirror as it is before its first digest, or after Start9 took one
+    off: a docs-only sync changes no line of the manifest (a build would
+    start there), and asks no registry."""
+    proj, mirror, fork, out = repos
+    plain = tmp_path / "plain"
+    git(tmp_path, "clone", "-q", str(mirror), str(plain))
+    (plain / "startos" / "manifest" / "index.ts").write_text(MANIFEST_TS.format(tag(IMAGE)))
+    git(plain, "commit", "-qam", "Sync from DigiMonk73/BTCTX-MCP@bbbbbbb (1.2.4:0)")
+    git(plain, "push", "-q", "origin", "HEAD:main")
+    git(fork, "pull", "-q")
+    (proj / "startos" / "README.md").write_text("A word more.\n")
+    git(proj, "add", "-A")
+    git(proj, "commit", "-qm", "docs")
+    monkeypatch.setenv("IMAGE_REGISTRY_URL", "http://127.0.0.1:9")
+    r = run(proj, out, "--push")
+    assert f"The mirror's image: dockerTag: '{IMAGE}', kept as the mirror has it" in r.stdout
+    assert git(mirror, "diff", "--name-only", "main~1", "main") == "README.md"
+    assert "@sha256" not in git(mirror, "show", "main:startos/manifest/index.ts")

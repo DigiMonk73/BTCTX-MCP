@@ -347,3 +347,55 @@ def test_a_tag_of_theirs_is_theirs_to_take(repos):
     theirs.write_text(theirs.read_text().replace("v1.0.0", "v1.0.1"))
     git(fork, "commit", "-qam", "Start9 names another version")
     assert run(proj, "--check", **FORKED).returncode == 1
+
+
+def test_a_comparison_that_fails_stops_the_check(repos, tmp_path):
+    """Their manifest read as empty would hide their changes: a release
+    must stop, never pass, when the digest can't be taken out."""
+    proj, fork = repos
+    _, theirs = manifests(proj, fork)
+    theirs.write_text(theirs.read_text().replace("'aarch64']", "'aarch64', 'riscv64']"))
+    git(fork, "commit", "-qam", "Start9 adds an architecture")
+    broken = tmp_path / "broken"
+    broken.mkdir()
+    (broken / "python3").write_text("#!/bin/sh\nexit 127\n")
+    (broken / "python3").chmod(0o755)
+    checked = run(proj, "--check", **FORKED, PATH=f"{broken}{os.pathsep}{os.environ['PATH']}")
+    assert checked.returncode == 1 and "can't read" in checked.stderr and "nothing to take" not in checked.stdout
+    (proj / "scripts" / "image_digest.py").unlink()
+    assert run(proj, "--check", **FORKED).returncode == 1
+
+
+def test_a_manifest_of_theirs_that_isnt_utf8_is_taken_as_it_is(repos):
+    proj, fork = repos
+    ours, theirs = manifests(proj, fork)
+    theirs.write_bytes(theirs.read_bytes() + b"// caf\xe9\n")
+    git(fork, "commit", "-qam", "Start9 adds a comment")
+    assert run(proj, "--check", **FORKED).returncode == 1
+    git(proj, "switch", "-qc", "start9-changes")
+    assert run(proj, "--apply", **FORKED).returncode == 0
+    assert ours.read_bytes() == MANIFEST_TS.format(WITH_DIGEST).encode() + b"// caf\xe9\n"
+
+
+def test_a_second_image_of_theirs_leaves_ours_plain(repos):
+    """Only BitcoinTX's digest is left out, wherever else dockerTag stands."""
+    proj, fork = repos
+    ours, theirs = manifests(proj, fork)
+    sidecar = "export const tor = { dockerTag: 'ghcr.io/other/tor:v1' }\n"
+    theirs.write_text(theirs.read_text() + sidecar)
+    git(fork, "commit", "-qam", "Start9 adds an image")
+    git(proj, "switch", "-qc", "start9-changes")
+    assert run(proj, "--apply", **FORKED).returncode == 0
+    assert ours.read_text() == MANIFEST_TS.format(PLAIN) + sidecar
+
+
+def test_another_digest_on_their_fork_is_said(repos):
+    """Nothing to take, but never silent: the sync keeps their line for a
+    tag already there, and stops on another digest."""
+    proj, fork = repos
+    _, theirs = manifests(proj, fork)
+    theirs.write_text(MANIFEST_TS.format(PLAIN))
+    git(fork, "commit", "-qam", "Start9 takes the digest off")
+    checked = run(proj, "--check", **FORKED)
+    assert checked.returncode == 0
+    assert f"Note: beside the image's tag, Start9-Community/BTCTX-StartOS has no digest, the mirror sha256:{'ab' * 32}." in checked.stderr

@@ -97,23 +97,15 @@ def test_a_list_that_isnt_what_start9_needs_gives_no_digest(answer, why):
 ])
 def test_only_bitcointxs_image_at_a_released_version_is_looked_up(image):
     script = _script()
-
-    def never(url, headers):
-        raise AssertionError(f"asked {url}")
-
     with pytest.raises(script.Refused, match="released version"):
-        script.index_digest(image, never)
+        script.index_digest(image, lambda url, headers: pytest.fail(f"asked {url}"))
 
 
 def test_write_puts_the_digest_on_the_one_tag_line(tmp_path):
     script = _script()
     manifest = tmp_path / "index.ts"
     manifest.write_text(MANIFEST.format(ONE_LINE, IMAGE))
-    line = f"dockerTag: '{IMAGE}@{DIGEST}',"
-    assert script.write_digest(manifest, registry()) == line
-    assert manifest.read_text() == MANIFEST.format(OWN_LINE, f"{IMAGE}@{DIGEST}")
-    # Again on what it wrote: the same tag, the file as it is
-    assert script.write_digest(manifest, registry()) == line
+    assert script.write_digest(manifest, get=registry()) == f"dockerTag: '{IMAGE}@{DIGEST}',"
     assert manifest.read_text() == MANIFEST.format(OWN_LINE, f"{IMAGE}@{DIGEST}")
     # And back: the manifest as startos/ has it, without asking the registry
     assert script.without_digest(manifest.read_text()) == MANIFEST.format(ONE_LINE, IMAGE)
@@ -128,15 +120,86 @@ def test_write_puts_the_digest_on_the_one_tag_line(tmp_path):
     (MANIFEST.format(ONE_LINE, IMAGE).replace(f"'{IMAGE}'", f'"{IMAGE}"'), "exactly one dockerTag"),
     (MANIFEST.format(ONE_LINE, IMAGE).replace(f"'{IMAGE}',", "tag(),"), "exactly one dockerTag"),
     (MANIFEST.format(ONE_LINE, "ghcr.io/someone/else:v1.0.0"), "released version"),
-    (MANIFEST.format(OWN_LINE, f"{IMAGE}@sha256:" + "ef" * 32), "the registry's is"),
+    (MANIFEST.format(OWN_LINE, f"{IMAGE}@sha256:" + "ef" * 32), "already carries a digest"),
 ])
 def test_write_leaves_a_file_it_doesnt_know_as_it_is(tmp_path, text, why):
     script = _script()
     manifest = tmp_path / "index.ts"
     manifest.write_text(text)
     with pytest.raises(script.Refused, match=why):
-        script.write_digest(manifest, registry())
+        script.write_digest(manifest, get=registry())
     assert manifest.read_text() == text
+
+
+def never_asked(url, headers):
+    raise AssertionError(f"asked {url}")
+
+
+def held(tmp_path, tag):
+    path = tmp_path / "held.ts"
+    path.write_text(MANIFEST.format(*tag))
+    return path
+
+
+def test_a_tag_new_to_the_mirror_gets_its_digest(tmp_path):
+    """Another version there, or no manifest at all."""
+    script = _script()
+    manifest = tmp_path / "index.ts"
+    for mirror_has in (held(tmp_path, (OWN_LINE, f"ghcr.io/digimonk73/btctx-mcp:v2.0.2@sha256:{'ef' * 32}")),
+                       held(tmp_path, (ONE_LINE, "ghcr.io/digimonk73/btctx-mcp:v2.0.2")), tmp_path / "none.ts"):
+        manifest.write_text(MANIFEST.format(ONE_LINE, IMAGE))
+        assert script.write_digest(manifest, mirror_has, registry()) == f"dockerTag: '{IMAGE}@{DIGEST}',"
+
+
+def test_a_digest_the_mirror_has_must_still_be_the_registrys(tmp_path):
+    """The same tag giving another digest is the case the digest is there
+    for: the tag was moved (or Start9 wrote another). Never written over."""
+    script = _script()
+    manifest = tmp_path / "index.ts"
+    manifest.write_text(MANIFEST.format(ONE_LINE, IMAGE))
+    same = held(tmp_path, (OWN_LINE, f"{IMAGE}@{DIGEST}"))
+    assert script.write_digest(manifest, same, registry()) == f"dockerTag: '{IMAGE}@{DIGEST}',"
+    manifest.write_text(MANIFEST.format(ONE_LINE, IMAGE))
+    other = held(tmp_path, (OWN_LINE, f"{IMAGE}@sha256:{'ef' * 32}"))
+    with pytest.raises(script.Refused, match="the tag was moved, or Start9 wrote another digest"):
+        script.write_digest(manifest, other, registry())
+    assert manifest.read_text() == MANIFEST.format(ONE_LINE, IMAGE)
+
+
+def test_a_tag_the_mirror_has_without_a_digest_stays_without(tmp_path):
+    """A docs-only sync must not change the manifest (a build would start
+    on the mirror), and a digest Start9 took off for a version stays off.
+    The registry isn't asked."""
+    script = _script()
+    manifest = tmp_path / "index.ts"
+    manifest.write_text(MANIFEST.format(ONE_LINE, IMAGE))
+    said = script.write_digest(manifest, held(tmp_path, (ONE_LINE, IMAGE)), never_asked)
+    assert said == f"dockerTag: '{IMAGE}', kept as the mirror has it: a digest is written when a version first reaches the mirror"
+    assert manifest.read_text() == MANIFEST.format(ONE_LINE, IMAGE)
+
+
+def test_plain_takes_out_only_bitcointxs_digest():
+    """Whatever else Start9 put in the manifest stays as they wrote it."""
+    script = _script()
+    sidecar = "    tor: { source: {\n        dockerTag:\n          'ghcr.io/other/tor:v1@sha256:" + "12" * 32 + "',\n    } },\n"
+    theirs = MANIFEST.format(OWN_LINE, f"{IMAGE}@{DIGEST}") + sidecar + "// dockerTag is pinned above\n"
+    assert script.without_digest(theirs) == MANIFEST.format(ONE_LINE, IMAGE) + sidecar + "// dockerTag is pinned above\n"
+    by_digest_alone = MANIFEST.format(OWN_LINE, f"ghcr.io/digimonk73/btctx-mcp@sha256:{'ab' * 32}")
+    assert script.without_digest(by_digest_alone) == by_digest_alone
+    not_text = MANIFEST.format(OWN_LINE, f"{IMAGE}@{DIGEST}").encode() + b"// caf\xe9\n"
+    assert script._plain(not_text) == not_text
+    assert script._plain(MANIFEST.format(OWN_LINE, f"{IMAGE}@{DIGEST}").encode()) == MANIFEST.format(ONE_LINE, IMAGE).encode()
+
+
+@pytest.mark.parametrize("address", ["http://example.com", "https://registry.example", "http://127.0.0.1.example:80",
+                                     "127.0.0.1:5000", "file:///tmp/x"])
+def test_only_a_stand_in_on_this_computer_replaces_the_registry(monkeypatch, address):
+    """A variable left in a shell must not make another server the one
+    whose bytes are trusted."""
+    script = _script()
+    monkeypatch.setenv("IMAGE_REGISTRY_URL", address)
+    with pytest.raises(script.Refused, match="only a stand-in on this computer"):
+        script.index_digest(IMAGE, never_asked)
 
 
 def test_a_registry_out_of_reach_stops_the_command_with_the_reason(tmp_path, monkeypatch):
@@ -156,8 +219,9 @@ def test_a_registry_out_of_reach_stops_the_command_with_the_reason(tmp_path, mon
 
 
 def test_the_digest_line_is_as_the_packages_formatter_writes_it(tmp_path):
-    """Start9's build formats the package before it packs: a line it would
-    change makes their package differ from the mirror's commit."""
+    """A `make` by hand formats the package before it packs (ours at a
+    release, a reviewer's): a line it would change makes that package
+    differ from its commit."""
     import shutil
     import subprocess
 
@@ -166,7 +230,7 @@ def test_the_digest_line_is_as_the_packages_formatter_writes_it(tmp_path):
         pytest.skip("needs node and startos/node_modules (npm ci in startos/)")
     written = tmp_path / "index.ts"
     shutil.copy(ROOT / "startos" / "startos" / "manifest" / "index.ts", written)
-    _script().write_digest(written, registry())
+    _script().write_digest(written, get=registry())
     assert f"v{(ROOT / 'VERSION').read_text().strip()}@{DIGEST}" in written.read_text()
     checked = subprocess.run([str(prettier), "--config", ".prettierrc", "--check", str(written)],
                              cwd=ROOT / "startos", capture_output=True, text=True)

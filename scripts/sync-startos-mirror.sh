@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Mirror startos/ to DigiMonk73/BTCTX-StartOS, the repository Start9's
-# community registry forks: the mirror's root becomes exactly the committed
-# contents of startos/, in one commit pointing at the source commit. The
+# community registry forks: the mirror's root becomes the committed contents
+# of startos/ (but for the image's digest, below), in one commit pointing at
+# the source commit. The
 # mirror's own Tag and Release workflow (Start9's) then tags it
 # v<upstream>_<revision> and releases it; scripts/mirror-startos-release.sh
 # does that by hand if it can't.
@@ -17,8 +18,11 @@
 #
 # The mirror's manifest carries the image's digest beside its tag, which
 # startos/ doesn't (#1009): scripts/image_digest.py looks it up in the
-# registry and writes it into the mirror's copy. If the registry can't be
-# reached or hasn't the image, the sync stops before it commits or pushes.
+# registry and writes it into the mirror's copy when a version's tag first
+# reaches the mirror. For a tag the mirror already has, its own line decides:
+# a digest there must still be the registry's, and a tag alone stays alone.
+# If the registry can't be reached, hasn't the image or gives another digest
+# than the mirror has, the sync stops before it changes the mirror's folder.
 #
 # Only committed files are mirrored; uncommitted changes in startos/ abort.
 # Once Start9 has forked the mirror, the commit goes on top of their fork's
@@ -76,13 +80,17 @@ fi
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 git -C "$ROOT" archive HEAD startos | tar -x -C "$STAGE"
-find "$DIR" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-cp -a "$STAGE/startos/." "$DIR/"
 # Start9 builds from the mirror later, fetching the image the manifest names:
 # with the digest it gets the image this release published, or its build
-# fails (Start9's recipe-prebuilt-image.md, "Verify the image")
-LINE="$(python3 "$ROOT/scripts/image_digest.py" --write "$DIR/startos/manifest/index.ts")"
+# fails (Start9's recipe-prebuilt-image.md, "Verify the image"). Written into
+# the staged copy, so a failure here leaves the mirror's folder as it was;
+# with the manifest the mirror has now (Start9's own line, after the merge
+# above), which decides for a tag already there.
+git -C "$DIR" show HEAD:startos/manifest/index.ts > "$STAGE/held-manifest.ts" 2>/dev/null || rm -f "$STAGE/held-manifest.ts"
+LINE="$(python3 "$ROOT/scripts/image_digest.py" --write "$STAGE/startos/startos/manifest/index.ts" --held "$STAGE/held-manifest.ts")"
 echo "The mirror's image: $LINE"
+find "$DIR" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+cp -a "$STAGE/startos/." "$DIR/"
 
 git -C "$DIR" add -A
 if git -C "$DIR" diff --cached --quiet; then

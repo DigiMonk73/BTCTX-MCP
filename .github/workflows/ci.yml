@@ -433,7 +433,9 @@ jobs:
         run: node --no-deprecation scripts/check-manifest.mjs
       # The release tests' backup-path rule reads the package with this
       # job's TypeScript. The Python jobs have none and skip those tests, so
-      # they run here, and a skipped one fails the step (#962)
+      # they run here, and a skipped one fails the step (#962). So does the
+      # test that the mirror's image line is as this job's formatter writes
+      # it (#1009)
       - name: The backup-path rule's reading of the package
         run: node --test ../scripts/gate/release_text.test.mjs
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -448,11 +450,11 @@ jobs:
           mkdir -p frontend/dist
           # No pipe into tee: the default shell has no pipefail, and a
           # failing test would pass the step
-          pytest -q -rs backend/tests/test_gate_backup_path_924.py > backup-path-tests.txt || failed=1
+          pytest -q -rs backend/tests/test_gate_backup_path_924.py backend/tests/test_image_digest_1009.py > backup-path-tests.txt || failed=1
           cat backup-path-tests.txt
           if [ -n "${failed:-}" ]; then exit 1; fi
           if grep -q SKIPPED backup-path-tests.txt; then
-            echo "::error::a test of the backup-path rule was skipped: it needs node and startos/node_modules"
+            echo "::error::a test that needs node and startos/node_modules was skipped (the backup-path rule's, the image digest line's)"
             exit 1
           fi
 

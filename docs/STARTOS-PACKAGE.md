@@ -90,33 +90,53 @@ here names it by its tag alone (#1009; the owner's choice, 2026-11-29).
   at another image later; a digest can't. With it their build carries the
   image our release published, or fails (Start9's
   `recipe-prebuilt-image.md`, "Verify the image").
-- **Why only on the mirror.** The digest exists once the image is
-  published, after the version pull request has merged, and CI packs with
-  an image it builds itself, which a digest here would stop. Our own
-  `btctx.s9pk` has the plain tag too: the release refuses a package whose
-  source differs from its commit, and packs it in the same run from the
-  image that run pulled.
+- **Which package carries it.** The one built on the mirror and on Start9's
+  fork, which is what the registry serves. Not the `btctx.s9pk` our own
+  GitHub release attaches: the release refuses a package whose source
+  differs from its commit, and packs it in the same run from the image
+  that run pulled. Not `startos/` here either: the digest exists once the
+  image is published, after the version pull request has merged, and CI
+  packs with an image it builds itself.
 - **How.** `scripts/sync-startos-mirror.sh` calls `scripts/image_digest.py
-  --write` on the mirror's copy of the manifest, at a release and at a
-  docs-only sync alike (the same tag gives the same digest, so nothing
-  changes between releases). The script asks the registry for the tag's
-  manifest list (the multi-arch index, never one architecture's), works
-  the digest out from the bytes it gets, compares it with the registry's
-  own, and needs both linux/amd64 and linux/arm64 under it. The tag then
-  stands on a line of its own, as the package's formatter writes a long
-  one: Start9's build formats the package and must find nothing to change.
-- **When it can't.** The registry out of reach, the image not published, a
-  list without both architectures, a manifest without its one `dockerTag`:
-  the sync stops with the reason before it commits or pushes anything. At
-  a release that is a red "mirror" job after the GitHub release is made:
-  run `scripts/sync-startos-mirror.sh --push` once the cause is gone.
+  --write` on its copy of the manifest before it touches the mirror's
+  folder. The script asks the registry for the tag's manifest list (the
+  multi-arch index, never one architecture's), works the digest out from
+  the bytes it gets, compares it with the registry's own, and needs both
+  linux/amd64 and linux/arm64 under it. The tag then stands on a line of
+  its own, as the package's formatter writes a long one: a `make` by hand
+  formats the package (ours at a release, a reviewer's) and must find
+  nothing to change.
+- **When.** When a version's tag first reaches the mirror, which is at its
+  release. For a tag the mirror already has, the mirror's own line decides
+  (`--held`):
+  - with a digest, the registry must still give that one. Another means
+    the tag was moved, or Start9 wrote another digest: the sync stops for
+    a person to look, and never writes the new one over it;
+  - without one, the line stays as it is. So a docs-only sync never
+    changes the manifest (it would start a build on the mirror), and a
+    digest Start9 took off for a version stays off for it. The mirror got
+    2.0.3 before this existed, so its first digest comes with 2.0.4.
+- **When it can't.** The registry out of reach after three tries, the
+  image not published, a list without both architectures, another digest
+  than the mirror has, a manifest without its one `dockerTag`: the sync
+  stops with the reason, the mirror and its folder as they were. At a
+  release that is a red "mirror" job after the GitHub release is made:
+  once the cause is gone, run that job again (it also opens the reminder
+  to send the release to Start9), not the sync by hand.
 - **Taking Start9's changes back.** `scripts/start9-pull.sh` compares their
-  fork and the mirror with the digest taken out (`image_digest.py
-  --plain`), so a change of theirs applies to `startos/` as it is, and a
-  digest they write is nothing to take.
-- **To see the line without sending it:** `scripts/sync-startos-mirror.sh
-  <a folder>` (no `--push`) prints "The mirror's image: …" and leaves the
-  commit in that folder.
+  fork and the mirror with BitcoinTX's digest taken out (`image_digest.py
+  --plain`), so a change of theirs applies to `startos/` as it is. A
+  digest of theirs alone is nothing to take, but never silent: the script
+  notes when their fork has another digest than the mirror, or none.
+- **To see the line without sending anything:** `scripts/image_digest.py
+  ghcr.io/digimonk73/btctx-mcp:v<VERSION>` prints the digest, and
+  `scripts/sync-startos-mirror.sh <a folder>` (no `--push`) prints "The
+  mirror's image: …" and leaves its commit in that folder.
+- **Tried, 2026-11-29:** with the line for v2.0.3, start-cli 2.8.0 packed
+  both architectures, from the registry's image and not from a local
+  image under the same tag; with one character of the digest changed, the
+  pack failed and made no package. Start9's own build of such a line is
+  first seen at 2.0.4.
 
 ## After Start9 forks the mirror
 

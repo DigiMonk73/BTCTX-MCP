@@ -109,20 +109,30 @@ fi
 # startos/ would have them: a change of theirs beside that tag applies here,
 # and a digest of theirs alone is nothing to take.
 MANIFEST_TS=startos/manifest/index.ts
-as_startos_has_it() {  # <commit>: its tree, the manifest's digest taken out
+as_startos_has_it() {  # <commit>: its tree, the digest taken out of the manifest
+  # Each step checked by hand: bash drops -e inside $(...), and a step that
+  # failed unseen would compare an empty manifest and hide their changes
   local index="$TMP/index.$1" entry blob
-  GIT_INDEX_FILE="$index" git -C "$TMP/mirror" read-tree "$1"
-  entry="$(git -C "$TMP/mirror" ls-tree "$1" -- "$MANIFEST_TS")"
-  if [ -n "$entry" ]; then
-    blob="$(git -C "$TMP/mirror" show "$1:$MANIFEST_TS" | python3 "$ROOT/scripts/image_digest.py" --plain \
-      | git -C "$TMP/mirror" hash-object -w --stdin)"
-    GIT_INDEX_FILE="$index" git -C "$TMP/mirror" update-index --cacheinfo "${entry%% *},$blob,$MANIFEST_TS"
+  GIT_INDEX_FILE="$index" git -C "$TMP/mirror" read-tree "$1" || return 1
+  entry="$(git -C "$TMP/mirror" ls-tree "$1" -- "$MANIFEST_TS")" || return 1
+  if [ "${entry%% *}" = 100644 ] || [ "${entry%% *}" = 100755 ]; then
+    git -C "$TMP/mirror" show "$1:$MANIFEST_TS" > "$TMP/manifest.raw" || return 1
+    python3 "$ROOT/scripts/image_digest.py" --plain < "$TMP/manifest.raw" > "$TMP/manifest.plain" || return 1
+    blob="$(git -C "$TMP/mirror" hash-object -w "$TMP/manifest.plain")" || return 1
+    GIT_INDEX_FILE="$index" git -C "$TMP/mirror" update-index --cacheinfo "${entry%% *},$blob,$MANIFEST_TS" || return 1
   fi
   GIT_INDEX_FILE="$index" git -C "$TMP/mirror" write-tree
 }
-OURS="$(as_startos_has_it "$BASE")"
-THEIRS="$(as_startos_has_it start9)"
+OURS="$(as_startos_has_it "$BASE")" || { echo "can't read $MIRROR's manifest without its digest (scripts/image_digest.py --plain)" >&2; exit 1; }
+THEIRS="$(as_startos_has_it start9)" || { echo "can't read $FORK's manifest without its digest (scripts/image_digest.py --plain)" >&2; exit 1; }
 git -C "$TMP/mirror" diff --binary "$OURS" "$THEIRS" > "$TMP/start9.patch"
+# Left out of the comparison, so said here: another digest on their fork than
+# the mirror's, or none. The sync keeps their line for a tag already there
+# (image_digest.py --held), and stops on another digest.
+image_line() { git -C "$TMP/mirror" show "$1:$MANIFEST_TS" 2>/dev/null | grep -F "btctx-mcp:" | tr -d " '," || true; }
+if [ "$(image_line "$BASE")" != "$(image_line start9)" ] && [ "${MODE}" != --fork ]; then
+  echo "Note: beside the image's tag, $FORK has $(image_line start9 | sed 's/.*@//; s/.*btctx-mcp:.*/no digest/'), the mirror $(image_line "$BASE" | sed 's/.*@//; s/.*btctx-mcp:.*/no digest/')." >&2
+fi
 if [ ! -s "$TMP/start9.patch" ]; then
   if [ "$BASE" = main ]; then echo "$FORK matches the mirror: nothing to take."
   else echo "$FORK has nothing new since ${TAKEN:0:7}, which startos/ took: nothing to take."; fi
