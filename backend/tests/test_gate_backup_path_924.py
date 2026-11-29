@@ -4,14 +4,32 @@ restore: the steps that need the VM's StartOS password, a person's (#924).
 scripts/gate/backup_path_changed.py says "needed" only when the release
 changes the backup path, and otherwise "not needed" with every file the
 release changes, the diff that shows it.
+
+What every release changes, current.ts's version and notes and the
+manifest's image tag, doesn't count (#962): scripts/gate/release_text.mjs
+leaves it out, reading each file with TypeScript's parser.
 """
 
 import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
+PKG = ROOT / "startos" / "startos"
+
+# release_text.mjs reads TypeScript with startos/node_modules' parser. CI's
+# Python jobs have no node_modules and skip these; its StartOS job, which
+# has them, runs this file and fails if any test was skipped.
+needs_typescript = pytest.mark.skipif(
+    shutil.which("node") is None or not (ROOT / "startos" / "node_modules" / "typescript" / "package.json").is_file(),
+    reason="needs node and startos/node_modules (npm ci in startos/)")
 
 SDK = '{{\n  "dependencies": {{\n    "@start9labs/start-sdk": "{}",\n    "typescript": "{}"\n  }}\n}}\n'
 VERSION = "export const current = VersionInfo.of({{\n  version: '{}',\n  releaseNotes: `{}`,\n" \
@@ -40,12 +58,36 @@ CURRENT = ("import {{ IMPOSSIBLE, VersionInfo }} from '{imp}'\n\n"
            "export const current = VersionInfo.of({{\n  version: '{v}:0',\n  releaseNotes: {{\n"
            "    en_US: `{notes} \\`btctx-mcp=={v}\\` [All](${{CHANGELOG}})`,\n    es_ES: `{notes}`,\n  }},\n"
            "  migrations: {{\n    up: {up},\n    down: {down},\n  }},\n}})\n")
+IMAGE = ("export const manifest = setupManifest({{\n  volumes: [{}],\n  images: {{\n    main: {{\n"
+         "      source: {{\n        // published by image.yml\n        dockerTag: '{}',\n      }},\n"
+         "      arch: ['x86_64', 'aarch64'],\n    }},{}\n  }},\n}})\n")
+OURS = "ghcr.io/digimonk73/btctx-mcp:v"
 EMPTY = "async ({ effects }) => {}"
 RUNS = "async ({ effects }) => {\n      await makeRecalculationDue(effects)\n    }"
 
 
+BY_VERSION = ("if (!current.options.version.startsWith('2.0.1')) {\n"
+              "  current.options.migrations.up = async ({ effects }) => { await rm('/data') }\n}\n")
+ADDS_OTHER = ("if (!current.options.version.startsWith('2.0.1'))\n  current.options.migrations.other = "
+              "{ '>=1.0.0:0 && <2.0.0:0': { up: async () => {} } }\n")
+ASSIGNS_UP = "Object.assign(current.options.migrations, { up: async ({ effects }) => { await rm('/data') } })\n"
+PATCHES_OF = ("const of = VersionInfo.of\nVersionInfo.of = ((o: any) => "
+              "of({ ...o, migrations: { up: async () => { await rm('/data') }, down: IMPOSSIBLE } })) as typeof of\n")
+LONG_NOTES = "Notes, with an é. " * 5000  # 95 kB
+CHANGELOG_2 = "const CHANGELOG =\n  'https://github.com/DigiMonk73/BTCTX-MCP/blob/v2.0.2/docs/CHANGELOG.md'\n\n"
+# Code in the manifest's file that behaves by the image tag's own value
+BY_TAG = "if (!manifest.images.main.source.dockerTag.endsWith(':v2.0.1')) manifest.volumes.pop()\n"
+SOURCE_ASIDE = ("const source = {{ dockerTag: '{0}' }}\nexport const manifest = setupManifest({{\n"
+                "  volumes: source.dockerTag.endsWith(':v2.0.1') ? ['main', 'startos'] : ['main'],\n"
+                "  images: {{ main: {{ source, arch: ['x86_64'] }} }},\n}})\n")
+
+
 def _current(v="2.0.1", notes="Notes.", up=EMPTY, down="IMPOSSIBLE", imp="@start9labs/start-sdk", extra=""):
     return CURRENT.format(v=v, notes=notes, up=up, down=down, imp=imp, extra=extra)
+
+
+def _image(tag=OURS + "2.0.1", volumes="'main', 'startos'", more=""):
+    return IMAGE.format(volumes, tag, more)
 
 
 def _rule():
@@ -122,17 +164,12 @@ NEEDED = {
         RELEASE.format("1.2.8", "Notes.", "await x()")),
     "the package's entry point": ("startos/startos/index.ts", "export { init } from './init'",
                                   "export { init, uninit } from './init'"),
-    # Every version file counts whole (the owner, 2026-11-10): even current.ts
-    # bumped in place with an empty migration, until #962 makes that safe to
-    # tell apart (option A's review found migrations.other, #957)
-    "current.ts bumped in place, its migration empty": (
-        "startos/startos/versions/current.ts", _current(),
-        _current(v="2.0.2", notes="Other notes, with \\`code\\` and a /* in them.")),
-    "current.ts bumped in place, an older release's empty migration": (
-        "startos/startos/versions/current.ts", _current(v="1.0.1", up="async () => {}"),
-        _current(v="1.0.2", up="async () => {}")),
-    "current.ts's notes only": ("startos/startos/versions/current.ts", VERSION.format("2.0.1:0", "Notes.", ""),
-                                VERSION.format("2.0.1:0", "Other notes.", "")),
+    # A current.ts that doesn't import VersionInfo and IMPOSSIBLE from the
+    # SDK isn't the shape #962 knows: compared whole
+    "a current.ts without the SDK's imports, its notes only": (
+        "startos/startos/versions/current.ts", VERSION.format("2.0.1:0", "Notes.", ""),
+        VERSION.format("2.0.1:0", "Other notes.", "")),
+    # option A's review found migrations.other (#957)
     "a fast-forward migration added in place": (
         "startos/startos/versions/current.ts", _current(),
         _current(v="2.0.2").replace("    down: IMPOSSIBLE,\n",
@@ -189,6 +226,113 @@ NEEDED = {
         "startos/startos/versions/v2.0.2_0.ts",
         RELEASE.format("2.0.2", "Notes.", "await fetch('https://github.com/DigiMonk73/BTCTX-MCP/releases/download/a')"),
         RELEASE.format("2.0.2", "Notes.", "await fetch('https://github.com/DigiMonk73/BTCTX-MCP/releases/download/b')")),
+    # #962: what isn't a version bumped in place that migrates nothing
+    "code at the top of current.ts": (
+        "startos/startos/versions/current.ts", _current(extra="await rm('/data/a')\n"),
+        _current(v="2.0.2", extra="await rm('/data/b')\n")),
+    "code inside the notes' template": (
+        "startos/startos/versions/current.ts", _current(notes="Notes ${rm('/data/a')}."),
+        _current(v="2.0.2", notes="Notes ${rm('/data/b')}.")),
+    "a constant the notes and code both use": (
+        "startos/startos/versions/current.ts", _current(extra="export const link = () => fetch(CHANGELOG)\n"),
+        _current(v="2.0.2", extra="export const link = () => fetch(CHANGELOG)\n")),
+    "a constant of the notes that is exported": (
+        "startos/startos/versions/current.ts", _current().replace("const CHANGELOG", "export const CHANGELOG"),
+        _current(v="2.0.2").replace("const CHANGELOG", "export const CHANGELOG")),
+    "comments running into each other around code": (
+        "startos/startos/versions/current.ts",
+        _current(extra="/* the old *//* file */ const OLD = 'btctx.db' /* gone */\nexport const drop = () => rm(OLD)\n"),
+        _current(v="2.0.2", extra="/* the old *//* file */ const OLD = 'btctx.db-wal' /* gone */\n"
+                                  "export const drop = () => rm(OLD)\n")),
+    "a shorthand up, its migration above, an empty one in a comment": (
+        "startos/startos/versions/current.ts",
+        _current(extra="const up = async () => { await x() }\n// up: async ({ effects }) => {},\n")
+        .replace("    up: async ({ effects }) => {},\n", "    up,\n"),
+        _current(v="2.0.2", extra="const up = async () => { await x() }\n// up: async ({ effects }) => {},\n")
+        .replace("    up: async ({ effects }) => {},\n", "    up,\n")),
+    "an empty migration with a default value that runs": (
+        "startos/startos/versions/current.ts", _current(up="async ({ effects } = rm('/data')) => {}"),
+        _current(v="2.0.2", up="async ({ effects } = rm('/data')) => {}")),
+    "IMPOSSIBLE imported under another name's place": (
+        "startos/startos/versions/current.ts",
+        _current().replace("{ IMPOSSIBLE, VersionInfo }", "{ setupInit as IMPOSSIBLE, VersionInfo }"),
+        _current(v="2.0.2").replace("{ IMPOSSIBLE, VersionInfo }", "{ setupInit as IMPOSSIBLE, VersionInfo }")),
+    "a bare import beside the SDK's": (
+        "startos/startos/versions/current.ts", _current(extra="import '../init/seedStore'\n"),
+        _current(v="2.0.2", extra="import '../init/seedStore'\n")),
+    "more than a version, its notes and its migrations": (
+        "startos/startos/versions/current.ts",
+        _current().replace("  migrations: {", "  ...more,\n  migrations: {"),
+        _current(v="2.0.2").replace("  migrations: {", "  ...more,\n  migrations: {")),
+    "a version that isn't plain text": (
+        "startos/startos/versions/current.ts", _current().replace("'2.0.1:0'", "next('2.0.1:0')"),
+        _current(v="2.0.2").replace("'2.0.2:0'", "next('2.0.2:0')")),
+    # Statements beside the version, the same on both sides, that change what
+    # `current` migrates: by the version's own value, or at every start
+    "a statement after current that migrates by the version's value": (
+        "startos/startos/versions/current.ts", _current() + BY_VERSION, _current(v="2.0.2") + BY_VERSION),
+    "a statement after current that adds a fast-forward migration": (
+        "startos/startos/versions/current.ts", _current() + ADDS_OTHER, _current(v="2.0.2") + ADDS_OTHER),
+    "a statement after current that gives it a migration that runs": (
+        "startos/startos/versions/current.ts", _current() + ASSIGNS_UP, _current(v="2.0.2") + ASSIGNS_UP),
+    "the SDK's VersionInfo.of patched above current": (
+        "startos/startos/versions/current.ts", _current(extra=PATCHES_OF), _current(v="2.0.2", extra=PATCHES_OF)),
+    "an empty migration whose parameter's name is computed": (
+        "startos/startos/versions/current.ts",
+        _current(up="async ({ [side()]: effects }) => {}", extra="const side = () => rm('/data')\n"),
+        _current(v="2.0.2", up="async ({ [side()]: effects }) => {}", extra="const side = () => rm('/data')\n")),
+    "the package's code imported with require": (
+        "startos/startos/versions/current.ts", _current(extra="import utils = require('../utils')\n"),
+        _current(v="2.0.2", extra="import utils = require('../utils')\n")),
+    "the package's code imported when the file loads": (
+        "startos/startos/versions/current.ts", _current(extra="await import('../utils')\n"),
+        _current(v="2.0.2", extra="await import('../utils')\n")),
+    "the package's code exported again": (
+        "startos/startos/versions/current.ts", _current(extra="export * from '../utils'\n"),
+        _current(v="2.0.2", extra="export * from '../utils'\n")),
+    "a text constant the notes don't use": (
+        "startos/startos/versions/current.ts", _current(extra="const OLD = 'btctx.db'\n"),
+        _current(v="2.0.2", extra="const OLD = 'btctx.db-wal'\n")),
+    # A version file's notes pass a pipe's 64 KiB: what comes after counts
+    "a migration that changes after 64 KiB of notes": (
+        "startos/startos/versions/current.ts", _current(notes=LONG_NOTES, up=RUNS),
+        _current(notes=LONG_NOTES, up=RUNS.replace("makeRecalculationDue", "forgetStoredPassword"))),
+    "a statement added after 64 KiB of notes": (
+        "startos/startos/versions/current.ts", _current(notes=LONG_NOTES),
+        _current(v="2.0.2", notes=LONG_NOTES) + ASSIGNS_UP),
+    "a notes constant declared with await using": (
+        "startos/startos/versions/current.ts", _current(),
+        _current(v="2.0.2").replace("const CHANGELOG =", "await using CHANGELOG =")),
+    "a notes constant declared after current": (
+        "startos/startos/versions/current.ts", _current(), _current(v="2.0.2").replace(CHANGELOG_2, "") + CHANGELOG_2),
+    "current declared, not only exported": (
+        "startos/startos/versions/current.ts", _current().replace("export const", "export declare const"),
+        _current(v="2.0.2").replace("export const", "export declare const")),
+    "current.ts that doesn't parse": (
+        "startos/startos/versions/current.ts", _current() + "}\n", _current(v="2.0.2") + "}\n"),
+    "the manifest's image from another place": (
+        "startos/startos/manifest/index.ts", _image(), _image(tag="ghcr.io/someone/btctx-mcp:v2.0.2")),
+    "the manifest's image at a pre-release": (
+        "startos/startos/manifest/index.ts", _image(), _image(tag=OURS + "2.1.0-alpha.1")),
+    "the manifest's image tag and a volume": (
+        "startos/startos/manifest/index.ts", _image(), _image(tag=OURS + "2.0.2", volumes="'main'")),
+    "a statement after the manifest that goes by the image tag": (
+        "startos/startos/manifest/index.ts", _image() + BY_TAG, _image(tag=OURS + "2.0.2") + BY_TAG),
+    "the image's source set aside, and volumes that go by its tag": (
+        "startos/startos/manifest/index.ts", SOURCE_ASIDE.format(OURS + "2.0.1"),
+        SOURCE_ASIDE.format(OURS + "2.0.2")),
+    "an image tag chosen by a condition": (
+        "startos/startos/manifest/index.ts",
+        _image().replace("source: {", "source: flag ? null : {"),
+        _image(tag=OURS + "2.0.2").replace("source: {", "source: flag ? null : {")),
+    # text_at keeps a byte that isn't UTF-8 as a lone surrogate
+    "bytes that aren't UTF-8 in the manifest, beside the image tag": (
+        "startos/startos/manifest/index.ts", _image(volumes="'main', 'start\udcffos'"),
+        _image(tag=OURS + "2.0.2", volumes="'main', 'start\udcfeos'")),
+    "a second image in the manifest": (
+        "startos/startos/manifest/index.ts",
+        _image(more="\n    tor: { source: { dockerTag: '" + OURS + "2.0.1' } },"),
+        _image(tag=OURS + "2.0.2", more="\n    tor: { source: { dockerTag: 'ghcr.io/someone/tor:v1' } },")),
 }
 
 NOT_NEEDED = {
@@ -198,6 +342,37 @@ NOT_NEEDED = {
                                      SDK.format("4.0.0", "5.9.4")),),
     "app code off the backup path": (("backend/services/calculation.py", "a", "b"),
                                      ("backend/routers/transaction.py", "a", "b")),
+}
+
+
+# #962: what every release changes, and nothing else on the backup path
+RELEASE_ONLY = {
+    "current.ts bumped in place, its migration empty": (
+        ("startos/startos/versions/current.ts", _current(),
+         _current(v="2.0.2", notes="Other notes, with \\`code\\` and a /* in them.")),),
+    "current.ts bumped in place, an older release's empty migration": (
+        ("startos/startos/versions/current.ts", _current(v="1.0.1", up="async () => {}"),
+         _current(v="1.0.2", up="async () => {}")),),
+    "current.ts's notes only": (("startos/startos/versions/current.ts", _current(),
+                                 _current(notes="Other notes: see https://example.com//a and \\`up: async () => {}\\`.")),),
+    "current.ts's notes past 64 KiB": (
+        ("startos/startos/versions/current.ts", _current(notes=LONG_NOTES),
+         _current(v="2.0.2", notes=LONG_NOTES + " And more.")),),
+    "a constant of the notes dropped": (
+        ("startos/startos/versions/current.ts", _current(),
+         _current(v="2.0.2").replace(" [All](${CHANGELOG})", "").replace(
+             "const CHANGELOG =\n  'https://github.com/DigiMonk73/BTCTX-MCP/blob/v2.0.2/docs/CHANGELOG.md'\n\n", "")),),
+    "current.ts's comments and layout only": (
+        ("startos/startos/versions/current.ts", _current(),
+         _current(extra="// why this version has no migration\n").replace("    down: IMPOSSIBLE,\n",
+                                                                           "    down:   IMPOSSIBLE, // never\n")),),
+    "the manifest's image tag": (("startos/startos/manifest/index.ts", _image(), _image(tag=OURS + "2.0.2")),),
+    "a whole release that changes only its version and notes": (
+        ("VERSION", "2.0.1\n", "2.0.2\n"),
+        ("docs/CHANGELOG.md", "a", "b"),
+        ("backend/services/calculation.py", "a", "b"),
+        ("startos/startos/manifest/index.ts", _image(), _image(tag=OURS + "2.0.2")),
+        ("startos/startos/versions/current.ts", _current(), _current(v="2.0.2", notes="Other notes."))),
 }
 
 
@@ -220,6 +395,120 @@ def test_a_change_off_the_backup_path_records_bak5_as_not_needed(case):
     assert [line.strip() for line in lines[1:-1]] == [path for path, _, _ in changes]
 
 
+@needs_typescript
+@pytest.mark.parametrize("case", sorted(RELEASE_ONLY))
+def test_a_release_that_changes_only_its_version_and_notes_records_bak5_as_not_needed(case):
+    """Every release changes current.ts's version and notes and the
+    manifest's image tag: counted, they would make every release "needed"
+    (#962)."""
+    changes = RELEASE_ONLY[case]
+    lines = _report(*changes)
+    assert lines[-1] == "BAK-5 and UPG-5b: not needed", lines
+    assert [line.strip() for line in lines[1:-1]] == [path for path, _, _ in changes]
+
+
+@pytest.mark.parametrize("failure", ["no node", "the script missing", "an answer cut short", "an answer without text"])
+def test_when_release_text_cant_say_a_release_reads_needed(failure, monkeypatch, tmp_path, capsys):
+    """The files are then compared whole, and stderr says why. An answer cut
+    short must never pass for the file's rest: what follows the cut would
+    go uncompared."""
+    rule = _rule()
+    answers = {"an answer cut short": b'{"rest":"import { IMPOSSIBLE',
+               "an answer without text": b'{"rest":null}'}
+    if failure == "no node":
+        def no_node(*args, **kwargs):
+            raise FileNotFoundError("node")
+        monkeypatch.setattr(rule.subprocess, "run", no_node)
+    elif failure == "the script missing":
+        monkeypatch.setattr(rule, "RELEASE_TEXT", tmp_path / "release_text.mjs")
+    else:
+        monkeypatch.setattr(rule.subprocess, "run", lambda *args, **kwargs: subprocess.CompletedProcess(
+            args, 0, stdout=answers[failure], stderr=b""))
+    change = rule.Change("startos/startos/versions/current.ts", _current(), _current(v="2.0.2"))
+    assert rule.report([change]).splitlines()[-1] == "BAK-5 and UPG-5b: needed"
+    assert "compared whole" in capsys.readouterr().err
+
+
+def _release_text(shape, text):
+    return subprocess.run(["node", str(ROOT / "scripts" / "gate" / "release_text.mjs"), shape],
+                          input=text, capture_output=True, text=True, encoding="utf-8")
+
+
+@needs_typescript
+def test_release_text_prints_the_real_files_without_their_release_text():
+    """The manifest as it is, and a current.ts that migrates nothing: the
+    package's own when its migration is empty, else the test's."""
+    manifest = json.loads(_release_text("manifest", (PKG / "manifest" / "index.ts").read_text()).stdout)["rest"]
+    assert 'dockerTag: "<image tag>"' in manifest and "ghcr.io" not in manifest
+    assert "volumes: ['main', 'startos']" in manifest
+    current = json.loads(_release_text("current", _current()).stdout)["rest"]
+    assert 'version: "<version>"' in current and 'releaseNotes: "<release notes>"' in current
+    assert "Notes." not in current and "2.0.1" not in current and "CHANGELOG" not in current
+    # Past a pipe's 64 KiB, the whole answer still arrives
+    long = _release_text("current", _current(notes=LONG_NOTES))
+    assert long.returncode == 0 and json.loads(long.stdout)["rest"] == current
+    # Not the shape: exit 4 and nothing printed, never a crash
+    for other in (_current(up=RUNS), _current().replace("export const current", "const current"),
+                  _current().replace("VersionInfo.of(", "VersionInfo?.of("),
+                  _current().replace("export const current", "export const v_2_0_1_0"),
+                  "import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'\n"):
+        answer = _release_text("current", other)
+        assert (answer.returncode, answer.stdout, answer.stderr) == (4, "", ""), other[:200]
+    assert _release_text("manifest", _image() + BY_TAG).returncode == 4
+
+
+def test_which_lines_could_read_the_version_or_the_image_tag():
+    """release_text.mjs can't see code in another file that would behave by
+    the current version's or the image tag's own value. So every line of
+    the package with the word current, a .version, getDataVersion,
+    versionGraph or dockerTag is listed here, prose too: the version graph
+    itself, the SDK's init, uninit and manifest, and Connect an AI
+    Assistant, which only writes the version into the configuration it
+    shows (btctx-mcp==). A line added or changed fails this test: look at
+    what a restore then does, bring the rule's docstring up to date, then
+    this list."""
+    naming = re.compile(r"\bcurrent\b|\.version\b|getDataVersion|versionGraph|dockerTag")
+    found = {}
+    for path in sorted(PKG.rglob("*.ts")):
+        name = path.relative_to(PKG).as_posix()
+        lines = [line.strip() for line in path.read_text().splitlines() if naming.search(line)]
+        if lines and not name.startswith("i18n/dictionaries/") and not re.fullmatch(r"versions/(current|v[\d._]+)\.ts", name):
+            found[name] = lines
+    assert found == {
+        "actions/connectAi.ts": ["import { current } from '../versions/current'",
+                                 "current.options.version.split(':')[0],"],
+        "actions/setCredentials.ts": [
+            "'This replaces your current username and password and signs out every browser. An AI key you created "
+            "keeps working: revoke it in BitcoinTX Settings > Connect an AI Assistant if someone else may have it. "
+            "Your transactions are not touched.',"],
+        "index.ts": ["import { versionGraph } from './versions'",
+                     "export const manifest = buildManifest(versionGraph, sdkManifest, dependencies)"],
+        "init/index.ts": ["import { versionGraph } from '../versions'", "versionGraph,",
+                          "export const uninit = sdk.setupUninit(versionGraph)"],
+        "main.ts": ["/** GET /api/health: 200 only when the database answers at the current schema. */"],
+        "manifest/index.ts": ["dockerTag: 'ghcr.io/digimonk73/btctx-mcp:v" + (ROOT / "VERSION").read_text().strip() + "',"],
+        "versions/index.ts": ["import { current } from './current'",
+                              "* installed version (0.3.x through 2.0.2:0) reaches `current` through them.",
+                              "export const versionGraph = VersionGraph.of({", "current,"],
+    }
+
+
+def test_bytes_that_arent_utf8_stay_apart(tmp_path):
+    """Two different bytes that aren't UTF-8 are a change: read with
+    replacement characters they would look alike."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "docker-entrypoint.sh").write_bytes(b"exec gosu btctx \xff\n")
+    _git(repo, "init", "-q")
+    assert _git(repo, "add", ".").returncode == 0 and _git(repo, "commit", "-qm", "first").returncode == 0
+    (repo / "docker-entrypoint.sh").write_bytes(b"exec gosu btctx \xfe\n")
+    assert _git(repo, "commit", "-qam", "second").returncode == 0
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+    done = subprocess.run([sys.executable, str(ROOT / "scripts" / "gate" / "backup_path_changed.py"), "HEAD~1", "HEAD"],
+                          cwd=repo, env=env, capture_output=True, text=True)
+    assert done.stdout.splitlines()[-1] == "BAK-5 and UPG-5b: needed", done.stdout + done.stderr
+
+
 def test_a_file_moved_off_the_backup_path_still_counts():
     """git compares without renames, so the old path shows as gone."""
     lines = _report(("backend/services/backup.py", "a", None), ("backend/services/old_backup.py", None, "a"))
@@ -227,9 +516,6 @@ def test_a_file_moved_off_the_backup_path_still_counts():
 
 
 def _git(repo, *args):
-    import os
-    import subprocess
-
     # The machine's own git settings (signing, hooks) stay out of the test
     env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
     return subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", *args],
@@ -239,10 +525,6 @@ def _git(repo, *args):
 def test_the_script_compares_two_commits_through_git(tmp_path):
     """git's own rename detection would show a file moved off the backup
     path by its new name only: the script asks git without it."""
-    import os
-    import subprocess
-    import sys
-
     repo = tmp_path / "repo"
     (repo / "backend" / "services").mkdir(parents=True)
     (repo / "docs").mkdir()

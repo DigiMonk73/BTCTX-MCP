@@ -76,9 +76,10 @@ restore is checked against the login it backed up (#936).
 changes the StartOS backup path:
 - the package's backup settings or start-sdk version;
 - what it runs on a restore and keeps in its volumes;
-- its own migrations: every change under `startos/startos/versions/`;
+- its own migrations: every change under `startos/startos/versions/`,
+  but for `current.ts`'s version and notes (below);
 - the rest of the package's code (`startos/startos/`) and the commands it
-  runs (`backend/cli.py`);
+  runs (`backend/cli.py`), but for the manifest's image tag (below);
 - `backup.py` (the service or the router), `migrate.py`, the migrations
   or `database.py`;
 - the data folder's layout;
@@ -95,13 +96,24 @@ names FROM. When the answer is not needed, record BAK-5 and UPG-5b as
 NOT NEEDED with the script's output, the diff that shows it, and ask no
 one for the password for them.
 
-**Until #962, that's every release.** Each release changes
-`startos/startos/versions/current.ts`, its version and its notes, and no
-check yet tells a change that only does that from one that changes what a
-restore runs (the owner's choice, 2026-11-10, after #957's reviews). So
-ask for the StartOS password for BAK-5 (and UPG-5b, where its track
-runs) at every release. #962 will make
-such a release read "not needed" safely.
+**What every release changes doesn't count** (#962). Each release changes
+`startos/startos/versions/current.ts` (its version, its notes and the
+CHANGELOG's link) and the manifest's image tag. The script leaves exactly
+those out and compares the rest, reading both files with TypeScript's own
+parser (`scripts/gate/release_text.mjs`), never with text patterns:
+- `current.ts` only when it is bumped in place and migrates nothing: an
+  empty `up`, `down: IMPOSSIBLE`, no `other`, and nothing else in the file
+  but the SDK's imports and the notes' own constants. A version whose
+  migration runs, or one spun off into its own file, reads "needed".
+- The manifest only for BitcoinTX's own image at a released version.
+
+It needs `node` and `startos/node_modules` (`npm ci` in `startos/`).
+Without them the two files are compared whole, the answer is "needed",
+and the script says why on stderr: install them and run it again before
+asking anyone for the password. On the 30 pairs of releases up to 2.0.3
+it reads "not needed" for four (1.0.0, 1.0.1, 1.2.2-1 and 1.2.7), each
+checked by hand; the app's backup or database code, a migration, the
+image or the package's own code made the others "needed".
 
 No longer a person's:
 - AUTH-1 to AUTH-3, BAK-2, BAK-3, SEC-8 and END-2 (they type test logins
