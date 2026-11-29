@@ -66,6 +66,24 @@ All notable changes to BitcoinTX are documented in this file.
   every inline `code` now takes it.
 
 ### Development
+- **The 2.0 spec has a lasting home** (#1018). The code and its tests cite
+  it ("2.0 spec 5.8", "decision 17", "B5b"), but it sat in `docs/temp/`,
+  whose README says to delete a file when its work is done. The two specs
+  are now in `docs/spec/` and the two finished plans in `docs/archive/`,
+  every pointer follows, and `docs/ARCHITECTURE.md` gains a legend of the
+  codes.
+- **A fixture database from each 2.x release, starting with 2.0.3's**
+  (#1018). `backend/tests/fixtures/reference_v2_0_3.db` is the reference
+  test ledger as v2.0.3's own code saved it; `test_reference_2x.py`
+  migrates and recalculates a copy and compares its figures, so the next
+  migration has a 2.x ledger to prove itself on.
+  `make_reference_2x_db.py --release` makes a release's, as
+  `docs/RELEASING.md` now says to after each release.
+- **An ask for exchange export samples** (#1018). The ready-made imports
+  for Coinbase, Kraken, Strike, Swan and Cash App were built from each
+  exchange's published format, never checked against a real export. The
+  README and the guide now ask users of those exchanges for a sample with
+  made-up values, through a new issue form.
 - **The click-through tests' server says when each request starts and
   ends** (for #1031). A click-through test failed once in CI because the
   CSV import had not answered after 6.4 s (it takes about 0.04 s) and a
