@@ -11,9 +11,11 @@ upstream bump recipe and nothing else (`project-structure.md`,
 This package is developed in `startos/` of
 [DigiMonk73/BTCTX-MCP](https://github.com/DigiMonk73/BTCTX-MCP), together with
 the app it runs. One `VERSION` file (repository root) versions the app, the
-Docker image, the macOS app and this package. It is mirrored as-is to
+Docker image, the macOS app and this package. It is mirrored to
 [DigiMonk73/BTCTX-StartOS](https://github.com/DigiMonk73/BTCTX-StartOS), the
-repository Start9 forks into Start9-Community for its community registry.
+repository Start9 forks into Start9-Community for its community registry,
+as it is but for one thing: the image's digest beside its tag ("The image's
+digest", below).
 
 ## Releasing a new version
 
@@ -58,8 +60,9 @@ to `develop`.
    attestation of each (`gh attestation verify <file> -R DigiMonk73/BTCTX-MCP`),
    publishes the AI connector to PyPI (`btctx-mcp==X.Y.Z`, by trusted
    publishing through the GitHub environment `pypi`, no token; not for
-   `-N` revisions), and pushes `startos/` to BTCTX-StartOS's `main`
-   (when `MIRROR_TOKEN` exists). There, Start9's **Tag and Release** workflow
+   `-N` revisions), and pushes `startos/` to BTCTX-StartOS's `main`, with
+   the image's digest beside its tag ("The image's digest", below; when
+   `MIRROR_TOKEN` exists). There, Start9's **Tag and Release** workflow
    tags it `v<upstream>_<revision>` and creates the release with its own
    build (it needs `DEV_KEY` and `REFERENCE_REGISTRY`, below). Delete the
    `release/…` branch afterwards.
@@ -75,6 +78,45 @@ Between releases, a change to `startos/` that is docs only (its root-level
 also needs its pull request to their fork (or rides in one of ours still
 open), or Start9 never gets it. Anything else in `startos/` waits for a
 release, except a change Start9's review asks for (below).
+
+### The image's digest
+
+The mirror's manifest names the image by its tag and its digest
+(`ghcr.io/digimonk73/btctx-mcp:v<VERSION>@sha256:<digest>`); `startos/`
+here names it by its tag alone (#1009; the owner's choice, 2026-11-29).
+
+- **Why a digest.** Start9 builds its package from the mirror, days after
+  our release, fetching the image the manifest names. A tag can be pointed
+  at another image later; a digest can't. With it their build carries the
+  image our release published, or fails (Start9's
+  `recipe-prebuilt-image.md`, "Verify the image").
+- **Why only on the mirror.** The digest exists once the image is
+  published, after the version pull request has merged, and CI packs with
+  an image it builds itself, which a digest here would stop. Our own
+  `btctx.s9pk` has the plain tag too: the release refuses a package whose
+  source differs from its commit, and packs it in the same run from the
+  image that run pulled.
+- **How.** `scripts/sync-startos-mirror.sh` calls `scripts/image_digest.py
+  --write` on the mirror's copy of the manifest, at a release and at a
+  docs-only sync alike (the same tag gives the same digest, so nothing
+  changes between releases). The script asks the registry for the tag's
+  manifest list (the multi-arch index, never one architecture's), works
+  the digest out from the bytes it gets, compares it with the registry's
+  own, and needs both linux/amd64 and linux/arm64 under it. The tag then
+  stands on a line of its own, as the package's formatter writes a long
+  one: Start9's build formats the package and must find nothing to change.
+- **When it can't.** The registry out of reach, the image not published, a
+  list without both architectures, a manifest without its one `dockerTag`:
+  the sync stops with the reason before it commits or pushes anything. At
+  a release that is a red "mirror" job after the GitHub release is made:
+  run `scripts/sync-startos-mirror.sh --push` once the cause is gone.
+- **Taking Start9's changes back.** `scripts/start9-pull.sh` compares their
+  fork and the mirror with the digest taken out (`image_digest.py
+  --plain`), so a change of theirs applies to `startos/` as it is, and a
+  digest they write is nothing to take.
+- **To see the line without sending it:** `scripts/sync-startos-mirror.sh
+  <a folder>` (no `--push`) prints "The mirror's image: …" and leaves the
+  commit in that folder.
 
 ## After Start9 forks the mirror
 

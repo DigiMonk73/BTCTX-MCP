@@ -65,6 +65,19 @@ All notable changes to BitcoinTX are documented in this file.
   app's own mono font** (#1030), not the browser's Courier-like default:
   every inline `code` now takes it.
 
+### StartOS package
+
+- **The package Start9 builds names BitcoinTX's image by its digest too**
+  (#1009; Start9's packaging guide recommends it). The mirror's manifest
+  now reads `ghcr.io/digimonk73/btctx-mcp:v<version>@sha256:<digest>`, so
+  Start9's build, days after ours, carries the image the release
+  published, or fails. The mirror sync looks the digest up in the registry
+  (`scripts/image_digest.py`: the multi-arch manifest list, both
+  architectures confirmed) and stops before it sends anything when it
+  can't. `startos/` here keeps the plain tag, and so does the `.s9pk` of
+  our own release; `scripts/start9-pull.sh` reads Start9's changes without
+  the digest. Nothing changes for an installed BitcoinTX.
+
 ### Documentation
 - **How to judge an `npm audit` finding in the StartOS package** (for
   #1032; `docs/STARTOS-PACKAGE.md`, "Bumping the SDK"): whether the module
