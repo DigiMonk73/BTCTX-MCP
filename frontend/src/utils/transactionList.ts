@@ -1,6 +1,6 @@
 // The Transactions page's list: its order, the page shown, the day
 // headings and a row's gain line.
-import { formatSignedUsd, parseDecimal } from "./format";
+import { formatSignedUsd, formatUsd, parseDecimal } from "./format";
 import { isNotSold, listedPurpose, listedSource } from "./purposes";
 
 /** Newest first: by date, or by when they were added (id). */
@@ -63,9 +63,9 @@ export function sourceOrPurpose(tx: Described): string {
   return shown === "N/A" ? "" : shown;
 }
 
-/** A Ledger Review item's amount: "0.10000000 BTC", or "$500.00" for a move of dollars. */
+/** A Ledger Review item's amount: "0.10000000 BTC", or "$50,000.00" for a move of dollars. */
 export function reviewAmount(item: { amount: string; unit?: string }): string {
-  return item.unit === "USD" ? `$${item.amount}` : `${item.amount} BTC`;
+  return item.unit === "USD" ? formatUsd(parseDecimal(item.amount)) : `${item.amount} BTC`;
 }
 
 /** "Withdrawal (Spent)", or the type alone with no source or purpose ("Sell"),

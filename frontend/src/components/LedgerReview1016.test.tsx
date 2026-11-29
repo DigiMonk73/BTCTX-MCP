@@ -85,10 +85,10 @@ describe("a Ledger Review row", () => {
     const tick = screen.getByRole("checkbox", { name: /^#7 · .*Proceeds \$1,500\.00 → \$2,000\.00\.$/ });
     await userEvent.click(within(tick.closest("li")!).getByRole("button", { name: "Edit" }));
     expect(screen.getByRole("dialog").textContent).toContain("editing 7");
-    expect(tick).not.toBeChecked();
+    expect((tick as HTMLInputElement).checked).toBe(false);
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
 
-    await userEvent.click(screen.getByRole("button", { name: /list/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^Show the 1 / }));
     const reminder = screen.getByText(/#9 ·/).closest("li")!;
     await userEvent.click(within(reminder).getByRole("button", { name: "Edit" }));
     expect(screen.getByRole("dialog").textContent).toContain("editing 9");

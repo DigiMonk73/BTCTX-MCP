@@ -19,14 +19,18 @@ function yearTotals(y: HourlyYear): string {
   return moved.length ? moved.join(", ") : "no net change";
 }
 
-const ItemRow: React.FC<{ item: ReviewItem; ticked: boolean; onTick: (id: number) => void }> = (
-  { item, ticked, onTick },
-) => (
+type RowProps = { item: ReviewItem; ticked: boolean; onTick: (id: number) => void; onEdit: (id: number) => void };
+
+// Edit stands after the label, not in it: the tick box keeps the row's words as its name
+const ItemRow: React.FC<RowProps> = ({ item, ticked, onTick, onEdit }) => (
   <li>
     <label>
       <input type="checkbox" checked={ticked} onChange={() => onTick(item.id)} /> {reviewSummary(item)} —{" "}
       {item.issue} {item.change}
-    </label>
+    </label>{" "}
+    <button type="button" onClick={() => onEdit(item.id)} className="btn btn-quiet btn-sm">
+      Edit
+    </button>
   </li>
 );
 
@@ -38,10 +42,12 @@ interface YearProps {
   busy: boolean;
   /** true once applied: the ticks are then cleared */
   onApply: (pick: HourlyPick, question: string) => Promise<boolean>;
+  /** Opens a row's transaction in the form (#1016) */
+  onEdit: (id: number) => void;
 }
 
 /** One tax year: what changes, its listed items, and a button for all of it. */
-const YearGroup: React.FC<YearProps> = ({ check, year, ticked, onTick, busy, onApply }) => {
+const YearGroup: React.FC<YearProps> = ({ check, year, ticked, onTick, busy, onApply, onEdit }) => {
   const items = check.items.filter((i) => i.year === year.year);
   const unlisted = year.count - year.listed;
   const applyYear = () =>
@@ -61,7 +67,7 @@ const YearGroup: React.FC<YearProps> = ({ check, year, ticked, onTick, busy, onA
       {items.length > 0 && (
         <ul aria-label={`${check.title}, ${year.year}`}>
           {items.map((item) => (
-            <ItemRow key={item.id} item={item} ticked={ticked.has(item.id)} onTick={onTick} />
+            <ItemRow key={item.id} item={item} ticked={ticked.has(item.id)} onTick={onTick} onEdit={onEdit} />
           ))}
         </ul>
       )}
@@ -77,9 +83,9 @@ const YearGroup: React.FC<YearProps> = ({ check, year, ticked, onTick, busy, onA
  * each listed transaction with a box to tick, and buttons to apply the
  * ticked ones or a whole year. It changes tax figures, so it asks first.
  */
-const HourlyCheck: React.FC<{ check: ReviewCheck; busy: boolean; onApply: YearProps["onApply"] }> = (
-  { check, busy, onApply },
-) => {
+type HourlyProps = { check: ReviewCheck; busy: boolean } & Pick<YearProps, "onApply" | "onEdit">;
+
+const HourlyCheck: React.FC<HourlyProps> = ({ check, busy, onApply, onEdit }) => {
   const [ticked, setTicked] = useState<Set<number>>(new Set());
   const tick = (id: number) => {
     const next = new Set(ticked);
@@ -108,7 +114,7 @@ const HourlyCheck: React.FC<{ check: ReviewCheck; busy: boolean; onApply: YearPr
         </p>
       ))}
       {(check.years ?? []).map((year) => (
-        <YearGroup key={year.year} {...{ check, year, ticked, onTick: tick, busy, onApply }} />
+        <YearGroup key={year.year} {...{ check, year, ticked, onTick: tick, busy, onApply, onEdit }} />
       ))}
       <p className="settings-option-subtitle">{check.action}</p>
       <button onClick={() => void applyTicked()} disabled={busy || picked.length === 0} className="btn btn-primary">
