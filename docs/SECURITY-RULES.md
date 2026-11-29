@@ -90,7 +90,16 @@ map.
   Sell into the first exchange. Scripts, the connector and the tests'
   clients send no browser header and pass. The Mac app answers only requests addressed
   to `127.0.0.1`, `localhost` or `[::1]` (421 otherwise;
-  `security_headers.LocalAddressOnlyMiddleware`). No server of ours, the
+  `security_headers.LocalAddressOnlyMiddleware`). A server (Docker, a run
+  from source) answers every name unless its operator lists names in
+  `BTCTX_ALLOWED_HOSTS`: then only those and the same three, 421 otherwise,
+  before login or any route (`AllowedHostsMiddleware`, #1010). It compares
+  the request's `Host` only, never `X-Forwarded-Host`, which a page can
+  choose. A setting that names nothing usable leaves the check off and says
+  so in the log: refusing every name for a typo would shut the operator
+  out. StartOS's package never sets it: StartOS refuses a name it doesn't
+  serve before BitcoinTX (measured on 0.4.2, #1010; measured again before a
+  StartOS with plain-HTTP addresses is supported). No server of ours, the
   Mac app's, the Docker image's or StartOS's (which runs the image's
   command), takes a client's address from `X-Forwarded-For`
   (`desktop/entrypoint.py`; the Dockerfile's `--no-proxy-headers`).

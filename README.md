@@ -264,6 +264,16 @@ plain HTTP: to use it from other devices, put it behind HTTPS (a reverse
 proxy such as Caddy) rather than publishing `-p 8080:80`, which sends your
 password and ledger unencrypted across your network.
 
+To have BitcoinTX answer only at the names you reach it by, list them:
+`-e BTCTX_ALLOWED_HOSTS=localhost` for this computer alone, or the name your
+reverse proxy serves it at (`-e BTCTX_ALLOWED_HOSTS=ledger.example.com`;
+more than one with commas). A request asked under any other name is then
+refused, so a web page that points a name of its own at your BitcoinTX
+reaches nothing. `127.0.0.1` and `localhost` always work. It is off unless
+you set it. The refusal names the address it was asked at, in case it is
+one of yours to add. Behind a reverse proxy, the proxy must pass the
+browser's `Host` on (Caddy does; nginx needs `proxy_set_header Host $host;`).
+
 Images are amd64 and arm64; pin a version with `:vX.Y.Z`. To build it
 yourself: `docker build -t btctx .`
 
