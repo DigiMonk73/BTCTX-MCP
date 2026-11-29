@@ -4,6 +4,44 @@ All notable changes to BitcoinTX are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **BitcoinTX's own CSV import no longer reads four kinds of hand-made
+  file without a word** (#1015, tax figures). Only a file made or edited
+  by hand has them: BitcoinTX's export writes one header, dates in UTC and
+  no blank rows, and imports as before.
+  - **A column named twice.** A header with `amount` twice imported the
+    last one, with no warning. The file is refused now, naming the column
+    and where it is ("The header has the column amount more than once
+    (columns C and G)…"). A column BitcoinTX doesn't read may repeat.
+  - **A row of only commas**, what a spreadsheet writes for a blank line,
+    refused the whole file with "Date is required.". It is skipped now, as
+    a blank line is.
+  - **A time in the hour the clocks change.** A time without a timezone
+    that your tax timezone's clocks skip (02:30 on the day daylight saving
+    time starts) or repeat (01:30 on the day it ends) was read as the
+    first of its two readings, with no note: an hour that may be the wrong
+    one, which moves the price of that hour and, near midnight, the day.
+    The row is refused now, with both readings to choose from ("…write it
+    with its offset (2024-11-03T01:30:00-05:00 or
+    2024-11-03T01:30:00-06:00)"), as an exchange's file already was. So is
+    a date alone on a day its timezone left out (30 December 2011 in
+    Samoa), whose noon doesn't exist. In `acquired_at`, which keeps only
+    the day, a time gets the same refusal only when its two readings are
+    two different days (a tax timezone whose clocks change at midnight,
+    such as Havana's); elsewhere both are the same day, read as before,
+    and so is every date alone there.
+  - **A date that reads two ways.** `05/03/2024` was read as May 3, with
+    no note that a file writing the day first means 5 March. It is still
+    read month first, and one warning in the preview now names the rows
+    with such a date and how to write it year first.
+
+  The Instructions PDF says each. The AI connector's import reads dates as
+  it did. Every earlier version has these. **What to do:** if you imported
+  a file you made by hand with dates written with slashes, or with times
+  and no timezone, compare a few of its rows' dates and amounts with
+  BitcoinTX's Transactions list.
+
 ### Development
 - **The click-through tests' server says when each request starts and
   ends** (for #1031). A click-through test failed once in CI because the

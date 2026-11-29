@@ -9,7 +9,7 @@ from __future__ import annotations
 import csv
 import io
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -48,7 +48,7 @@ from backend.services.transaction import (
 from backend.schemas.csv_import import CSVRowPreview, CSVParseError
 from backend.services import csv_choices, hourly_prices, outbound, price_history
 from backend.services.reports.safe_text import csv_text
-from backend.services.tax_time import DateOutOfRange, as_utc, date_out_of_range, local_noon_utc
+from backend.services.tax_time import DateOutOfRange, as_utc, date_out_of_range, local_date, local_noon_utc
 from backend.constants import (
     ACCOUNT_EXTERNAL,
     GIFT_LIKE_PURPOSES,
@@ -109,6 +109,24 @@ HIDDEN_ACCOUNT = "{name} is hidden in Settings."
 # 20,000.00 would be read as a basis of 20 (#453). River's import says the same.
 TOO_MANY_FIELDS = ("This row has more fields than the header: a stray comma, or an amount "
                    "written with a comma (write 1000.00, not 1,000.00)?")
+
+# A column BitcoinTX reads, named more than once: the reader keeps the last,
+# so a second "amount" would replace the first without a word (#1015)
+COLUMN_TWICE = ("The header has the column {name} more than once (columns {places}): BitcoinTX can't tell which "
+                "one to read. Remove or rename the others.")
+# A time without a timezone that the tax timezone's clocks skip or repeat:
+# read as either, it may be an hour off, which moves its price and can move
+# its day (#1015). Any exchange's file is refused the same way
+# (exchange_cells.read_moment)
+CLOCK_CHANGE = ("Date '{text}' is when the clocks change in {zone}, so its time is unclear: write it with its "
+                "offset ({first} or {second}).")
+# 05/03/2024 is May 3 to BitcoinTX and 5 March to a file that writes the day
+# first: read wrong, a row's day, and with it its tax year or holding
+# period, is another (#1015)
+TWO_WAYS = ("{rows} a date with slashes that reads two ways: BitcoinTX reads the month first, so {example} is "
+            "{month_first}. If the file writes the day first, write its dates as {day_first} (year, month, day).")
+# A warning lists this many of its rows, then says how many more
+ROWS_LISTED = 20
 
 
 @dataclass
@@ -311,22 +329,20 @@ def _parse_rows(content: bytes, tz, book: AccountBook) -> ParseResult:
         result.errors.append(over_lines)
         return result
     reader = csv.DictReader(io.StringIO(text), strict=True)  # a stray quote refuses the file (#952)
-    header_error = _header_error(reader.fieldnames)
-    if header_error:
-        result.errors.append(header_error)
+    header_errors = _header_errors(reader.fieldnames)
+    if header_errors:
+        result.errors.extend(header_errors)
         return result
 
     previous_date: datetime | None = None
-    for row_number, row in enumerate(reader, start=2):  # the header is row 1
-        if None in row:
-            result.errors.append(_error(row_number, None, TOO_MANY_FIELDS))
-            continue
-        names = ((k.lower().strip(), v) for k, v in row.items() if k)
-        normalized = {name: _cell(name, v) for name, v in names}
-        tx_data, preview, row_errors, row_warnings = _validate_row(normalized, row_number, tz, book)
+    two_ways: list[tuple[int, str]] = []
+    for row_number, cells in _rows_to_check(reader, result):
+        two_ways.extend((row_number, cells[column]) for column in ("date", "acquired_at")
+                        if _two_readings(cells.get(column, "")))
+        tx_data, preview, row_errors, row_warnings = _validate_row(cells, row_number, tz, book)
         result.errors.extend(row_errors)
         result.warnings.extend(row_warnings)
-        if tx_data and not _read_choice(tx_data, normalized, row_number, result):
+        if tx_data and not _read_choice(tx_data, cells, row_number, result):
             continue
         if tx_data and preview:
             if previous_date and preview.date < previous_date:
@@ -340,9 +356,54 @@ def _parse_rows(content: bytes, tz, book: AccountBook) -> ParseResult:
     result.errors.extend(_error(row, column, why) for row, column, why in
                          csv_choices.check_across(result.transactions, book))
     result.errors.sort(key=lambda e: e.row_number)
+    if two_ways:
+        result.warnings.insert(0, _two_ways_warning(two_ways))
     if not result.transactions and not result.errors:
         result.errors.append(_file_error("No valid transactions found in file."))
     return result
+
+
+def _rows_to_check(reader: csv.DictReader, result: ParseResult) -> Iterator[tuple[int, dict[str, str]]]:
+    """Each row to check: its number (the header is row 1) and its cells by
+    their column's name. A blank row is left out, and a row with more fields
+    than the header is its own error (TOO_MANY_FIELDS)."""
+    for row_number, row in enumerate(reader, start=2):
+        if _blank(row):
+            continue
+        if None in row:
+            result.errors.append(_error(row_number, None, TOO_MANY_FIELDS))
+            continue
+        names = ((k.lower().strip(), v) for k, v in row.items() if k)
+        yield row_number, {name: _cell(name, v) for name, v in names}
+
+
+def _blank(row: dict) -> bool:
+    """Whether a row is a blank line as a spreadsheet writes one, only
+    commas (#1015): no cell, the ones past the header's included, holds
+    more than spaces."""
+    cells = (cell for value in row.values() for cell in (value if isinstance(value, list) else [value]))
+    return not any((cell or "").strip() for cell in cells)
+
+
+def _two_ways_warning(found: list[tuple[int, str]]) -> CSVParseError:
+    """One warning for the file's dates that read two ways (TWO_WAYS),
+    naming their rows, with the first of them as its example. `found`:
+    (row, the date as written), in the file's order."""
+    numbers = sorted({number for number, _ in found})
+    text = found[0][1]
+    month_first, day_first = _two_readings(text)
+    return CSVParseError(row_number=0, column=None, severity="warning", message=TWO_WAYS.format(
+        rows=f"{rows_said(numbers)} {'writes' if len(numbers) == 1 else 'write'}", example=text.split()[0],
+        month_first=f"{month_first:%B} {month_first.day}, {month_first.year}", day_first=day_first.isoformat()))
+
+
+def rows_said(numbers: list[int]) -> str:
+    """"Row 5", "Rows 5, 9 and 12", "Rows 5, 9, … and 30 more"."""
+    if len(numbers) == 1:
+        return f"Row {numbers[0]}"
+    if len(numbers) > ROWS_LISTED:
+        return f"Rows {', '.join(map(str, numbers[:ROWS_LISTED]))}, … and {len(numbers) - ROWS_LISTED} more"
+    return f"Rows {', '.join(map(str, numbers[:-1]))} and {numbers[-1]}"
 
 
 def _read_choice(tx_data: dict[str, Any], row: dict[str, str], row_number: int, result: ParseResult) -> bool:
@@ -372,13 +433,22 @@ def decoded(content: bytes) -> str:
     return text if "\n" in text else text.replace("\r", "\n")
 
 
-def _header_error(fieldnames) -> CSVParseError | None:
+def _header_errors(fieldnames) -> list[CSVParseError]:
+    """What stops a file being read by its header: none, columns missing,
+    or a column BitcoinTX reads named more than once (COLUMN_TWICE), each
+    such column said once."""
     if fieldnames is None:
-        return _file_error("CSV file is empty or has no headers.")
-    missing_columns = REQUIRED_COLUMNS - {h.lower().strip() for h in fieldnames if h}
+        return [_file_error("CSV file is empty or has no headers.")]
+    names = [(h or "").lower().strip() for h in fieldnames]
+    missing_columns = REQUIRED_COLUMNS - set(names)
     if missing_columns:
-        return _file_error(f"Missing required columns: {', '.join(sorted(missing_columns))}")
-    return None
+        return [_file_error(f"Missing required columns: {', '.join(sorted(missing_columns))}")]
+    places: dict[str, list[str]] = {}
+    for place, name in enumerate(names):
+        if name in CSV_COLUMNS:
+            places.setdefault(name, []).append(_column(place, None))
+    return [_file_error(COLUMN_TWICE.format(name=name, places=f"{', '.join(letters[:-1])} and {letters[-1]}"))
+            for name, letters in places.items() if len(letters) > 1]
 
 
 def _cell(column: str, value: str | None) -> str:
@@ -568,6 +638,9 @@ def _optional_acquired_at(row: dict[str, str], row_number: int, tz) -> date | No
     try:
         acquired = _parse_date(text, tz)
         if acquired is not None:
+            unclear = _two_days(text, tz)
+            if unclear:
+                raise _clock_change_refused(row_number, "acquired_at", text, tz, unclear)
             return original_date(acquired, tz)
     except DateOutOfRange:
         what = original_date_name(row.get("source"))
@@ -592,7 +665,16 @@ def _required_date(row: dict[str, str], row_number: int, tz) -> datetime:
     problem = timestamp_problem(timestamp)  # the save's dates (#285)
     if problem:
         raise _Rejected(_error(row_number, "date", problem))
+    unclear = _clock_change(date_str, tz)
+    if unclear:
+        raise _clock_change_refused(row_number, "date", date_str, tz, unclear)
     return timestamp
+
+
+def _clock_change_refused(row_number: int, column: str, text: str, tz, readings: tuple[datetime, datetime]) -> _Rejected:
+    first, second = readings
+    return _Rejected(_error(row_number, column, CLOCK_CHANGE.format(
+        text=text, zone=tz, first=first.isoformat(), second=second.isoformat())))
 
 
 def _required_type(row: dict[str, str], row_number: int) -> str:
@@ -844,6 +926,21 @@ def _parse_date(date_str: str, tz=timezone.utc) -> datetime | None:
     year. "Z", an offset or " UTC" is honored. One outside Python's years
     in UTC raises DateOutOfRange (#211).
     """
+    written = _written(date_str)
+    if written is None:
+        return None
+    dt, has_tz, date_only = written
+    if date_only:
+        return local_noon_utc(dt.date(), tz)
+    if not has_tz:
+        dt = dt.replace(tzinfo=tz)
+    return as_utc(dt)
+
+
+def _written(date_str: str) -> tuple[datetime, bool, bool] | None:
+    """(the date and time as written, whether it says its timezone, whether
+    it is a date alone) by the first of _DATE_FORMATS that reads it; None
+    when none does."""
     for fmt, has_tz, date_only in _DATE_FORMATS:
         try:
             dt = datetime.strptime(date_str, fmt)
@@ -851,13 +948,48 @@ def _parse_date(date_str: str, tz=timezone.utc) -> datetime | None:
             continue
         if fmt.endswith("Z") or fmt.endswith(" UTC"):
             dt = dt.replace(tzinfo=timezone.utc)
-        if date_only:
-            return local_noon_utc(dt.date(), tz)
-        if not has_tz:
-            dt = dt.replace(tzinfo=tz)
-        return as_utc(dt)
-
+        return dt, has_tz, date_only
     return None
+
+
+def _clock_change(date_str: str, tz) -> tuple[datetime, datetime] | None:
+    """A time written without a timezone that the clocks of `tz` skip or
+    repeat (CLOCK_CHANGE): its two readings, the offset before the change
+    and the one after. A date alone is its noon, which only a day a zone
+    left out skips (30 December 2011 in Pacific/Apia). None for a time that
+    says its timezone and every other time."""
+    written = _written(date_str)
+    if written is None or written[1]:
+        return None
+    naive = written[0].replace(hour=12) if written[2] else written[0]
+    first, second = naive.replace(tzinfo=tz, fold=0), naive.replace(tzinfo=tz, fold=1)
+    return (first, second) if first.utcoffset() != second.utcoffset() else None
+
+
+def _two_days(text: str, tz) -> tuple[datetime, datetime] | None:
+    """The two readings (_clock_change) of a time in `acquired_at`, when
+    they are two days in `tz`. Only its day is kept, so a clock-change time
+    is unclear only where the clocks change at midnight (Havana: 00:30 is
+    01:30 that day or 23:30 the day before). None for a date alone:
+    BitcoinTX's export writes one, so none is refused."""
+    readings = _clock_change(text, tz)
+    if readings is None or _written(text)[2]:
+        return None
+    first, second = readings
+    return readings if local_date(first, tz) != local_date(second, tz) else None
+
+
+def _two_readings(text: str) -> tuple[date, date] | None:
+    """(month first, as BitcoinTX reads it; day first) for a date with
+    slashes whose day and month can change places (TWO_WAYS): 05/03/2024.
+    None for 05/13/2024, 05/05/2024 and a date written year first."""
+    written = _written(text) if "/" in text else None
+    if written is None:
+        return None
+    day = written[0].date()
+    if day.day > 12 or day.day == day.month:
+        return None
+    return day, day.replace(month=day.day, day=day.month)
 
 
 # A number column takes the API's rule (schemas/transaction.py) for its
