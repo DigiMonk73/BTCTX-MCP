@@ -215,3 +215,22 @@ def test_the_preview_shows_the_warning_and_the_file_still_imports(auth_client):
     assert body["errors"] == [] and body["can_import"] is True
     row, column, message = two_ways("Row 2 writes", "05/03/2024", "May 3, 2024", "2024-03-05")
     assert {"row_number": row, "column": column, "message": message, "severity": "warning"} in body["warnings"]
+
+
+# The Instructions PDF
+
+def test_the_instructions_say_each_of_them_in_the_imports_words():
+    from pypdf import PdfReader
+
+    from backend.services import csv_import
+    from backend.tests.test_csv_instructions import SHIPPED
+
+    guide = " ".join(" ".join(page.extract_text() for page in PdfReader(SHIPPED).pages).split())
+    for quoted, words in (("The header has the column ... more than once", csv_import.COLUMN_TWICE),
+                          ("Date '...' is when the clocks change in ..., so its time is unclear",
+                           csv_import.CLOCK_CHANGE),
+                          ("... a date with slashes that reads two ways", csv_import.TWO_WAYS)):
+        assert f'"{quoted}"' in guide
+        assert all(part.strip() in words for part in quoted.split("...") if part.strip())
+    assert "A blank row is skipped." in guide
+    assert "US format date only (month first) 01/15/2024" in guide
