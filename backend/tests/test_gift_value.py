@@ -210,8 +210,8 @@ def test_ledger_review_lists_gifts_with_no_value(auth_client, test_db):
     assert [i["id"] for i in check["items"]] == [blank["id"], zero["id"]]
     assert "not given" in check["items"][0]["issue"]
     # At the stored price Ledger Review reads (the tests' day price, $50,000)
-    assert check["items"][0]["change"] == "Value blank -> $250.00 if you clear it."
-    assert check["items"][1]["change"] == "Value $0.00 -> $250.00 if you clear it."
+    assert check["items"][0]["change"] == "Value blank → $250.00 if you clear it."
+    assert check["items"][1]["change"] == "Value $0.00 → $250.00 if you clear it."
 
 
 def test_a_day_priced_value_is_offered_at_the_hour(auth_client, monkeypatch):

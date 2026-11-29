@@ -150,7 +150,7 @@ def test_an_add_dated_after_every_row_into_an_earlier_year_adds_to_it_with_no_re
     body = r.json()
     assert body["detail"] == f"This adds to tax year 2025, {TAIL}"
     assert [(i["id"], i["change"], i["years"]) for i in body["changes"]] == [
-        (None, "Added: basis 30000.00; cost of the lots it made 30000.00.", [2025])]
+        (None, "Added: basis $30,000.00; cost of the lots it made $30,000.00.", [2025])]
     assert replays == []
 
 
@@ -227,7 +227,7 @@ def test_a_box_that_moves_asks(ledger):
     client, rows = ledger
     r = client.put(f"/api/transactions/{rows['sale 2025']}", json={"broker_reporting": "basis"})
     assert r.status_code == 409, r.text
-    assert [i["change"] for i in r.json()["changes"]] == ["Form 8949 box K -> J."]
+    assert [i["change"] for i in r.json()["changes"]] == ["Form 8949 box K → J."]
     assert r.json()["years"] == [2025]
 
 
@@ -235,7 +235,7 @@ def test_a_date_acquired_that_moves_asks(ledger):
     client, rows = ledger
     r = client.put(f"/api/transactions/{rows['deposit 2024']}", json={"acquired_at": "2023-12-20"})
     assert r.status_code == 409, r.text
-    assert "Form 8949 column (b), date acquired 01/10/2024 -> 12/20/2023" in " ".join(
+    assert "Form 8949 column (b), date acquired 01/10/2024 → 12/20/2023" in " ".join(
         i["change"] for i in r.json()["changes"])
 
 
@@ -547,7 +547,7 @@ def test_an_income_change_asks(ledger):
     client, rows = ledger
     r = client.put(f"/api/transactions/{rows['deposit 2024']}", json={"source": "Income", "cost_basis_usd": "1000"})
     assert r.status_code == 409, r.text
-    assert "income and rebates: none -> Income 50000.00." in r.json()["changes"][0]["change"]
+    assert "income and rebates: none → Income $50,000.00." in r.json()["changes"][0]["change"]
 
 
 def test_income_made_a_rebate_asks(ledger):
@@ -558,7 +558,7 @@ def test_income_made_a_rebate_asks(ledger):
     income = client.post("/api/transactions", json=body, params={"confirm": asked.json()["confirm"]}).json()["id"]
     r = client.put(f"/api/transactions/{income}", json={"source": "Rebate", "cost_basis_usd": "600"})
     assert r.status_code == 409, r.text
-    assert "Income and rebates: Income 600.00 -> Rebate 600.00" in r.json()["changes"][0]["change"]
+    assert "Income and rebates: Income $600.00 → Rebate $600.00" in r.json()["changes"][0]["change"]
 
 
 def test_after_an_upgrade_the_first_confirm_saves(ledger):
@@ -594,9 +594,9 @@ def test_a_pending_fix_on_a_spend_made_a_gift_names_its_own_rows_never_a_network
     r = client.put(f"/api/transactions/{spend}", json={"purpose": "Gift", "fmv_usd": "3000"})
     assert r.status_code == 409, r.text
     pending = {item["id"]: item["change"] for item in r.json()["pending"]}
-    assert "Form 8949 box L -> I" in pending[spend] and "network fee's" not in pending[spend]
+    assert "Form 8949 box L → I" in pending[spend] and "network fee's" not in pending[spend]
     changes = {item["id"]: item["change"] for item in r.json()["changes"]}
-    assert "Form 8949 box I -> none" in changes[spend] and "network fee's" not in changes[spend]
+    assert "Form 8949 box I → none" in changes[spend] and "network fee's" not in changes[spend]
 
 
 def test_a_pending_fix_on_a_gift_made_a_spend_names_its_fees_rows(fresh_app, monkeypatch, tax_year):
@@ -619,7 +619,7 @@ def test_a_pending_fix_on_a_gift_made_a_spend_names_its_fees_rows(fresh_app, mon
     r = client.put(f"/api/transactions/{gift}", json={"purpose": "Spent", "proceeds_usd": "3000"})
     assert r.status_code == 409, r.text
     pending = {item["id"]: item["change"] for item in r.json()["pending"]}
-    assert "held long-term -> short-term" in pending[gift] and "network fee's Form 8949 box L -> I" in pending[gift]
+    assert "held long-term → short-term" in pending[gift] and "network fee's Form 8949 box L → I" in pending[gift]
 
 
 def test_past_the_budget_a_dollar_row_still_saves_at_once(ledger, monkeypatch):
@@ -693,14 +693,14 @@ def test_a_gifts_value_that_moves_asks(gift_2025):
     assert r.status_code == 409, r.text
     assert r.json()["years"] == [2025]
     assert [i["change"] for i in r.json()["changes"]] == [
-        "Gifts, donations and lost coins: Gift 500.00 -> Gift 5000.00."]
+        "Gifts, donations and lost coins: Gift $500.00 → Gift $5,000.00."]
 
 
 def test_a_gift_made_a_donation_asks(gift_2025):
     client, gift = gift_2025
     r = client.put(f"/api/transactions/{gift}", json={"purpose": "Donation", "fmv_usd": "500"})
     assert r.status_code == 409, r.text
-    assert "Gifts, donations and lost coins: Gift 500.00 -> Donation 500.00" in r.json()["changes"][0]["change"]
+    assert "Gifts, donations and lost coins: Gift $500.00 → Donation $500.00" in r.json()["changes"][0]["change"]
 
 
 def test_a_dollar_withdrawals_leftover_purpose_and_value_count_for_nothing(ledger):
@@ -729,7 +729,7 @@ def test_a_sale_moved_a_day_within_its_year_asks(ledger):
     r = client.put(f"/api/transactions/{rows['sale 2025']}", json={"timestamp": "2025-03-02T12:00:00Z"})
     assert r.status_code == 409, r.text
     assert r.json()["years"] == [2025]
-    assert [i["change"] for i in r.json()["changes"]] == ["Date 03/01/2025 -> 03/02/2025."]
+    assert [i["change"] for i in r.json()["changes"]] == ["Date 03/01/2025 → 03/02/2025."]
 
 
 def test_a_time_moved_within_its_day_doesnt_ask(ledger):
@@ -768,4 +768,4 @@ def test_an_inherited_deposit_valued_from_the_price_moved_a_day_asks(ledger):
     assert inherited["values_from_price"] == ["cost_basis_usd"]
     r = client.put(f"/api/transactions/{inherited['id']}", json={"timestamp": "2025-05-02T12:00:00Z"})
     assert r.status_code == 409, r.text
-    assert [i["change"] for i in r.json()["changes"]] == ["Date 05/01/2025 -> 05/02/2025."]
+    assert [i["change"] for i in r.json()["changes"]] == ["Date 05/01/2025 → 05/02/2025."]

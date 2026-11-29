@@ -124,7 +124,7 @@ def test_review_fee_text_has_eight_decimals(auth_client, test_engine):
             con.execute(text("UPDATE transactions SET fee_usd = '2.00' WHERE id = :id"), {"id": fee["id"]})
         review = auth_client.get("/api/review").json()
         item = next(c for c in review["checks"] if c["key"] == "day_priced_values")["items"][0]
-        assert item["amount"] == "0.00000060" and item["change"].startswith("Fee value $2.00 -> "), item
+        assert item["amount"] == "0.00000060" and item["change"].startswith("Fee value $2.00 → "), item
     finally:
         auth_client.delete("/api/transactions/delete_all?confirm=DELETE")
 
@@ -216,7 +216,7 @@ def test_review_flags_live_priced_fees_and_off_income_values(auth_client, priced
     assert ids(review, "day_priced_values") == [live]  # a typed value is the owner's
     item = next(c for c in review["checks"] if c["key"] == "day_priced_values")["items"][0]
     # no hourly prices in tests: compared with the day's, as the old fee check did (F14)
-    assert item["change"] == "Fee value $12.00 -> $10.00." and item["moment"] == "day"
+    assert item["change"] == "Fee value $12.00 → $10.00." and item["moment"] == "day"
     assert ids(review, "income_value_off") == [income]
     assert review["no_price_for"] == []
 
@@ -836,3 +836,13 @@ def test_applying_hourly_prices_skips_a_transaction_gone_meanwhile(auth_client, 
     r = auth_client.post("/api/review/hourly-prices", json={"ids": [999_999]})
     assert r.status_code == 200, r.text
     assert r.json()["changed"] == []
+
+
+def test_a_sentences_dollars_are_written_as_the_screens_write_them():
+    """ "$50,000.00", a real minus sign before a loss, none on an amount that rounds to $0.00 (#1016)."""
+    from backend.services.review import change_text, dollars
+
+    assert [dollars(v) for v in ("50000", "0.005", "-1373.21", "-0.004", 1234567.5)] == [
+        "$50,000.00", "$0.00", "−$1,373.21", "$0.00", "$1,234,567.50"]
+    assert change_text({"proceeds_usd": (None, "50000"), "realized_gain_usd": ("12.5", "-3")}) == (
+        "proceeds none → $50,000.00; gain $12.50 → −$3.00.")
