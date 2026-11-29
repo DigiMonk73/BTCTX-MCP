@@ -24,8 +24,13 @@ basis (**Per-wallet FIFO**) and capital gains, and prints IRS **Form 8949** and
 > uses its own oldest coins first for a sale, spend or transfer, unless you
 > choose other coins in one of your own wallets. If you kept multiple
 > wallets or exchanges together in BitcoinTX 1.x, years before you added
-> them were figured together: ask a tax professional whether an earlier
-> return needs a change.
+> them were figured together. Splitting them with Transfers dated before
+> 2025 can change which coins BitcoinTX counts as sold in those years, so
+> its figures may no longer match the returns you filed: with those left
+> as filed, the same cost basis can be counted twice, or not at all (the
+> IRS's safe harbor for 2025, Rev. Proc. 2024-28, sections 3.08, 3.09 and
+> 5.02(7), treats basis used for a sale before 2025 as used). Ask a tax
+> professional whether an earlier return needs a change.
 
 On this page: [Your first tax year in six
 steps](#your-first-tax-year-in-six-steps) · [Wallets, exchanges and
@@ -254,7 +259,11 @@ entries come out right.
   - **Rebate** (bitcoin back for spending, such as a rewards card's
     sats-back) is valued the same way but isn't income: the reports list it
     apart. Sats-back for buying money orders or other cash equivalents is
-    income: use Reward.
+    income: use Reward. The IRS's digital asset FAQs don't speak of bitcoin
+    back for spending: treating it like a cash rebate from the seller or
+    maker of something you buy, which isn't income (it lowers what the
+    item cost; IRS Publication 525, "Cash rebates"), is the reading in your
+    favour. The cautious reading is income: use Reward.
   - **Inherited**: the **Date of death** is required, and the basis is the
     value on it (or on the estate's alternate valuation date, if it chose
     one; left blank, the date of death's price). Any sale of those coins is
@@ -345,6 +354,22 @@ copies](#backups-and-safety-copies)). If the ledger changes while the
 question is open, nothing is saved, and the question shows what the save
 changes now.
 
+- **Splitting wallets or exchanges you kept together in 1.x.** Putting
+  coins dated before 2025 into a wallet or exchange you added later can
+  change which coins the earlier years' sales used. With made-up numbers:
+  1 BTC bought for $6,000 in 2020 on one exchange (A) and 1 BTC for
+  $27,000 in 2023 on another (B), kept together in 1.x as one. A 2024 sale
+  of 1 BTC on B for $60,000 was filed with the 2020 coin's cost: a $54,000
+  gain. Once B holds its own 2023 coin and that sale is recorded there,
+  BitcoinTX counts B's coin as the one sold, a $33,000 gain, and a 2025
+  sale on A for $100,000 uses the 2020 coin again: $94,000. With 2024 left
+  as filed, the $6,000 cost is used twice and the $27,000 never: $148,000
+  of gain reported where the two sales made $127,000. (Moving A's oldest
+  coin into B with a Transfer instead leaves 2024 as it was filed.) Under
+  the IRS's safe harbor for 2025, basis used for a sale before 2025 stays
+  used (Rev. Proc. 2024-28, sections 3.08, 3.09 and 5.02(7)); a tax
+  professional can tell you whether to change the earlier return or keep
+  those years as filed.
 - Adding to an earlier year (catching up on one, say), you can tick
   **Don't ask again for adds to 2025 while this page is open** (it names
   the years asked about): later adds to those years save without asking
@@ -409,6 +434,10 @@ records are enough.
   of choices saved on a later day than their coins left, the Complete Tax
   Report lists each year's under "Coins you chose", and the CSV export
   carries them ([Imports and the CSV export](#imports-and-the-csv-export)).
+  Ledger Review doesn't remind you of a choice saved later the same day
+  (the report still lists it): it compares days, since a typed time is
+  often rough, though the regulation speaks of the date and time the coins
+  left ("no later than the date and time", Treas. Reg. §1.1012-1(j)(2)).
 - **Later changes:** a change that would take away coins a later
   transaction chose (deleting their purchase, say, or an earlier transfer
   out of that wallet) isn't saved: BitcoinTX names the transaction to

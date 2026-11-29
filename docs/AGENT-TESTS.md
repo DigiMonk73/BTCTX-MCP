@@ -458,8 +458,14 @@ Start from the `clean` snapshot.
   wallet and exchange uses its own oldest coins first for a sale, spend or
   transfer, unless you choose other coins in one of your own wallets. If
   you kept multiple wallets or exchanges together in BitcoinTX 1.x, years
-  before you added them were figured together: ask a tax professional
-  whether an earlier return needs a change."; the
+  before you added them were figured together. Splitting them with
+  Transfers dated before 2025 can change which coins BitcoinTX counts as
+  sold in those years, so its figures may no longer match the returns you
+  filed: with those left as filed, the same cost basis can be counted
+  twice, or not at all (the IRS's safe harbor for 2025, Rev. Proc.
+  2024-28, sections 3.08, 3.09 and 5.02(7), treats basis used for a sale
+  before 2025 as used). Ask a tax professional whether an earlier return
+  needs a change."; the
   disclaimer "BitcoinTX is software, not tax, legal or financial advice.
   …"; "Version X.Y.Z" (the release candidate's, as in INS-7); and the
   links **release notes**, **Report a problem**, **open bugs** and
