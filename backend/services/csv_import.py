@@ -970,8 +970,8 @@ def _two_days(text: str, tz) -> tuple[datetime, datetime] | None:
     """The two readings (_clock_change) of a time in `acquired_at`, when
     they are two days in `tz`. Only its day is kept, so a clock-change time
     is unclear only where the clocks change at midnight (Havana: 00:30 is
-    01:30 that day or 23:30 the day before). None for a date alone, which
-    BitcoinTX's export writes: it reads as it did."""
+    01:30 that day or 23:30 the day before). None for a date alone:
+    BitcoinTX's export writes one, so none is refused."""
     readings = _clock_change(text, tz)
     if readings is None or _written(text)[2]:
         return None

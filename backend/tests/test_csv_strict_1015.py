@@ -12,7 +12,7 @@ one warning. BitcoinTX's export has none of them, and the AI's import,
 which hands the row check a time already in UTC, reads as it did.
 """
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -243,17 +243,19 @@ def test_the_ais_import_reads_a_clock_change_time_as_it_did():
     assert _normalize_date("05/03/2024", CHICAGO) == "2024-05-03T17:00:00Z"
 
 
-@pytest.mark.parametrize("field, text, tz", [
-    ("date", "2024-11-03 01:30:00", CHICAGO),
-    ("acquired_at", "2024-03-10 00:30:00", ZoneInfo("America/Havana")),
-    ("acquired_at", "05/03/2021", CHICAGO),
+@pytest.mark.parametrize("field, text, tz, read", [
+    ("timestamp", "2024-11-03 01:30:00", CHICAGO, datetime(2024, 11, 3, 6, 30, tzinfo=timezone.utc)),
+    ("acquired_at", "2024-03-10 00:30:00", ZoneInfo("America/Havana"), date(2024, 3, 10)),
+    ("acquired_at", "05/03/2021", CHICAGO, date(2021, 5, 3)),
 ])
-def test_the_ais_rows_pass_the_row_check_as_they_did(field, text, tz):
+def test_the_ais_rows_pass_the_row_check_as_they_did(field, text, tz, read):
     """The same row check reads the AI's rows (validate_rows): none of the file's refusals or its warning."""
-    entry = dict(date="2024-06-01T10:00:00Z", type="Deposit", amount="0.1", from_account="External",
+    entry = dict(date="2024-12-01T10:00:00Z", type="Deposit", amount="0.1", from_account="External",
                  to_account="Wallet", source="MyBTC", cost_basis_usd="5000")
-    [prepared] = validate_rows([EntryRow(**{**entry, field: text})], tz)
+    given = "date" if field == "timestamp" else field
+    [prepared] = validate_rows([EntryRow(**{**entry, given: text})], tz)
     assert prepared.result.errors == [] and prepared.result.warnings == []
+    assert prepared.tx_data[field] == read
 
 
 # A date that reads two ways
