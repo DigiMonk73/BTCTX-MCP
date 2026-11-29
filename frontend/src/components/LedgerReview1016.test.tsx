@@ -19,7 +19,7 @@ vi.mock("./TransactionPanel", () => ({
   }) => isOpen ? (
     <div role="dialog" aria-label="Edit Transaction">
       editing {transactionId}
-      <button onClick={onSubmitSuccess}>Save</button>
+      <button onClick={() => { onClose(); onSubmitSuccess?.(); }}>Save</button>
       <button onClick={onClose}>Close</button>
     </div>
   ) : null,
@@ -63,6 +63,15 @@ describe("a Ledger Review row", () => {
     await userEvent.click(within(form).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(asked).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("gone after the save, leaves the keyboard on Check again, not on nothing", async () => {
+    const asked = await mount(review(check("zero_proceeds_spend", "check", [item(178)])));
+    asked.mockResolvedValue({ data: review() });
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Nothing to review.");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Check again" })));
   });
 
   it("closed without a save, asks nothing again", async () => {

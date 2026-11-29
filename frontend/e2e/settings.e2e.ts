@@ -521,8 +521,9 @@ test("ledger review: a row's Edit opens its transaction in the form, and a save 
   await page.getByLabel("Proceeds (USD)").fill("650");
   await saveForm(page, "Update Transaction");
 
-  // Still on Settings, the review asked again: the row is gone
+  // Still on Settings, the review asked again: the row is gone, and the keyboard isn't left on nothing
   await expect(review.getByText("Nothing to review.")).toBeVisible();
+  await expect(review.getByRole("button", { name: "Check again" })).toBeFocused();
   const saved = (await listTx(page.request)).find((t) => t.id === spend.id)!;
   expect(Number(saved.gross_proceeds_usd)).toBe(650);
 });

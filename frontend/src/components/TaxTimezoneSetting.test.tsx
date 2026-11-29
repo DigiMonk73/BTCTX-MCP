@@ -20,7 +20,7 @@ const WARNING: PastYearWarning = {
   years: [2025, 2026],
   changes: [{
     id: 3, date: "2026-01-01 03:00", type: "Sell", purpose: null, source: null, amount: "0.25", unit: "BTC",
-    realized_gain_usd: "14750.00", issue: "Changes with this save.", change: "Tax year 2026 -> 2025.",
+    realized_gain_usd: "14750.00", issue: "Changes with this save.", change: "Tax year 2026 → 2025.",
     years: [2025, 2026],
   }],
   pending: [],
@@ -68,7 +68,7 @@ describe("Settings' tax timezone that changes an earlier tax year", () => {
   it("asks, with the years and what changes, then saves it with its confirm", async () => {
     const view = await mount(warnsUntilConfirmed);
     expect(within(view.dialog).getByText(WARNING.detail)).toBeTruthy();
-    expect(within(view.dialog).getByText(/Tax year 2026 -> 2025\./)).toBeTruthy();
+    expect(within(view.dialog).getByText(/Tax year 2026 → 2025\./)).toBeTruthy();
     await view.user.click(within(view.dialog).getByRole("button", { name: "Save anyway (a copy is made first)" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(view.sent.mock.calls.map(([url, body, config]) => [url, body, confirmOf(config)])).toEqual([

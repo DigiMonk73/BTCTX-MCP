@@ -158,14 +158,14 @@ def cmd_review(args: argparse.Namespace) -> int:
     _init_db(looks_up_prices=True)
     from backend.database import SessionLocal
     from backend.services.hourly_review import apply_hourly_prices
-    from backend.services.review import build_review, format_text
+    from backend.services.review import build_review, dollars, format_text
 
     db = SessionLocal()
     try:
         if args.apply_hourly_prices is not None:
             result = apply_hourly_prices(db, year=args.apply_hourly_prices, wait=True)
             for c in result["changed"]:
-                moved = "; ".join(f"{f} ${old} -> ${new}" for f, (old, new) in c["values"].items())
+                moved = "; ".join(f"{f} {dollars(old)} → {dollars(new)}" for f, (old, new) in c["values"].items())
                 print(f"  #{c['id']}  {moved}  (at the {c['moment']}'s price)")
             if result["backup"]:
                 print(f"Backup copy first: backups/{result['backup']}")

@@ -72,13 +72,28 @@ const RowForm: React.FC<RowFormProps> = ({ wanted, id, onClose, onSaved, returnF
       isOpen={id !== null}
       transactionId={id}
       onClose={onClose}
-      onSubmitSuccess={() => {
-        onClose();
-        onSaved();
-      }}
+      onSubmitSuccess={onSaved}
       returnFocus={returnFocus}
     />
   ) : null;
+
+/**
+ * A save from a row's form asks the review again, and the row it was opened
+ * from may be gone when the answer comes, the keyboard's focus with it. Once
+ * the review is back (`busy` over), focus left on nothing goes to `target`.
+ * Returns what to call at such a save.
+ */
+function useFocusKept(busy: boolean, target: React.RefObject<HTMLElement | null>): () => void {
+  const wanted = useRef(false);
+  useEffect(() => {
+    if (busy || !wanted.current) return;
+    wanted.current = false;
+    if (document.activeElement === document.body) target.current?.focus();
+  }, [busy, target]);
+  return useCallback(() => {
+    wanted.current = true;
+  }, []);
+}
 
 interface LedgerReviewProps {
   /** Each answer, or null when the review failed: the section's summary (#355). A stable function. */
@@ -107,8 +122,9 @@ const LedgerReview: React.FC<LedgerReviewProps> = ({ onReview, round }) => {
     setFormWanted(true);
     setEditing(id);
   }, []);
-  // A saved row leaves the list: the form's focus then goes back here
+  // Where focus goes when the row a form was opened from is no longer there
   const checkAgain = useRef<HTMLButtonElement>(null);
+  const keepFocus = useFocusKept(loading, checkAgain);
 
   // Asked again while an earlier review is still on its way (Settings' refresh,
   // Check again): only the last one asked for is shown, whichever comes last
@@ -210,7 +226,10 @@ const LedgerReview: React.FC<LedgerReviewProps> = ({ onReview, round }) => {
         wanted={formWanted}
         id={editing}
         onClose={() => setEditing(null)}
-        onSaved={() => void load()}  // what was saved may clear its row, or change another's
+        onSaved={() => {
+          keepFocus();
+          void load();  // what was saved may clear its row, or change another's
+        }}
         returnFocus={checkAgain}
       />
     </>

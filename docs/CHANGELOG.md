@@ -42,21 +42,23 @@ All notable changes to BitcoinTX are documented in this file.
   and no timezone, compare a few of its rows' dates and amounts with
   BitcoinTX's Transactions list.
 - **Ledger Review writes money and changes as the rest of the app does,
-  and each row opens its transaction** (#1016). Its lines wrote `50000.00`
-  for $50,000.00 and `old -> new` for a change, and a row named its
+  and each row opens its transaction** (#1016). Its lines wrote
+  `$50000.00` for $50,000.00 and `old -> new` for a change, and a row named its
   transaction ("#178") with no way to open it: Transactions has no search.
   Now money reads `$50,000.00` (a loss with a real minus sign), a change
   reads `old → new`, and each row has the Transactions list's **Edit**
   button, which opens that transaction in the form; saving there asks the
   review again. The question before a change to an earlier tax year lists
   its changes in the same sentences, so it reads the same way now
-  ("proceeds $9,000.00 → $9,500.00"), and so do `backend.cli review` and
+  ("proceeds $9,000.00 → $9,500.00", where it wrote `9000.00 -> 9500.00`),
+  and so do `backend.cli review` and
   the AI connector's `review_ledger`. Display only: no figure changes.
 - **Ledger Review's advice through Tor says what the Edit form says**
   (#1011). For a value left blank or $0 it said to clear it "to use that
   hour's price" even while public price sites are reached through Tor,
   where Bitstamp refuses BitcoinTX's requests and an older hour may have
-  no price. It now adds the Edit form's sentence: type the value, or let
+  no price. Unless the hourly price history is already stored, it now adds
+  the Edit form's sentence: type the value, or let
   BitcoinTX download the price history once without Tor when it asks (or,
   after a "No": you chose to keep the price history on Tor). Wording only.
 - **The key file's path in Settings › Connect an AI Assistant is in the

@@ -237,7 +237,7 @@ def test_the_cli_applies_a_year(auth_client, ledger, test_engine, monkeypatch, c
     monkeypatch.setattr(database, "init_db", lambda: None)
     assert backend_cli.main(["review", "--apply-hourly-prices", "2024"]) == 0
     out = capsys.readouterr().out
-    assert f"#{ledger['transfer']}  fee_usd $6.00 -> $8.00  (at the hour's price)" in out
+    assert f"#{ledger['transfer']}  fee_usd $6.00 → $8.00  (at the hour's price)" in out
     assert "Changed 1 transaction(s) and recalculated." in out
     backup = out.split("Backup copy first: backups/")[1].split("\n")[0]
     (Path(test_engine.url.database).parent / "backups" / backup).unlink()

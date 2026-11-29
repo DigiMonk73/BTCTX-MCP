@@ -846,3 +846,12 @@ def test_a_sentences_dollars_are_written_as_the_screens_write_them():
         "$50,000.00", "$0.00", "−$1,373.21", "$0.00", "$1,234,567.50"]
     assert change_text({"proceeds_usd": (None, "50000"), "realized_gain_usd": ("12.5", "-3")}) == (
         "proceeds none → $50,000.00; gain $12.50 → −$3.00.")
+
+
+def test_the_cli_says_a_dollar_row_with_no_amount_instead_of_stopping():
+    """A row an old version or a hand edit left with no amount: the screen shows $0.00; the CLI's text names it."""
+    from backend.services.review import _amount
+
+    assert _amount({"amount": None, "unit": "USD"}) == "no amount"
+    assert _amount({"amount": "50000.00", "unit": "USD"}) == "$50,000.00"
+    assert _amount({"amount": "0.10000000", "unit": "BTC"}) == "0.10000000 BTC"

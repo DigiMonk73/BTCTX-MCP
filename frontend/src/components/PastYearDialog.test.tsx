@@ -20,7 +20,7 @@ const WARNING: PastYearWarning = {
   detail: "This changes the figures of tax years 2024 and 2025, which you may already have filed. " +
     "Confirm to save it: a copy of your ledger is made first.",
   years: [2024, 2025],
-  changes: [item("2024-05-01 10:00", [2024], "gain 5.00 -> 6.00."), item("2025-02-01 10:00", [2025], "gain 1.00 -> 0.50.")],
+  changes: [item("2024-05-01 10:00", [2024], "gain $5.00 → $6.00."), item("2025-02-01 10:00", [2025], "gain $1.00 → $0.50.")],
   pending: [],
   recalc_error: null,
   exact: true,
@@ -48,7 +48,7 @@ describe("what it shows", () => {
     expect(within(dialog).getByText(WARNING.detail)).toBeTruthy();
     expect(within(dialog).getByText("Tax year 2024")).toBeTruthy();
     expect(within(within(dialog).getByRole("list", { name: "Tax year 2025" })).getByRole("listitem").textContent)
-      .toBe("2025-02-01 10:00 · Withdrawal (Spent) · 0.01 BTC — gain 1.00 -> 0.50.");
+      .toBe("2025-02-01 10:00 · Withdrawal (Spent) · 0.01 BTC — gain $1.00 → $0.50.");
     await user.click(screen.getByRole("checkbox", { name: "Don't ask again for adds to 2024 and 2025 while this page is open" }));
     await user.click(screen.getByRole("button", { name: "Save anyway (a copy is made first)" }));
     expect(onConfirm).toHaveBeenCalledWith(true);

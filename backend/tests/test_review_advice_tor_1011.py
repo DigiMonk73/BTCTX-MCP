@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from backend.services import outbound, review
+from backend.services import hourly_prices, outbound, review
 
 ADVISED = ("income_without_value", "gift_without_value", "zero_proceeds_spend")
 TOR = "socks5h://127.0.0.1:9050"
@@ -23,10 +23,15 @@ KEPT_ON_TOR = REFUSED + "then type the value (you chose to keep the price histor
 FORM = Path(__file__).resolve().parents[2] / "frontend" / "src" / "utils" / "priceStatus.ts"
 
 
-def _actions(monkeypatch, answer: str | None, **settings) -> dict[str, str]:
+NOT_STORED = {"until": None, "shipped": False, "state": "failed"}
+STORED = {"until": "2026-10-31T23:00Z", "shipped": False, "state": "complete"}
+
+
+def _actions(monkeypatch, answer: str | None, history: dict = NOT_STORED, **settings) -> dict[str, str]:
     settings.setdefault("history_direct", answer == "yes")
     monkeypatch.setattr(outbound, "current", lambda: outbound.NetworkSettings(**settings))
     monkeypatch.setattr(outbound, "without_tor_answer", lambda: answer)
+    monkeypatch.setattr(hourly_prices, "download_status", lambda: history)
     return {key: review.advice(key) for key in ADVISED}
 
 
@@ -43,6 +48,24 @@ def test_through_tor_the_advice_says_an_older_hour_may_have_no_price(monkeypatch
 def test_after_a_yes_the_history_downloads_and_the_advice_is_its_own(monkeypatch):
     actions = _actions(monkeypatch, "yes", proxy_url=TOR, price_source="public")
     assert actions == {key: review.CHECKS[key][1] for key in ADVISED}
+
+
+@pytest.mark.parametrize("answer", [None, "no"])
+def test_once_the_hourly_history_is_stored_the_advice_is_its_own(monkeypatch, answer):
+    """The form says the stored history first, and no Tor sentence (blankPriceSource): downloaded before
+    Tor was turned on, or under a Yes later changed to No."""
+    actions = _actions(monkeypatch, answer, STORED, proxy_url=TOR, price_source="public")
+    assert actions == {key: review.CHECKS[key][1] for key in ADVISED}
+
+
+@pytest.mark.parametrize("history", [
+    {"until": "2025-12-31T23:00Z", "shipped": False, "state": "downloading"},
+    {"until": "2025-12-31T23:00Z", "shipped": False, "state": "failed"},
+    {"until": None, "shipped": False, "state": "waiting"},
+], ids=["downloading", "failed-part-way", "waiting"])
+def test_a_history_not_all_here_keeps_the_tor_sentence(monkeypatch, history):
+    for key, action in _actions(monkeypatch, None, history, proxy_url=TOR, price_source="public").items():
+        assert action == f"{review.CHECKS[key][1]} {UNANSWERED}", (key, action)
 
 
 def test_without_tor_the_advice_is_its_own(monkeypatch):

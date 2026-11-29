@@ -337,8 +337,8 @@ MEMPOOL_ALONE = ("Your Mempool has prices only from when it began recording: for
 # Public price sites through Tor, after CHECKS' advice: Bitstamp refuses
 # BitcoinTX's requests there (#241), so an older hour may have no price, as
 # the Edit form says, under each answer to "Download the price history once
-# without Tor?" but Yes (priceStatus.ts, throughTorRefused and torWarning;
-# #1011)
+# without Tor?" but Yes, and not once the hourly history is stored
+# (priceStatus.ts: blankPriceSource, throughTorRefused and torWarning; #1011)
 THROUGH_TOR = ("Through Tor, Bitstamp currently refuses BitcoinTX's requests, so an older hour may have no price: "
                "{then}.")
 THEN_UNANSWERED = "then type the value, or let BitcoinTX download the price history once without Tor when it asks"
@@ -543,10 +543,20 @@ def advice(key: str) -> str:
         return WHEN_NOTHING_IS_ASKED[key].format(why=why)
     if settings.own_node and not settings.mempool_fallback:
         return f"{CHECKS[key][1]} {MEMPOOL_ALONE}"
-    if settings.proxy_url and settings.public_allowed and not settings.history_direct:
+    if _older_hours_refused(settings):
         kept_on_tor = outbound.without_tor_answer() == "no"
         return f"{CHECKS[key][1]} {THROUGH_TOR.format(then=THEN_KEPT_ON_TOR if kept_on_tor else THEN_UNANSWERED)}"
     return CHECKS[key][1]
+
+
+def _older_hours_refused(settings: outbound.NetworkSettings) -> bool:
+    """Whether an older hour may have no price because public price sites
+    are asked through Tor: no Yes to the history without Tor, and the hourly
+    history not stored, which the form looks at first (blankPriceSource)."""
+    if not (settings.proxy_url and settings.public_allowed and not settings.history_direct):
+        return False
+    history = hourly_prices.download_status()
+    return not (history["until"] and (history["shipped"] or history["state"] == "complete"))
 
 
 def _why_nothing_is_asked(settings: outbound.NetworkSettings) -> str | None:
@@ -1042,7 +1052,9 @@ def _names(item: dict[str, Any]) -> str:
 
 def _amount(item: dict[str, Any]) -> str:
     """"0.10000000 BTC", or "$500.00" for a move of dollars."""
-    return dollars(item["amount"]) if item.get("unit") == "USD" else f"{item['amount']} BTC"
+    if item.get("unit") != "USD":
+        return f"{item['amount']} BTC"
+    return "no amount" if item["amount"] is None else dollars(item["amount"])
 
 
 def year_line(year: dict[str, Any]) -> str:
