@@ -91,7 +91,7 @@ Checks:
   right, so nothing fixes these; a value from a price is day_priced_values'.
 
 - recalc_changes: every transaction whose stored figures Recalculate Ledger
-  would change, old -> new: its proceeds, basis and gain, its lot
+  would change, old → new: its proceeds, basis and gain, its lot
   disposals' gain (each term's too when it has both), the cost of the lots
   it made, or else only how its rows split, lot by lot (#296). Found by
   running the recalculation on a scratch copy of the database, the live
@@ -348,6 +348,15 @@ def money(value) -> str | None:
     return None if value is None else str(Decimal(value).quantize(Decimal("0.01")))
 
 
+def dollars(value) -> str:
+    """"$50,000.00", as the screens write money (formatUsd in
+    frontend/src/utils/format.ts): a real minus sign before a loss, and none
+    on an amount that rounds to $0.00. For a sentence; a figure a screen or
+    a script reads stays money()'s plain number."""
+    amount = Decimal(value).quantize(CENT)
+    return f"{'−' if amount < 0 else ''}${abs(amount):,.2f}"
+
+
 def row_item(t: Transaction, tz, book: AccountBook, issue: str, change: str) -> dict[str, Any]:
     return {
         "id": t.id,
@@ -448,7 +457,7 @@ def snapshot(db: Session, tz) -> dict[int, dict[str, Any]]:
 
 
 def differences(before: dict, after: dict) -> dict[int, dict[str, tuple]]:
-    """Per transaction, each figure that moves, old -> new; or, when none
+    """Per transaction, each figure that moves, old → new; or, when none
     does, its rows or the lots it made, if only how they split moves (#296)."""
     changes = {}
     for tx_id, old in before.items():
@@ -622,7 +631,7 @@ def _row_issues(t: Transaction, tz, book: AccountBook):
         t.realized_gain_usd is not None and Decimal(t.realized_gain_usd) == 0
     ):
         yield "lost_with_loss", row_item(
-            t, tz, book, f"Stored gain {money(t.realized_gain_usd) or 'not calculated'}.",
+            t, tz, book, f"Stored gain {'not calculated' if t.realized_gain_usd is None else dollars(t.realized_gain_usd)}.",
             "Gain becomes $0.00 after Recalculate Ledger.",
         )
     into_btc = t.type == "Deposit" and book.is_btc(t.to_account_id)
@@ -816,9 +825,9 @@ def _counted_as(t: Transaction) -> str:
     fee = " before its network fee" if (t.fee_currency or "").upper() == "BTC" \
         and Decimal(t.fee_amount or 0) > 0 else ""
     if Decimal(t.gross_proceeds_usd or 0) > 0:
-        return f"counted as Spent, with ${money(t.gross_proceeds_usd)} proceeds{fee}."
+        return f"counted as Spent, with {dollars(t.gross_proceeds_usd)} proceeds{fee}."
     if t.gross_proceeds_usd is None and Decimal(t.proceeds_usd or 0) > 0:
-        return f"counted as Spent, with the ${money(t.proceeds_usd)} proceeds saved with it{fee}."
+        return f"counted as Spent, with the {dollars(t.proceeds_usd)} proceeds saved with it{fee}."
     return "counted as Spent at $0 proceeds (none recorded), so its whole basis shows as a loss."
 
 
@@ -835,11 +844,15 @@ SPLITS = {"lot_rows": "Its rows, lot by lot, would be split differently",
 
 
 def change_text(diff: dict) -> str:
-    """What would change, in words: old -> new for each figure, or how it splits."""
+    """What would change, in words: old → new for each figure, or how it splits."""
     if any(f in SPLITS for f in diff):
         return "; ".join(SPLITS[f] for f in SPLITS if f in diff) + "; its totals stay the same."
-    return "; ".join(f"{FIGURE_NAMES[f]} {money(old) or 'none'} -> {money(new) or 'none'}"
+    return "; ".join(f"{FIGURE_NAMES[f]} {_dollars_or_none(old)} → {_dollars_or_none(new)}"
                      for f, (old, new) in diff.items()) + "."
+
+
+def _dollars_or_none(value) -> str:
+    return "none" if value is None else dollars(value)
 
 
 def _recalc_items(db: Session, moved: dict, tz, book: AccountBook) -> list[dict[str, Any]]:
@@ -889,13 +902,13 @@ def _day_priced_item(t: Transaction, tz, book: AccountBook, change: dict[str, An
     when = datetime.fromtimestamp(change["at"], tz=timezone.utc).strftime("%H:00 UTC")
     at = f"the price when its hour began ({when})"
     if change["moment"] == "hour":
-        issue = f"Valued at the day's 00:00 UTC price; at {at}, ${money(change['price'])}:"
+        issue = f"Valued at the day's 00:00 UTC price; at {at}, {dollars(change['price'])}:"
     else:
-        issue = f"Not at that day's 00:00 UTC price, ${money(change['price'])} (no hourly price here):"
+        issue = f"Not at that day's 00:00 UTC price, {dollars(change['price'])} (no hourly price here):"
     parts = []
     for field, (old, new) in change["values"].items():
         name = VALUE_NAMES.get(field) or ("Income and basis" if _is_income(t) else "Basis")
-        parts.append(f"{name} ${money(old)} -> ${money(new)}")
+        parts.append(f"{name} {dollars(old)} → {dollars(new)}")
     item = row_item(t, tz, book, issue, "; ".join(parts) + ".")
     item.update(year=change["tax_year"], moment=change["moment"],
                 values={f: [money(old), money(new)] for f, (old, new) in change["values"].items()})
@@ -932,8 +945,8 @@ def _income_without_value_items(db: Session, rows: list[Transaction], tz, missin
         else:
             price, which = market
             expected = (price * Decimal(t.amount)).quantize(CENT)
-            issue += f"; at {which} price (${money(price)}) it is ${money(expected)}."
-            change = f"{figure} $0.00 -> ${money(expected)} if you clear it."
+            issue += f"; at {which} price ({dollars(price)}) it is {dollars(expected)}."
+            change = f"{figure} $0.00 → {dollars(expected)} if you clear it."
         items.append(row_item(t, tz, book, issue, change))
     return items
 
@@ -956,8 +969,8 @@ def _gift_without_value_items(db: Session, rows: list[Transaction], tz, missing:
             continue
         price, which = market
         expected = (price * Decimal(t.amount)).quantize(CENT)
-        items.append(row_item(t, tz, book, f"{issue}; at {which} price (${money(price)}) it is ${money(expected)}.",
-                           f"Value {'blank' if t.fmv_usd is None else '$0.00'} -> ${money(expected)} if you clear it."))
+        items.append(row_item(t, tz, book, f"{issue}; at {which} price ({dollars(price)}) it is {dollars(expected)}.",
+                           f"Value {'blank' if t.fmv_usd is None else '$0.00'} → {dollars(expected)} if you clear it."))
     return items
 
 
@@ -977,10 +990,10 @@ def _income_value_items(db: Session, rows: list[Transaction], tz, missing: list[
         expected = (price * Decimal(t.amount)).quantize(CENT)
         if _off(t.cost_basis_usd, expected):
             items.append(row_item(
-                t, tz, book, f"Basis ${money(t.cost_basis_usd)}; at {which} price (${money(price)}) "
-                       f"it is ${money(expected)}.",
+                t, tz, book, f"Basis {dollars(t.cost_basis_usd)}; at {which} price ({dollars(price)}) "
+                       f"it is {dollars(expected)}.",
                 f"{'Basis (and the income reported)' if _is_income(t) else 'Basis'} "
-                f"${money(t.cost_basis_usd)} -> ${money(expected)} if you change it.",
+                f"{dollars(t.cost_basis_usd)} → {dollars(expected)} if you change it.",
             ))
     return items
 
@@ -1016,7 +1029,7 @@ def _names(item: dict[str, Any]) -> str:
 
 def _amount(item: dict[str, Any]) -> str:
     """"0.10000000 BTC", or "$500.00" for a move of dollars."""
-    return f"${item['amount']}" if item.get("unit") == "USD" else f"{item['amount']} BTC"
+    return dollars(item["amount"]) if item.get("unit") == "USD" else f"{item['amount']} BTC"
 
 
 def year_line(year: dict[str, Any]) -> str:
@@ -1031,5 +1044,5 @@ def year_line(year: dict[str, Any]) -> str:
 
 
 def _signed(amount: str) -> str:
-    """"+$1000.10" or "-$3.00"."""
-    return f"-${amount[1:]}" if amount.startswith("-") else f"+${amount}"
+    """"+$1,000.10" or "−$3.00"."""
+    return dollars(amount) if amount.startswith("-") else f"+{dollars(amount)}"
