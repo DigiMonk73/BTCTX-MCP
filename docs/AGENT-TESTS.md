@@ -102,9 +102,9 @@ CHANGELOG's link) and the manifest's image tag. The script leaves exactly
 those out and compares the rest, reading both files with TypeScript's own
 parser (`scripts/gate/release_text.mjs`), never with text patterns:
 - `current.ts` only when it is bumped in place and migrates nothing: an
-  empty `up`, `down: IMPOSSIBLE`, no `other`, no import but the SDK's. A
-  version whose migration runs, or one spun off into its own file, reads
-  "needed".
+  empty `up`, `down: IMPOSSIBLE`, no `other`, and nothing else in the file
+  but the SDK's imports and the notes' own constants. A version whose
+  migration runs, or one spun off into its own file, reads "needed".
 - The manifest only for BitcoinTX's own image at a released version.
 
 It needs `node` and `startos/node_modules` (`npm ci` in `startos/`).
@@ -112,8 +112,8 @@ Without them the two files are compared whole, the answer is "needed",
 and the script says why on stderr: install them and run it again before
 asking anyone for the password. On the 30 pairs of releases up to 2.0.3
 it reads "not needed" for four (1.0.0, 1.0.1, 1.2.2-1 and 1.2.7), each
-checked by hand; a base image, a migration or the package's code made the
-others "needed".
+checked by hand; the app's backup or database code, a migration, the
+image or the package's own code made the others "needed".
 
 No longer a person's:
 - AUTH-1 to AUTH-3, BAK-2, BAK-3, SEC-8 and END-2 (they type test logins

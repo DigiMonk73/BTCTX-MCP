@@ -45,22 +45,24 @@ release without changing a restore: versions/current.ts, bumped in place
 image's tag). scripts/gate/release_text.mjs leaves exactly that out of each,
 reading the file with TypeScript's own parser, and the rest is compared:
 - current.ts only when it migrates nothing (an empty `up`, `down:
-  IMPOSSIBLE`, no `other`), imports nothing but the SDK and holds nothing
-  else in its version; any other current.ts is compared whole;
+  IMPOSSIBLE`, no `other`) and holds nothing but the SDK's imports, the
+  notes' own constants and that one version; any other current.ts is
+  compared whole;
 - the manifest only for BitcoinTX's own image at a released version.
-It needs node and startos/node_modules (`npm ci` in startos/). Without them
-both files are compared whole, so a release reads "needed", and stderr says
-why. Out of its reach: code elsewhere whose behaviour depends on the
-version's own value. Two files read current.ts: versions/index.ts, the
-version graph, and actions/connectAi.ts, which only writes the version into
-the configuration it shows; backend/tests/test_gate_backup_path_924.py
-fails when a third does, or when that use changes.
+It needs node and startos/node_modules (`npm ci` in startos/). Without
+them, or when its answer can't be read, both files are compared whole, so
+a release reads "needed", and stderr says why. Out of its reach: code in
+another file whose behaviour depends on the version's own value. The
+package's files that name current.ts or the version graph, and how, are
+listed in backend/tests/test_gate_backup_path_924.py, which fails when
+that list changes.
 
 Prints each file that changes it, and why, or every file the release changes;
 then a last line "needed" or "not needed". Exits 0 either way, 2 when git
 can't compare the two.
 """
 
+import json
 import re
 import subprocess
 import sys
@@ -68,6 +70,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 RELEASE_TEXT = Path(__file__).resolve().parent / "release_text.mjs"
+NOT_THE_SHAPE = 4  # release_text.mjs's exit code for a file to compare whole
 
 NEEDED = "BAK-5 and UPG-5b: needed"
 NOT_NEEDED = "BAK-5 and UPG-5b: not needed"
@@ -96,30 +99,43 @@ class Rule:
     def covers(self, path: str) -> bool:
         return path.startswith(self.path) if self.path.endswith("/") else path == self.path
 
-    def part(self, text: str | None) -> str | None:
+    def part(self, text: str | None) -> str | tuple[str, str] | None:
+        """What of `text` counts. A shaped file's is tagged: the file whole
+        never equals another's rest."""
         if text is None:
             return None
         if self.shape is not None:
-            return without_release_text(self.shape, text)
+            rest = without_release_text(self.shape, text)
+            return ("whole", text) if rest is None else ("rest", rest)
         if self.keep is None:
             return text
         return "\n".join(re.findall(self.keep, text, re.MULTILINE))
 
 
-def without_release_text(shape: str, text: str) -> str:
-    """`text` without what every release changes in it, or `text` itself, to
-    be compared whole, when release_text.mjs can't say (no node, no
-    startos/node_modules)."""
+def without_release_text(shape: str, text: str) -> str | None:
+    """`text` without what every release changes in it; None, to compare it
+    whole, when it isn't the shape release_text.mjs knows or the script
+    can't say (no node, no startos/node_modules, an answer cut short)."""
     try:
-        done = subprocess.run(["node", str(RELEASE_TEXT), shape], input=text, capture_output=True,
-                              text=True, encoding="utf-8", timeout=60)
+        done = subprocess.run(["node", str(RELEASE_TEXT), shape], input=text.encode("utf-8"),
+                              capture_output=True, timeout=60)
+    except UnicodeEncodeError:
+        return None  # bytes that aren't UTF-8 (text_at): node would read two different ones alike
     except (OSError, subprocess.TimeoutExpired) as failed:
         print(f"release_text.mjs didn't run ({failed}): the file is compared whole", file=sys.stderr)
-        return text
-    if done.returncode != 0:
-        print(f"release_text.mjs: {done.stderr.strip()}: the file is compared whole", file=sys.stderr)
-        return text
-    return done.stdout
+        return None
+    if done.returncode == NOT_THE_SHAPE:
+        return None
+    try:
+        if done.returncode != 0:
+            raise ValueError(done.stderr.decode("utf-8", "replace").strip() or f"exit {done.returncode}")
+        rest = json.loads(done.stdout.decode("utf-8"))["rest"]
+        if not isinstance(rest, str):
+            raise ValueError("no text in its answer")
+    except (ValueError, KeyError, TypeError) as failed:
+        print(f"release_text.mjs: {failed}: the file is compared whole", file=sys.stderr)
+        return None
+    return rest
 
 
 RULES = (
@@ -189,8 +205,10 @@ def changes_between(before: str, after: str) -> list[Change]:
 
 
 def text_at(rev: str, path: str) -> str | None:
+    """The file's text at `rev`. Bytes that aren't UTF-8 are kept apart
+    (surrogateescape): replaced, two different ones would compare equal."""
     shown = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True)
-    return shown.stdout.decode("utf-8", "replace") if shown.returncode == 0 else None
+    return shown.stdout.decode("utf-8", "surrogateescape") if shown.returncode == 0 else None
 
 
 def git(*args: str) -> str:

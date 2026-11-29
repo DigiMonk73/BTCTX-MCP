@@ -432,9 +432,22 @@ jobs:
       - name: Manifest (id, version vs VERSION, image tag, upgrade paths)
         run: node --no-deprecation scripts/check-manifest.mjs
       # The release tests' backup-path rule reads the package with this
-      # job's TypeScript; the Python jobs have none and skip it (#962)
+      # job's TypeScript. The Python jobs have none and skip those tests, so
+      # they run here, and a skipped one fails the step (#962)
       - name: The backup-path rule's reading of the package
         run: node --test ../scripts/gate/release_text.test.mjs
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: The backup-path rule's tests, with TypeScript
+        working-directory: ${{ github.workspace }}
+        run: |
+          pip install --require-hashes -r backend/requirements.txt
+          pip install -r requirements-dev.txt ./mcp_server
+          mkdir -p frontend/dist
+          pytest -q -rs backend/tests/test_gate_backup_path_924.py | tee backup-path-tests.txt
+          ! grep -q SKIPPED backup-path-tests.txt
 
   startos-pack:
     name: StartOS package pack (x86_64, image from this commit)

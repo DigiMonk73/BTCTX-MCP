@@ -106,6 +106,9 @@ All notable changes to BitcoinTX are documented in this file.
   else in either file, a migration that runs, a version spun off, or a
   machine without `node` and `startos/node_modules` reads "needed", as
   before. Of the 30 pairs of releases up to 2.0.3, four read "not needed".
+  The script also keeps bytes that aren't UTF-8 apart: read with
+  replacement characters, two different ones in a file on the backup path
+  compared equal.
 - **The 2.0 spec has a lasting home** (#1018). The code and its tests cite
   it ("2.0 spec 5.8", "decision 17", "B5b"), but it sat in `docs/temp/`,
   whose README says to delete a file when its work is done. The two specs

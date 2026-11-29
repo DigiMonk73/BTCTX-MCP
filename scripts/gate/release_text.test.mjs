@@ -1,8 +1,8 @@
-// release_text.mjs with the TypeScript CI's StartOS job installs (#962):
-// CI's Python jobs have no startos/node_modules, so they skip
-// backend/tests/test_gate_backup_path_924.py's cases that need the parser.
-// A TypeScript whose API this script can't use must fail here, not turn
-// every release's answer into "needed" unseen.
+// release_text.mjs with the TypeScript startos/ installs (#962). A
+// TypeScript whose API the script can't use must fail a test, not turn
+// every release's answer into "needed" unseen. The cases themselves are
+// backend/tests/test_gate_backup_path_924.py's, which CI's StartOS job runs
+// too.
 //
 //   node --test scripts/gate/release_text.test.mjs
 import assert from 'node:assert/strict'
@@ -36,21 +36,26 @@ test('a version bumped in place that migrates nothing: only its release text is 
   const before = withoutReleaseText('current', current('2.0.1', 'Notes.'))
   assert.equal(before, withoutReleaseText('current', current('2.0.2', 'Other notes, with a /* and a // in them.')))
   assert.match(before, /version: "<version>"/)
-  assert.match(before, /const CHANGELOG = "<release notes>"/)
+  assert.doesNotMatch(before, /CHANGELOG/)
   assert.match(before, /up: async \(\{ effects \}\) => \{ \}/)
 })
 
-test('a migration that runs: the file comes back whole', () => {
+test('a migration that runs: not the shape', () => {
   const runs = current('2.0.2', 'Notes.', 'async ({ effects }) => {\n      await makeRecalculationDue(effects)\n    }')
-  assert.equal(withoutReleaseText('current', runs), runs)
+  assert.equal(withoutReleaseText('current', runs), null)
 })
 
-test('a fast-forward migration: the file comes back whole', () => {
+test('a fast-forward migration: not the shape', () => {
   const other = current('2.0.2', 'Notes.').replace(
     '    down: IMPOSSIBLE,\n',
     "    down: IMPOSSIBLE,\n    other: { '>=1.0.0:0': { up: async () => {} } },\n",
   )
-  assert.equal(withoutReleaseText('current', other), other)
+  assert.equal(withoutReleaseText('current', other), null)
+})
+
+test('a statement after current: not the shape', () => {
+  const after = current('2.0.2', 'Notes.') + 'current.options.migrations.up = async () => { await rm() }\n'
+  assert.equal(withoutReleaseText('current', after), null)
 })
 
 test("the package's manifest: only the image's tag is left out", () => {
@@ -60,5 +65,5 @@ test("the package's manifest: only the image's tag is left out", () => {
   assert.doesNotMatch(left, /ghcr\.io/)
   assert.match(left, /volumes: \['main', 'startos'\]/)
   const elsewhere = manifest.replace('ghcr.io/digimonk73/', 'ghcr.io/someone/')
-  assert.equal(withoutReleaseText('manifest', elsewhere), elsewhere)
+  assert.equal(withoutReleaseText('manifest', elsewhere), null)
 })
