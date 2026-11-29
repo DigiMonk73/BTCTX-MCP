@@ -67,10 +67,9 @@ def test_a_path_is_quoted_so_it_stays_on_one_line(capsys):
 
 
 def test_a_request_that_fails_is_said_without_the_errors_words(capsys):
-    """The app's own middleware answers an error; a server without it still gets the end line."""
     start, end = logged(capsys, "GET", "/api/broken")
     assert start.endswith("→ GET /api/broken")
-    assert re.fullmatch(END + r"GET /api/broken (500|no answer) \d+ ms", end)
+    assert re.fullmatch(END + r"GET /api/broken 500 \d+ ms", end)
     assert "own words" not in end
 
 

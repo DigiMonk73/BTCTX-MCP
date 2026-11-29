@@ -52,7 +52,9 @@ All notable changes to BitcoinTX are documented in this file.
   `scripts/smoke_test.py`'s server writes each request's start and end
   with its duration (`RequestLog`: the method and the path only, never a
   query, a header, a cookie or a body), so the next failure's `server.log`
-  shows it. Only the test server changes: nothing the app runs does.
+  shows it. Only that server changes (the click-through tests', the smoke
+  test's and `make preview`'s, whose terminal now shows the lines too):
+  nothing the app runs does.
 
 ## [v2.0.3] - 2026-11-28 - A maintenance update: eight tax-figure fixes, and the coins a sale uses shown before you save
 

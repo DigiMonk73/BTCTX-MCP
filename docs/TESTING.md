@@ -256,7 +256,8 @@ each test starts `scripts/smoke_test.py --serve` on a fresh temp database
   then `12:16:42.807 ← POST /api/import/execute 200 41 ms`. A request with a
   start and no end was still running when the test gave up. The method and
   the path only: CI attaches the log to a public run, so never add a query,
-  a header, a cookie or a body to it.
+  a header, a cookie or a body to it. `make smoke` checks the lines are
+  there; `make preview` runs the same server, so its terminal shows them too.
 - `test.use({ fakeInternet: true })` swaps the stubbed prices for a fake
   internet (`fake_internet` in `scripts/smoke_test.py`): the app's own
   choice of price source, fallback and proxy runs; each past day has its

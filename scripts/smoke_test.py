@@ -512,12 +512,17 @@ def main() -> int:
             user, password = SMOKE_USER, SMOKE_PASSWORD
         print(f"Smoke testing {url}")
         run(url, user, password, own_server=proc is not None, setup_code=code)
+        if proc:  # what a failed click-through test's server.log needs (RequestLog)
+            said = Path(workdir, "server.log").read_text()
+            check("the own server says each request's start and end",
+                  "→ GET /api/protected" in said and "← GET /api/protected" in said)
     except SmokeFailure as exc:
         print(f"\n✗ SMOKE TEST FAILED: {exc}")
         log = os.path.join(workdir, "server.log") if workdir else None
         if log and os.path.exists(log):
-            print("\n--- last 40 lines of server log ---")
-            print("".join(open(log).readlines()[-40:]))
+            # 80: each request is two lines there (RequestLog), and a trace must still fit
+            print("\n--- last 80 lines of server log ---")
+            print("".join(open(log).readlines()[-80:]))
         return 1
     finally:
         if proc:
