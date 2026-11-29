@@ -17,6 +17,9 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 a, button, input, select, textarea, option { font-family: inherit; }
+/* A path, a command or a file name in a sentence: the app's mono face
+   wherever it stands, never the browser's own (#1030) */
+code { font-family: var(--font-mono); }
 a { transition: var(--transition-color); }
 
 /* Figures never shift as values refresh */

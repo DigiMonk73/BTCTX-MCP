@@ -205,19 +205,19 @@ def change_text(diff: dict, row: dict | None = None) -> str:
     rebates, gifts, the date and the tax year; an added or deleted row's
     figures (`row`), what the year's report counts for it first."""
     if diff.get("added") or diff.get("deleted"):
-        named = [f"{review.FIGURE_NAMES[k]} {review.money(row[k])}" for k in NAMED if (row or {}).get(k) is not None]
+        named = [f"{review.FIGURE_NAMES[k]} {review.dollars(row[k])}" for k in NAMED if (row or {}).get(k) is not None]
         return ("Added: " if diff.get("added") else "Deleted: ") + "; ".join(_counted_text(row or {}) + named) + "."
     money = {k: v for k, v in diff.items() if k not in (*COLUMNS, *FEE_COLUMNS.values(), *DATES)}
     parts = [review.change_text(money).rstrip(".")] if money else []
     parts += _lots_text(diff)
     if "received" in diff:
-        parts.append("income and rebates: " + " -> ".join(_received_text(side) for side in diff["received"]))
+        parts.append("income and rebates: " + " → ".join(_received_text(side) for side in diff["received"]))
     if "given" in diff:
-        parts.append("gifts, donations and lost coins: " + " -> ".join(_received_text(side) for side in diff["given"]))
+        parts.append("gifts, donations and lost coins: " + " → ".join(_received_text(side) for side in diff["given"]))
     if "date" in diff:
-        parts.append(f"date {diff['date'][0]} -> {diff['date'][1]}")
+        parts.append(f"date {diff['date'][0]} → {diff['date'][1]}")
     if "year" in diff:
-        parts.append(f"tax year {diff['year'][0]} -> {diff['year'][1]}")
+        parts.append(f"tax year {diff['year'][0]} → {diff['year'][1]}")
     text = "; ".join(parts) + "."
     return text[:1].upper() + text[1:] if not money else text
 
@@ -254,28 +254,33 @@ def _on_both_sides(moved: tuple[list, list] | None) -> bool:
 
 def _counted_text(row: dict) -> list[str]:
     """What the year's report counts for an added or deleted row: its income
-    ("income (Reward) 22.22"), which a filed return carries, or its rebate,
+    ("income (Reward) $22.22"), which a filed return carries, or its rebate,
     and its gift, donation or lost coins (#753)."""
     parts = []
     if row.get("received"):
         source, value = row["received"]
         what = {REBATE_SOURCE.capitalize(): "rebate", "Income": "income"}.get(source, f"income ({source})")
-        parts.append(f"{what} {value or 'none'}")
+        parts.append(f"{what} {_value_text(value)}")
     if row.get("given"):
         purpose, value = row["given"]
-        parts.append(f"{'lost coins' if purpose == 'Lost' else purpose.lower()} {value or 'none'}")
+        parts.append(f"{'lost coins' if purpose == 'Lost' else purpose.lower()} {_value_text(value)}")
     return parts
 
 
 def _received_text(received: tuple[str, str | None] | None) -> str:
-    """ "Income 1000.00", "Rebate 6.00", "Gift 500.00", or "none"."""
-    return "none" if received is None else f"{received[0]} {received[1] or 'none'}"
+    """ "Income $1,000.00", "Rebate $6.00", "Gift $500.00", or "none"."""
+    return "none" if received is None else f"{received[0]} {_value_text(received[1])}"
+
+
+def _value_text(value: str | None) -> str:
+    """ "$1,000.00" as Ledger Review writes dollars, or "none" for a value left blank."""
+    return "none" if value is None else review.dollars(value)
 
 
 def _moved_text(old: list[str], new: list[str]) -> str:
-    """ "G -> H", each side's values once in their order, or all of them when
+    """ "G → H", each side's values once in their order, or all of them when
     only their order moves."""
     once_old, once_new = list(dict.fromkeys(old)), list(dict.fromkeys(new))
     if once_old == once_new:
         once_old, once_new = old, new
-    return f"{', '.join(once_old) or 'none'} -> {', '.join(once_new) or 'none'}"
+    return f"{', '.join(once_old) or 'none'} → {', '.join(once_new) or 'none'}"

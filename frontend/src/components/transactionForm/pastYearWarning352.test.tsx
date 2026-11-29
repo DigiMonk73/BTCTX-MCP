@@ -19,7 +19,7 @@ const quietBox = (years: string) => `Don't ask again for adds to ${years} while 
 const SELL: PastYearChange = {
   id: 12, date: "2024-06-01 12:00", type: "Sell", purpose: null, source: null, amount: "0.25", unit: "BTC",
   realized_gain_usd: "14500.00", issue: "Changes with this save.",
-  change: "basis 250.00 -> 500.00; gain 14750.00 -> 14500.00.", years: [2024],
+  change: "basis $250.00 → $500.00; gain $14,750.00 → $14,500.00.", years: [2024],
 };
 const ADDED: PastYearChange = {
   id: null, date: "2025-08-01 12:00", type: "Deposit", purpose: null, source: "MyBTC", amount: "0.5", unit: "BTC",
@@ -84,7 +84,7 @@ describe("an add that changes an earlier tax year", () => {
     const asked = dialog();
     expect(within(asked).getByText(warning([2025]).detail)).toBeTruthy();
     expect(within(asked).getByText(
-      "2024-06-01 12:00 · Sell · 0.25 BTC — basis 250.00 -> 500.00; gain 14750.00 -> 14500.00.")).toBeTruthy();
+      "2024-06-01 12:00 · Sell · 0.25 BTC — basis $250.00 → $500.00; gain $14,750.00 → $14,500.00.")).toBeTruthy();
     expect(within(asked).getByText(
       "2025-08-01 12:00 · Deposit (MyBTC) · 0.5 BTC — Added: basis 30000.00; cost of the lots it made 30000.00.",
     )).toBeTruthy();
@@ -258,7 +258,7 @@ describe("the warning's other forms", () => {
   it("pending changes and Recalculate Ledger's refusal show apart from the save's own", async () => {
     const pendingSell: PastYearChange = {
       ...SELL, id: 30, date: "2023-03-01 09:00", issue: "Stored figures differ from what the current rules give.",
-      change: "gain 10.00 -> 12.00.", years: [2023],
+      change: "gain $10.00 → $12.00.", years: [2023],
     };
     const withFixes = warning([2024, 2025], "p", { changes: [SELL], pending: [pendingSell], recalc_error: "Row 31 spends more than it holds." });
     const form = await renderForm({ book: ONE_OF_EACH, respond: (r) => (isWrite(r) && !confirmOf(r) ? refused(withFixes) : undefined) });
@@ -267,7 +267,7 @@ describe("the warning's other forms", () => {
 
     const pending = within(dialog()).getByRole("group", { name: "These also change, from rules fixed since they were saved" });
     expect(within(pending).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-      "2023-03-01 09:00 · Sell · 0.25 BTC — gain 10.00 -> 12.00.",
+      "2023-03-01 09:00 · Sell · 0.25 BTC — gain $10.00 → $12.00.",
     ]);
     expect(within(pending).getByText("Recalculate Ledger can't run now: Row 31 spends more than it holds.")).toBeTruthy();
     expect(within(dialog()).getAllByRole("listitem")).toHaveLength(2);

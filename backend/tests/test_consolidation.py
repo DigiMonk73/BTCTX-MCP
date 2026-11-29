@@ -342,5 +342,5 @@ def test_ledger_review_checks_its_fee_value():
     review = CLIENT.get("/api/review").json()
     check = next(c for c in review["checks"] if c["key"] == "day_priced_values")
     assert [i["id"] for i in check["items"]] == [move["id"]]
-    assert "Fee value $12.00 -> $10.00" in check["items"][0]["change"]
+    assert "Fee value $12.00 → $10.00" in check["items"][0]["change"]
     assert date.fromisoformat(check["items"][0]["date"][:10]) == date(2025, 6, 1)

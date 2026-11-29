@@ -510,15 +510,15 @@ Start from the `clean` snapshot.
   earlier tax year?": "This changes the figures of tax years 2023 and
   2024, which you may already have filed. Confirm to save it: a copy of
   your ledger is made first.", then, under "Tax year 2023":
-  `2023-03-01 12:00 · Buy · 0.50000000 BTC — basis 12000.00 -> 13000.00;
-  cost of the lots it made 12000.00 -> 13000.00.` and `2023-09-10 12:00 ·
-  Sell · 0.50000000 BTC — basis 11600.00 -> 11800.00; gain 1390.00 ->
-  1190.00; taxable gain incl. network fees 1390.00 -> 1190.00.`; under
+  `2023-03-01 12:00 · Buy · 0.50000000 BTC — basis $12,000.00 → $13,000.00;
+  cost of the lots it made $12,000.00 → $13,000.00.` and `2023-09-10 12:00 ·
+  Sell · 0.50000000 BTC — basis $11,600.00 → $11,800.00; gain $1,390.00 →
+  $1,190.00; taxable gain incl. network fees $1,390.00 → $1,190.00.`; under
   "Tax year 2024": `2024-02-02 12:00 · Sell · 0.30000000 BTC — basis
-  7200.00 -> 7800.00; gain 7800.00 -> 7200.00; taxable gain incl. network
-  fees 7800.00 -> 7200.00.` and `2024-03-02 12:00 · Sell · 0.10000000 BTC
-  — basis 2400.00 -> 2600.00; gain 3600.00 -> 3400.00; taxable gain incl.
-  network fees 3600.00 -> 3400.00.`; no "Don't ask again" box (an edit);
+  $7,200.00 → $7,800.00; gain $7,800.00 → $7,200.00; taxable gain incl. network
+  fees $7,800.00 → $7,200.00.` and `2024-03-02 12:00 · Sell · 0.10000000 BTC
+  — basis $2,400.00 → $2,600.00; gain $3,600.00 → $3,400.00; taxable gain incl.
+  network fees $3,600.00 → $3,400.00.`; no "Don't ask again" box (an edit);
   **Cancel** focused. Click **Save anyway (a copy is made first)**.
   Expect: #5 now Gain +$1,190.00, #7
   +$7,200.00, #8 +$3,400.00. Change it back to `12000`. Expect: #5
@@ -627,7 +627,7 @@ Start from the `clean` snapshot.
   then **Save**.
   Expect the past-year dialog first (#353): "Change an earlier tax year?",
   its words naming the tax years from 2023 on, and #6 among the changes
-  with "tax year 2023 -> 2024". **Cancel**: Current still reads
+  with "tax year 2023 → 2024". **Cancel**: Current still reads
   America/New_York and no figure moves. **Save** again and **Save anyway (a copy is made first)**.
   Expect the toast "Tax timezone set to Asia/Tokyo. Gains were
   recalculated." and one more `btctx-pre-change-past-year-….db` in
@@ -850,15 +850,15 @@ add (GLD-1's "Don't ask again" lasts only while the page is open).
   "2 of 16 transactions"; **All accounts** shows the 16.
 - **MLT-3** Edit the Sell. Expect its **Exchange** reading `Kraken`, not
   `Exchange`. Gross Proceeds `4600`, **Update transaction**: the dialog's
-  line `2025-03-01 12:00 · Sell · 0.05000000 BTC — proceeds 4500.00 ->
-  4600.00; gain 1500.00 -> 1600.00; taxable gain incl. network fees 1500.00
-  -> 1600.00.`; **Save anyway**. Edit the Buy. Expect **Exchange**
+  line `2025-03-01 12:00 · Sell · 0.05000000 BTC — proceeds $4,500.00 →
+  $4,600.00; gain $1,500.00 → $1,600.00; taxable gain incl. network fees $1,500.00
+  → $1,600.00.`; **Save anyway**. Edit the Buy. Expect **Exchange**
   `Kraken` and **Paid from** `Bank`. Amount USD `6200`,
   **Update transaction**: two lines, `2025-02-01 12:00 · Buy · 0.10000000
-  BTC — basis 6000.00 -> 6200.00; cost of the lots it made 6000.00 ->
-  6200.00.` and `2025-03-01 12:00 · Sell · 0.05000000 BTC — basis 3000.00
-  -> 3100.00; gain 1600.00 -> 1500.00; taxable gain incl. network fees
-  1600.00 -> 1500.00.`; **Save anyway**. Expect the Sell at Gain
+  BTC — basis $6,000.00 → $6,200.00; cost of the lots it made $6,000.00 →
+  $6,200.00.` and `2025-03-01 12:00 · Sell · 0.05000000 BTC — basis $3,000.00
+  → $3,100.00; gain $1,600.00 → $1,500.00; taxable gain incl. network fees
+  $1,600.00 → $1,500.00.`; **Save anyway**. Expect the Sell at Gain
   +$1,500.00, and **Filter transactions** `Kraken` still showing both (the
   edits kept Kraken's accounts). Dashboard: Bank (USD) $38,800.00;
   Exchange (USD) $42,590.00, listing `Exchange` $37,990.00 and `Kraken`
@@ -871,7 +871,7 @@ add (GLD-1's "Don't ask again" lasts only while the page is open).
 - **MLT-4** Settings, open **Wallets, exchanges and banks**, then Kraken's
   row: untick **This exchange sends me a Form 1099-DA**. Expect the dialog
   "This changes the figures of tax year 2025, …" with one line,
-  `2025-03-01 12:00 · Sell · 0.05000000 BTC — Form 8949 box H -> I.`, and
+  `2025-03-01 12:00 · Sell · 0.05000000 BTC — Form 8949 box H → I.`, and
   the box still ticked behind it. **Cancel**: still ticked. Untick it
   again, **Save anyway**: unticked. No gain moves (the dashboard as in
   MLT-3).
@@ -923,8 +923,8 @@ attach btctx -n btctx -- sh -c 'ls -t /data/backups | head -1'`.
   dialog: it saves at once (the page confirmed it, as ticked), with a
   newer copy. Edit the first, Cost Basis `600`. Expect the dialog all the
   same (an edit always asks): "This changes the figures of tax year 2025,
-  …", `2025-07-01 12:00 · Deposit (MyBTC) · 0.01000000 BTC — basis 500.00
-  -> 600.00; cost of the lots it made 500.00 -> 600.00.`, and no "Don't
+  …", `2025-07-01 12:00 · Deposit (MyBTC) · 0.01000000 BTC — basis $500.00
+  → $600.00; cost of the lots it made $500.00 → $600.00.`, and no "Don't
   ask again" box. **Save anyway**. Delete each: the confirm, then the
   dialog, with **Delete anyway (a copy is made first)** (the first's line
   ends "— Deleted: basis 600.00; cost of the lots it made 600.00.").
@@ -969,6 +969,8 @@ attach btctx -n btctx -- sh -c 'ls -t /data/backups | head -1'`.
   - Settings, open **Ledger Review**, **Check again**. Expect exactly one
     item: "Income and rebate values you typed, far from that hour's price:
     1", which is #9.
+    The row's **Edit** opens #9 in the form (**Edit Transaction**, the
+    same deposit); close it without saving (#1016).
     Its $1,000.00 is made up, so this is correct. Every golden value is
     typed, so "Values priced at the day's price that the hour would
     change" is absent. Any other item is a FAIL.
@@ -1211,7 +1213,7 @@ Set `KEY` to the key from AI-3, and use
   `confirm`. Expect: it appears in the UI list. Run `update_transaction` with
   `transaction_id=<its id>` and `cost_basis_usd=1100`: `saved: false` again,
   `detail` "This changes the figures of tax year 2025, …", the change "basis
-  1000.00 -> 1100.00; cost of the lots it made 1000.00 -> 1100.00."; send it
+  $1,000.00 → $1,100.00; cost of the lots it made $1,000.00 → $1,100.00."; send it
   again with `confirm` set to its `confirm`. Expect: the UI shows
   $1,100.00. `delete_transaction`: `saved: false`, the change "Deleted: basis
   1100.00; cost of the lots it made 1100.00."; it removes the row once sent
@@ -1498,10 +1500,10 @@ Set `KEY` to the key from AI-3, and use
     `2025-03-13T00:00:00Z`, to the cent.
 
   (From 2027 the dialog names tax years 2025 and 2026, and also lists IMP-4b's
-  Sell, now of the 2025 buy's coins (among its changes: gain 13.33 -> 4.87,
-  short-term to long-term, box G -> K, date acquired 03/03/2026 ->
-  01/03/2025), and IMP-4b's Transfer (cost of the lots it made 83.33 ->
-  100.26).) **Save anyway (a copy is made first)**. Expect "Imported 6
+  Sell, now of the 2025 buy's coins (among its changes: gain $13.33 → $4.87,
+  short-term to long-term, box G → K, date acquired 03/03/2026 →
+  01/03/2025), and IMP-4b's Transfer (cost of the lots it made $83.33 →
+  $100.26).) **Save anyway (a copy is made first)**. Expect "Imported 6
   transaction(s)." On Transactions, **Filter transactions** `Kraken`: "9 of 26
   transactions", the six with IMP-4b's three. The rows: the 0.005 BTC Buy,
   Bank → Kraken BTC, at a cost of $500.00 and a fee of $1.30 (its
@@ -1558,9 +1560,9 @@ Set `KEY` to the key from AI-3, and use
   now shows Gain +$3.22: the Transfer took the rest of Kraken's 2025-01-03
   lot, so the Sell's coins are now the 2025-02-15 buy's. (From 2027 the
   dialog names 2025 and 2026 and also lists IMP-4b's Sell, among its
-  changes basis 50.13 -> 51.78, gain 4.87 -> 3.22 and date acquired
-  01/03/2025 -> 02/15/2025, and its Transfer, cost of the lots it made
-  100.26 -> 102.14.) Reload: **Exchange
+  changes basis $50.13 → $51.78, gain $4.87 → $3.22 and date acquired
+  01/03/2025 → 02/15/2025, and its Transfer, cost of the lots it made
+  $100.26 → $102.14.) Reload: **Exchange
   file** still lists `Example Exchange` under "Your mappings".
 - **IMP-7** Preview a CSV that isn't the chosen exchange's, for example
   `date,type,amount` plus one row. With **Exchange file** `River`, expect

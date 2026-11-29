@@ -76,8 +76,8 @@ def test_values_priced_at_the_day_are_listed_by_tax_year_with_what_moves(auth_cl
     found = check(auth_client)
     assert [i["id"] for i in found["items"]] == [ledger["transfer"], ledger["income"], ledger["spend"]]
     by_id = {i["id"]: i for i in found["items"]}
-    assert by_id[ledger["income"]]["change"] == "Income and basis $3000.00 -> $4000.00."
-    assert by_id[ledger["spend"]]["change"] == "Proceeds $1500.00 -> $2000.00; Fee value $3.00 -> $4.00."
+    assert by_id[ledger["income"]]["change"] == "Income and basis $3,000.00 → $4,000.00."
+    assert by_id[ledger["spend"]]["change"] == "Proceeds $1,500.00 → $2,000.00; Fee value $3.00 → $4.00."
     assert by_id[ledger["transfer"]]["year"] == 2024  # 31 December in New York
     assert "the price when its hour began (14:00 UTC)" in by_id[ledger["income"]]["issue"]
     assert found["years"] == [
@@ -226,7 +226,7 @@ def test_the_typed_income_check_compares_with_the_hour_and_skips_priced_values(a
     review = auth_client.get("/api/review").json()
     off = next(c for c in review["checks"] if c["key"] == "income_value_off")
     assert [i["id"] for i in off["items"]] == [ledger["typed"]]
-    assert "at that hour's price ($40000.00) it is $4000.00" in off["items"][0]["issue"]
+    assert "at that hour's price ($40,000.00) it is $4,000.00" in off["items"][0]["issue"]
 
 
 def test_the_cli_applies_a_year(auth_client, ledger, test_engine, monkeypatch, capsys):
@@ -237,7 +237,7 @@ def test_the_cli_applies_a_year(auth_client, ledger, test_engine, monkeypatch, c
     monkeypatch.setattr(database, "init_db", lambda: None)
     assert backend_cli.main(["review", "--apply-hourly-prices", "2024"]) == 0
     out = capsys.readouterr().out
-    assert f"#{ledger['transfer']}  fee_usd $6.00 -> $8.00  (at the hour's price)" in out
+    assert f"#{ledger['transfer']}  fee_usd $6.00 → $8.00  (at the hour's price)" in out
     assert "Changed 1 transaction(s) and recalculated." in out
     backup = out.split("Backup copy first: backups/")[1].split("\n")[0]
     (Path(test_engine.url.database).parent / "backups" / backup).unlink()
@@ -274,7 +274,7 @@ def test_the_cli_text_shows_each_year_and_how_to_apply_it(auth_client, ledger):
     from backend.services.review import format_text
 
     text = format_text(auth_client.get("/api/review").json())
-    assert ("  2025: 3 transaction(s), 1 by less than $1.00 each (not listed); totals: income +$1000.10, "
-            "basis +$1000.10, proceeds before fees +$500.00, fee values +$1.00") in text
+    assert ("  2025: 3 transaction(s), 1 by less than $1.00 each (not listed); totals: income +$1,000.10, "
+            "basis +$1,000.10, proceeds before fees +$500.00, fee values +$1.00") in text
     assert "  2024: 1 transaction(s); totals: fee values +$2.00" in text
     assert "--apply-hourly-prices YEAR" in text
