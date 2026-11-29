@@ -172,6 +172,42 @@ def test_a_time_the_clocks_dont_change_at_is_read_as_before(text, tz, utc):
     assert r.errors == [] and [t["timestamp"] for t in r.transactions] == [utc]
 
 
+# A date originally acquired keeps only its day: unclear when its two readings are two days
+
+DEPOSIT_HEADER = HEADER + ",source,acquired_at"
+DEPOSIT = "2024-06-01T10:00:00Z,Deposit,0.1,External,Wallet,5000,MyBTC,"
+
+
+def test_a_date_originally_acquired_that_is_one_day_or_the_day_before_is_refused():
+    """Havana's clocks jump from midnight to 01:00: 00:30 is 01:30 that day, or 23:30 the day before."""
+    r = parse(DEPOSIT_HEADER, DEPOSIT + "2024-03-10 00:30:00", tz=ZoneInfo("America/Havana"))
+    assert said(r.errors) == [(2, "acquired_at", (
+        "Date '2024-03-10 00:30:00' is when the clocks change in America/Havana, so its time is unclear: write it "
+        "with its offset (2024-03-10T00:30:00-05:00 or 2024-03-10T00:30:00-04:00)."))]
+    assert r.transactions == []
+
+
+def test_a_date_originally_acquired_on_a_day_its_zone_left_out_is_refused():
+    r = parse(DEPOSIT_HEADER, DEPOSIT + "2011-12-30", tz=ZoneInfo("Pacific/Apia"))
+    assert said(r.errors) == [(2, "acquired_at", (
+        "Date '2011-12-30' is when the clocks change in Pacific/Apia, so its time is unclear: write it with its "
+        "offset (2011-12-30T12:00:00-10:00 or 2011-12-30T12:00:00+14:00)."))]
+
+
+@pytest.mark.parametrize("text, tz, day", [
+    # Both readings are the same day, and only the day is kept
+    ("2021-03-14 02:30:00", CHICAGO, "2021-03-14"),
+    ("2021-11-07 01:30:00", CHICAGO, "2021-11-07"),
+    # The readings the refusal offers, and the day alone
+    ("2024-03-10T00:30:00-05:00", ZoneInfo("America/Havana"), "2024-03-10"),
+    ("2024-03-10T00:30:00-04:00", ZoneInfo("America/Havana"), "2024-03-09"),
+    ("2024-03-10", ZoneInfo("America/Havana"), "2024-03-10"),
+], ids=["skipped-same-day", "repeated-same-day", "first-reading", "second-reading", "day-alone"])
+def test_a_date_originally_acquired_with_one_day_is_read_as_before(text, tz, day):
+    r = parse(DEPOSIT_HEADER, DEPOSIT + text, tz=tz)
+    assert r.errors == [] and r.transactions[0]["acquired_at"].isoformat() == day
+
+
 def test_the_ais_import_reads_a_clock_change_time_as_it_did():
     """Its dates reach the row check in UTC (_normalize_date): this change is the CSV file's alone."""
     assert _normalize_date("2024-03-10T02:30:00", CHICAGO) == "2024-03-10T08:30:00Z"
