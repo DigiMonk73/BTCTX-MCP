@@ -434,8 +434,8 @@ def test_saving_a_timezone_that_changes_an_earlier_years_figures_asks_and_saves_
     assert body["detail"] == f"This changes the figures of tax years 2025 and 2026, {TAIL}"
     changed = {i["id"]: i for i in body["changes"]}
     assert set(changed) == {rows["sale 2025"], rows["sale 2026"]}
-    assert changed[rows["sale 2025"]]["change"] == ("short-term gain 0.00 -> 14750.00; long-term gain 14750.00 -> "
-                                                  "0.00; Form 8949 box K -> H; date 03/02/2025 -> 03/01/2025.")
+    assert changed[rows["sale 2025"]]["change"] == ("short-term gain $0.00 → $14,750.00; long-term gain $14,750.00 → "
+                                                  "$0.00; Form 8949 box K → H; date 03/02/2025 → 03/01/2025.")
     assert changed[rows["sale 2025"]]["years"] == [2025]
     assert stored(client) == before
     assert client.get("/api/settings/tax-timezone").json() == {"timezone": "UTC", "source": "default"}
@@ -454,7 +454,7 @@ def test_a_sale_that_only_changes_tax_year_is_listed_under_both(tz_ledger):
     body = save_timezone(client, "America/Chicago").json()
     moved = next(i for i in body["changes"] if i["id"] == rows["sale 2026"])
     assert moved["years"] == [2025, 2026]
-    assert moved["change"] == "Date 01/01/2026 -> 12/31/2025; tax year 2026 -> 2025."
+    assert moved["change"] == "Date 01/01/2026 → 12/31/2025; tax year 2026 → 2025."
 
 
 def test_a_sale_whose_date_moves_within_its_year_asks_too(fresh_app, monkeypatch, tax_year):
@@ -469,7 +469,7 @@ def test_a_sale_whose_date_moves_within_its_year_asks_too(fresh_app, monkeypatch
     r = save_timezone(client, "America/Chicago")
     assert r.status_code == 409, r.text
     assert [(i["id"], i["change"], i["years"]) for i in r.json()["changes"]] == [
-        (sale, "Date 06/01/2025 -> 05/31/2025.", [2025])]
+        (sale, "Date 06/01/2025 → 05/31/2025.", [2025])]
 
 
 def test_its_confirm_saves_the_timezone_after_a_copy(tz_ledger):
@@ -535,7 +535,7 @@ def test_turning_an_exchanges_1099da_off_asks_with_no_replay(ledger, monkeypatch
     body = r.json()
     assert body["detail"] == f"This changes the figures of tax year 2025, {TAIL}"
     assert [(i["id"], i["change"], i["years"]) for i in body["changes"]] == [
-        (rows["sale 2025"], "Form 8949 box K -> L.", [2025])]
+        (rows["sale 2025"], "Form 8949 box K → L.", [2025])]
     assert replays == []
     assert stored(client) == before
 
@@ -556,7 +556,7 @@ def test_turning_it_on_again_asks_too_and_puts_the_box_back(ledger):
     assert switch(client, EXCHANGE_BTC, False, {"confirm": off["confirm"]}).status_code == 200
     on = switch(client, EXCHANGE_BTC, True)
     assert on.status_code == 409, on.text
-    assert [(i["id"], i["change"]) for i in on.json()["changes"]] == [(rows["sale 2025"], "Form 8949 box L -> K.")]
+    assert [(i["id"], i["change"]) for i in on.json()["changes"]] == [(rows["sale 2025"], "Form 8949 box L → K.")]
     assert switch(client, EXCHANGE_BTC, True, {"confirm": on.json()["confirm"]}).json()["sends_1099da"] is True
 
 

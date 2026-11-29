@@ -87,7 +87,7 @@ test("an edit asks, with no box", async ({ authedPage: page }) => {
   await page.getByRole("button", { name: "Update Transaction" }).click();
   const dialog = warning(page);
   await expect(dialog).toContainText("This changes the figures of tax year 2024");
-  await expect(dialog).toContainText("proceeds 9000.00 -> 9500.00");
+  await expect(dialog).toContainText("proceeds $9,000.00 → $9,500.00");
   await expect(dialog.getByRole("checkbox")).toHaveCount(0);
   await dialog.getByRole("button", { name: SAVE_ANYWAY }).click();
   await expect(page.getByRole("heading", { name: "Edit Transaction" })).toHaveCount(0);

@@ -23,7 +23,7 @@ function failed(status: number, data: unknown): AxiosError {
 
 const change = (date: string, years: number[]): PastYearChange => ({
   id: 1, date, type: "Sell", purpose: null, source: null, amount: "0.1", unit: "BTC",
-  realized_gain_usd: "1.00", issue: "Changes with this save.", change: "gain 1.00 -> 2.00.", years,
+  realized_gain_usd: "1.00", issue: "Changes with this save.", change: "gain $1.00 → $2.00.", years,
 });
 
 const WARNING = {

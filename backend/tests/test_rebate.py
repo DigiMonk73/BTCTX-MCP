@@ -157,7 +157,7 @@ def test_ledger_review_checks_a_rebates_value_not_its_income(auth_client, test_e
     by_key = {c["key"]: c for c in review["checks"]}
     [item] = by_key["income_without_value"]["items"]
     assert "its whole value becomes gain when it's sold" in item["issue"] and "income" not in item["issue"]
-    assert item["change"] == "Basis $0.00 -> $50.00 if you clear it."
+    assert item["change"] == "Basis $0.00 → $50.00 if you clear it."
     assert by_key["deposit_without_basis"]["items"] == []
 
 

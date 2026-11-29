@@ -511,6 +511,12 @@ def answer_history_without_tor(db: Session, answer: str, via: str) -> NetworkSet
     return load(db)
 
 
+def without_tor_answer() -> str | None:
+    """The owner's answer to "Download the price history once without Tor?":
+    "yes", "no", or None while it hasn't been asked or answered."""
+    return _direct_record["answer"]
+
+
 def history_without_tor() -> bool:
     """Whether Bitstamp's fixed-block history goes directly now (#241): the
     owner's Yes, with a proxy set (without one everything is direct anyway)

@@ -71,7 +71,7 @@ def test_a_box_that_moves_with_every_dollar_the_same(client):
     sale = sell(client, "2025-03-01T12:00:00Z")  # an exchange sale of 2025: H, no basis reported
     moved = changes_of(client, lambda: edit(client, sale, broker_reporting="basis"))
     assert moved == {sale: {"diff": {"boxes": (["K"], ["J"])}, "years": [2025]}}
-    assert year_changes.change_text(moved[sale]["diff"]) == "Form 8949 box K -> J."
+    assert year_changes.change_text(moved[sale]["diff"]) == "Form 8949 box K → J."
 
 
 def test_a_date_acquired_that_moves(client):
@@ -79,7 +79,7 @@ def test_a_date_acquired_that_moves(client):
     sale = sell(client, "2024-12-01T12:00:00Z")
     moved = changes_of(client, lambda: edit(client, lot, acquired_at="2024-02-05"))
     assert moved[sale]["diff"] == {"acquired": (["01/05/2024"], ["02/05/2024"])}
-    assert year_changes.change_text(moved[sale]["diff"]) == "Form 8949 column (b), date acquired 01/05/2024 -> 02/05/2024."
+    assert year_changes.change_text(moved[sale]["diff"]) == "Form 8949 column (b), date acquired 01/05/2024 → 02/05/2024."
     assert moved[lot]["diff"].keys() == {"lot_split"}  # the lot it made is dated otherwise; its cost stays
     assert set(moved) == {lot, sale}
 
@@ -98,7 +98,7 @@ def test_a_row_moved_into_another_tax_year_lists_both(client):
     moved = changes_of(client, lambda: edit(client, sale, timestamp="2026-01-02T12:00:00Z"))
     assert moved[sale] == {"diff": {"date": ("12/31/2025", "01/02/2026"), "year": (2025, 2026)},
                            "years": [2025, 2026]}
-    assert year_changes.change_text(moved[sale]["diff"]) == "Date 12/31/2025 -> 01/02/2026; tax year 2025 -> 2026."
+    assert year_changes.change_text(moved[sale]["diff"]) == "Date 12/31/2025 → 01/02/2026; tax year 2025 → 2026."
 
 
 def test_dollars_moved_to_another_year_change_nothing(client):
@@ -113,7 +113,7 @@ def test_a_row_added_or_deleted_with_figures_and_one_without(client):
     moved = changes_of(client, lambda: added.update(sale=sell(client, "2024-06-01T12:00:00Z", proceeds="30000")))
     assert moved == {added["sale"]: {"diff": {"added": True}, "years": [2024]}}
     assert year_changes.change_text(moved[added["sale"]]["diff"], figures(client)[added["sale"]]) == (
-        "Added: proceeds 30000.00; basis 500.00; gain 29500.00; taxable gain incl. network fees 29500.00.")
+        "Added: proceeds $30,000.00; basis $500.00; gain $29,500.00; taxable gain incl. network fees $29,500.00.")
 
     cash = {}
     assert changes_of(client, lambda: cash.update(id=save(
@@ -124,7 +124,7 @@ def test_a_row_added_or_deleted_with_figures_and_one_without(client):
     gone = changes_of(client, lambda: client.delete(f"/api/transactions/{added['sale']}"))
     assert gone == {added["sale"]: {"diff": {"deleted": True}, "years": [2024]}}
     assert year_changes.change_text(gone[added["sale"]]["diff"], before[added["sale"]]) == (
-        "Deleted: proceeds 30000.00; basis 500.00; gain 29500.00; taxable gain incl. network fees 29500.00.")
+        "Deleted: proceeds $30,000.00; basis $500.00; gain $29,500.00; taxable gain incl. network fees $29,500.00.")
 
 
 def test_figures_that_move_say_so_in_ledger_reviews_words(client):
@@ -132,8 +132,8 @@ def test_figures_that_move_say_so_in_ledger_reviews_words(client):
     sale = sell(client, "2024-06-01T12:00:00Z", proceeds="30000")
     moved = changes_of(client, lambda: edit(client, sale, proceeds_usd="31000"))
     assert year_changes.change_text(moved[sale]["diff"]) == (
-        "proceeds 30000.00 -> 31000.00; gain 29500.00 -> 30500.00; taxable gain incl. network fees 29500.00 -> "
-        "30500.00.")
+        "proceeds $30,000.00 → $31,000.00; gain $29,500.00 → $30,500.00; taxable gain incl. network fees $29,500.00 → "
+        "$30,500.00.")
 
 
 def test_only_rows_reaching_an_earlier_year_are_kept_and_their_years_are_given(client):
@@ -177,7 +177,7 @@ def test_a_donations_own_coins_are_held_and_dated_never_a_form_8949_box(client):
         "given_terms": (["SHORT"], ["LONG"]), "given_acquired": (["01/01/2025"], ["01/01/2023"])}
     assert "boxes" not in diff and "acquired" not in diff
     assert year_changes.change_text(diff, figures(client)[donation]) == (
-        "basis 1000.00 -> 500.00; held short-term -> long-term; date acquired 01/01/2025 -> 01/01/2023.")
+        "basis $1,000.00 → $500.00; held short-term → long-term; date acquired 01/01/2025 → 01/01/2023.")
 
 
 def test_a_donations_network_fee_is_on_form_8949_and_says_so(client):
@@ -185,9 +185,9 @@ def test_a_donations_network_fee_is_on_form_8949_and_says_so(client):
     donation = donate(client, "2025-07-01T12:00:00Z", fee_amount="0.0001", fee_currency="BTC")
     moved = changes_of(client, lambda: deposit(client, "2023-01-01T12:00:00Z", amount="0.05", basis="500"))
     words = year_changes.change_text(moved[donation]["diff"], figures(client)[donation])
-    assert "network fee's Form 8949 box I -> L" in words
+    assert "network fee's Form 8949 box I → L" in words
     assert words.count("Form 8949") == words.count("network fee's Form 8949")
-    assert "held short-term -> " in words
+    assert "held short-term → " in words
 
 
 def test_a_broker_choice_left_on_a_donation_moves_nothing_filed(client):
@@ -204,9 +204,9 @@ def test_a_spend_made_a_gift_names_its_own_rows_never_a_network_fees(client):
                  timestamp="2025-07-01T12:00:00Z", purpose="Spent", proceeds_usd="3000")
     moved = changes_of(client, lambda: edit(client, spend, purpose="Gift", fmv_usd="3000"))
     words = year_changes.change_text(moved[spend]["diff"], figures(client)[spend])
-    assert "Form 8949 box I -> none" in words and "network fee's" not in words
+    assert "Form 8949 box I → none" in words and "network fee's" not in words
     assert "held" not in words and "date acquired none" not in words
-    assert words.endswith("gifts, donations and lost coins: none -> Gift 3000.00.")
+    assert words.endswith("gifts, donations and lost coins: none → Gift $3,000.00.")
 
 
 def test_an_added_or_deleted_row_names_what_the_years_report_counts(client):
@@ -230,15 +230,15 @@ def test_an_added_or_deleted_row_names_what_the_years_report_counts(client):
         added = {}
         moved = changes_of(client, lambda body=body: added.setdefault("id", save(client, **body)))
         words[name] = year_changes.change_text(moved[added["id"]]["diff"], figures(client)[added["id"]])
-    assert words["reward"] == "Added: income (Reward) 22.22; basis 22.22; cost of the lots it made 22.22."
-    assert words["income"].startswith("Added: income 20.00; basis 20.00;")
-    assert words["rebate"].startswith("Added: rebate 6.00; basis 6.00;")
-    assert words["donation"].startswith("Added: donation 600.00; ")
-    assert words["interest"].startswith("Added: income (Interest) 5.00; basis 5.00;")
-    assert words["lost"].startswith("Added: lost coins 60.00; ")
+    assert words["reward"] == "Added: income (Reward) $22.22; basis $22.22; cost of the lots it made $22.22."
+    assert words["income"].startswith("Added: income $20.00; basis $20.00;")
+    assert words["rebate"].startswith("Added: rebate $6.00; basis $6.00;")
+    assert words["donation"].startswith("Added: donation $600.00; ")
+    assert words["interest"].startswith("Added: income (Interest) $5.00; basis $5.00;")
+    assert words["lost"].startswith("Added: lost coins $60.00; ")
     rebate = next(tx for tx, row in figures(client).items() if (row["received"] or ("",))[0] == "Rebate")
     before = figures(client)
     r = client.delete(f"/api/transactions/{rebate}")
     assert r.status_code == 204, r.text
     moved = year_changes.moved(before, figures(client))
-    assert year_changes.change_text(moved[rebate]["diff"], before[rebate]).startswith("Deleted: rebate 6.00; basis 6.00;")
+    assert year_changes.change_text(moved[rebate]["diff"], before[rebate]).startswith("Deleted: rebate $6.00; basis $6.00;")
