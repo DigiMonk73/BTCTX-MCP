@@ -28,6 +28,7 @@ SERVED = ("ledger.lan", "ledger.lan:8080", "LEDGER.LAN:8080", "ledger.lan.", "le
 THIS_COMPUTER = ("127.0.0.1", "127.0.0.1:8080", "localhost:8080", "LOCALHOST", "[::1]:8080", "localhost.",
                  "localhost.:8080", "[0:0:0:0:0:0:0:1]:8080")
 OTHER = ("attacker.example", "attacker.example:8080", "ledger.lan.attacker.example", "xledger.lan",
+         "sub.ledger.lan", "a.b.ledger.lan:8080", "lan", "example.com", "[::ffff:192.168.1.20]",
          "ledger.lan:8080.attacker.example", "ledger.lan:abc", "ledger.lan..", "ledger.lan@attacker.example",
          "[fd00::3]:8080", "fd00::1", "192.168.1.21", "192.168.1.20.attacker.example", "", " ", "[",
          "[::1].attacker.example", "localhost.attacker.example", "[fd00::1%eth0]", "[fd00::1%25x]:8080",
@@ -96,6 +97,29 @@ def test_only_a_browsers_own_writing_of_a_name_is_that_name(host):
     assert security_headers._served_name(host) is None
 
 
+@pytest.mark.parametrize("host", [b"ledger.lan\x1f", b"ledger.lan\x0c", b"\x1cledger.lan", b"ledger.lan\xa0",
+                                  b"\x85ledger.lan", b"ledger.lan:\xb2"])
+def test_the_check_reads_the_host_header_as_sent(listed, host):
+    """Its bytes, on a request made by hand: a client's library writes some
+    of them another way."""
+    import asyncio
+
+    sent = []
+
+    async def send(message):
+        sent.append(message)
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def reached(scope, receive, send):
+        raise AssertionError("the request went past the check")
+
+    scope = {"type": "http", "method": "GET", "path": "/api/health", "headers": [(b"host", host)]}
+    asyncio.run(security_headers.AllowedHostsMiddleware(reached)(scope, receive, send))
+    assert sent[0]["status"] == 421
+
+
 def test_only_the_host_header_counts(fresh_app, listed):
     """A page chooses its X-Forwarded-Host, never its Host."""
     forged = {"Host": "attacker.example", "X-Forwarded-Host": "ledger.lan", "Forwarded": "host=ledger.lan"}
@@ -122,7 +146,9 @@ def test_unset_every_name_is_answered_as_before(fresh_app, monkeypatch, raw):
 
 @pytest.mark.parametrize("raw", ["http://", "???, !!", "ledger.lan/", "[fd00::zz]", "-ledger.lan", "ledger..lan",
                                  "*", "*.lan", ".lan", "user@ledger.lan", "http://[192.168.1.20]:8080", "http://[",
-                                 "https://[x]/", "http://ledger\u2100.lan", "b\u00fccher.example", '"', "[fd00::1%eth0]"])
+                                 "https://[x]/", "http://ledger\u2100.lan", "b\u00fccher.example", '"', "[fd00::1%eth0]",
+                                 "ledger lan", "ledger.lan books.example", "ledger.lan;books.example",
+                                 "ledger.lan: 8080", "localhost # this computer"])
 def test_a_setting_with_no_usable_name_checks_nothing_and_says_so(fresh_app, monkeypatch, caplog, raw):
     """A typo must not lock the operator out: with nothing to compare a
     request with, every name is answered, and the log says the check is off."""
@@ -137,11 +163,12 @@ def test_a_setting_with_no_usable_name_checks_nothing_and_says_so(fresh_app, mon
 
 
 def test_a_part_that_is_no_name_is_left_out_and_said(fresh_app, monkeypatch, caplog):
-    """The rest of the list still counts, and no part can break a request:
-    a URL with brackets around what is no IPv6 address once answered 500
-    to every name, this computer's included."""
+    """The rest of the list still counts, and no part can fail a request,
+    this computer's own included. What is logged of a part is never a
+    URL's sign-in, nor longer than a line."""
     monkeypatch.delenv("BTCTX_DESKTOP", raising=False)
-    monkeypatch.setenv(SETTING, "ledger.lan, tax/ledger, http://[192.168.1.20]:8080, b\u00fccher.example")
+    monkeypatch.setenv(SETTING, "ledger.lan, tax/ledger, http://[192.168.1.20]:8080, b\u00fccher.example, "
+                                "http://owner:s3cret@books.example, " + "x" * 5000 + "!")
     security_headers.allowed_hosts.cache_clear()
     with caplog.at_level(logging.WARNING, logger="backend.security_headers"):
         assert asked_at("ledger.lan").status_code == 200
@@ -151,7 +178,9 @@ def test_a_part_that_is_no_name_is_left_out_and_said(fresh_app, monkeypatch, cap
         'BTCTX_ALLOWED_HOSTS: "tax/ledger" is not a name or an address, left out',
         'BTCTX_ALLOWED_HOSTS: "http://[192.168.1.20]:8080" is not a name or an address, left out',
         'BTCTX_ALLOWED_HOSTS: "b\u00fccher.example" is left out: write a name with other than ASCII letters as the '
-        "address bar's xn-- form"]
+        "address bar's xn-- form",
+        'BTCTX_ALLOWED_HOSTS: a part with "@" in it is not a name or an address, left out',
+        'BTCTX_ALLOWED_HOSTS: "' + "x" * 60 + '"… is not a name or an address, left out']
 
 
 def test_the_start_says_what_the_setting_does(monkeypatch, caplog):
@@ -170,8 +199,8 @@ def test_the_start_says_what_the_setting_does(monkeypatch, caplog):
 
     assert said("Ledger.lan, [fd00::1]") == [("INFO", "BTCTX_ALLOWED_HOSTS: BitcoinTX answers only at [fd00::1], "
                                                       "ledger.lan, 127.0.0.1, localhost and [::1]")]
-    assert said('"ledger.lan/"') == [
-        ("WARNING", 'BTCTX_ALLOWED_HOSTS: ""ledger.lan/"" is not a name or an address, left out'),
+    assert said("ledger.lan/") == [
+        ("WARNING", 'BTCTX_ALLOWED_HOSTS: "ledger.lan/" is not a name or an address, left out'),
         ("WARNING", "BTCTX_ALLOWED_HOSTS names no address: the address check is off")]
     assert said("  ") == []
     monkeypatch.setenv("BTCTX_DESKTOP", "1")
@@ -181,8 +210,10 @@ def test_the_start_says_what_the_setting_does(monkeypatch, caplog):
 @pytest.mark.parametrize("raw, names", [
     (None, set()), ("", set()), ("ledger.lan", {"ledger.lan"}),
     ("LEDGER.lan.:8080 ,ledger.lan", {"ledger.lan"}),
-    ("ledger.lan books.example;tax.example\n", {"ledger.lan", "books.example", "tax.example"}),
+    ("ledger.lan ,\tbooks.example\n", {"ledger.lan", "books.example"}),
     ('"ledger.lan"', {"ledger.lan"}), ("'ledger.lan', 'books.example:8443'", {"ledger.lan", "books.example"}),
+    ("ledger.lan: 8080, localhost # this computer, a;b, books.example evil.example", set()),
+    ("http://ledger.lan/my path;x", {"ledger.lan"}),
     ("http://ledger.lan:8080/path?x=1", {"ledger.lan"}),
     ("[::FFFF:192.168.1.20]:80, FD00::1, 10.0.0.5:8080", {"[::ffff:192.168.1.20]", "[fd00::1]", "10.0.0.5"}),
     ("xn--bcher-kva.example, a_b.example, 1.example", {"xn--bcher-kva.example", "a_b.example", "1.example"}),

@@ -257,13 +257,14 @@ ALLOWED_HOSTS_SETTING = "BTCTX_ALLOWED_HOSTS"
 NOT_SERVED_HERE = ("Refused: BitcoinTX isn't served at {name}. If that is your address for it, "
                    "add it to BTCTX_ALLOWED_HOSTS and restart BitcoinTX.")
 LONGEST_NAME_SAID = 100
+LONGEST_PART_LOGGED = 60
 # A Host header: a name or an address, a last dot or none (the same host in
 # DNS), a port or none. ASCII only: a browser sends another alphabet's name
 # in its xn-- form. In brackets only an IPv6 address's own characters, so no
 # zone id ("%eth0", or any text after the %).
-HOST = re.compile(r"(?P<name>\[[0-9a-f:.]+\]|[a-z0-9_.-]*?)\.?(:[0-9]+)?", re.ASCII)
+HOST = re.compile(r"(?P<name>\[[0-9a-f:.]+\]|[a-z0-9_.-]*?)\.?(:[0-9]+)?")
 # A DNS name or an IPv4 address: letters, digits, "-" and "_" in parts joined by single dots
-DNS_NAME = re.compile(r"[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?)*", re.ASCII)
+DNS_NAME = re.compile(r"[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?)*")
 
 
 def _served_name(host: str) -> str | None:
@@ -295,25 +296,34 @@ def _listed_name(part: str) -> str | None:
     return _served_name(part)
 
 
+def _part_to_log(part: str) -> str:
+    """A part of the setting that is no name, for the log: never a URL's
+    sign-in, and no longer than a line."""
+    if "@" in part:
+        return 'a part with "@" in it'
+    return f'"{part[:LONGEST_PART_LOGGED]}"' + ("…" if len(part) > LONGEST_PART_LOGGED else "")
+
+
 @lru_cache(maxsize=8)
 def allowed_hosts(raw: str | None) -> frozenset[str]:
-    """The names BTCTX_ALLOWED_HOSTS lists, between commas, semicolons or
-    spaces. Empty when it is unset or nothing in it is a name: every name is
-    then answered. A setting that names nothing can't be told from a typo,
-    and refusing every name for one would shut the operator out of their own
-    ledger, so the check stays off and the log says so, once for each
-    setting (the cache)."""
-    parts = [part for part in re.split(r"[,;\s]+", raw or "") if part]
+    """The names BTCTX_ALLOWED_HOSTS lists, between commas only: read with
+    spaces as separators too, the rest of a mistyped part ("ledger.lan #
+    this computer") would be listed as names nobody wrote. Empty when it is
+    unset or nothing in it is a name: every name is then answered. A setting
+    that names nothing can't be told from a typo, and refusing every name
+    for one would shut the operator out of their own ledger, so the check
+    stays off and the log says so, once for each setting (the cache)."""
+    parts = [part.strip() for part in (raw or "").split(",") if part.strip()]
     names = set()
     for part in parts:
         name = _listed_name(part)
         if name is not None:
             names.add(name)
         elif part.isascii():
-            logger.warning('%s: "%s" is not a name or an address, left out', ALLOWED_HOSTS_SETTING, part)
+            logger.warning("%s: %s is not a name or an address, left out", ALLOWED_HOSTS_SETTING, _part_to_log(part))
         else:
-            logger.warning('%s: "%s" is left out: write a name with other than ASCII letters as the '
-                           "address bar's xn-- form", ALLOWED_HOSTS_SETTING, part)
+            logger.warning("%s: %s is left out: write a name with other than ASCII letters as the "
+                           "address bar's xn-- form", ALLOWED_HOSTS_SETTING, _part_to_log(part))
     if parts and not names:
         logger.warning("%s names no address: the address check is off", ALLOWED_HOSTS_SETTING)
     return frozenset(names)

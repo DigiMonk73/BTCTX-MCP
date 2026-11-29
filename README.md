@@ -271,9 +271,10 @@ more than one with commas, each a name or an address, without quotes; a
 port is ignored). A request asked under any other name is then refused, so
 a web page that points a name of its own at your BitcoinTX reaches
 nothing. `127.0.0.1` and `localhost` always work. It is off unless you set
-it. At its start BitcoinTX's log says which names it answers at, or that
-nothing in the setting was a name and the check is off. The refusal names
-the address it was asked at, in case it is one of yours to add.
+it. At its start BitcoinTX's log says which names it answers at, or warns
+that nothing in the setting was a name and the check is off (with
+`LOG_LEVEL` left at its default). The refusal names the address it was
+asked at, in case it is one of yours to add.
 
 - Behind a reverse proxy, the proxy must pass the browser's `Host` on
   (Caddy does; nginx needs `proxy_set_header Host $host;`). One that
