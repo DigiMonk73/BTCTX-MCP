@@ -13,8 +13,8 @@ Take the newest `vX.Y.Z`: never a pre-release (`vX.Y.Z-alpha.N`,
 `-beta.N`), and a `vX.Y.Z-N` is a package-only revision of app `X.Y.Z`.
 
 The current pin is `images.main.source.dockerTag` in
-`startos/manifest/index.ts` (`ghcr.io/digimonk73/btctx-mcp:v<version>`, in
-this repository with the image's digest after it).
+`startos/manifest/index.ts` (`ghcr.io/digimonk73/btctx-mcp:v<version>`; in
+this repository the image's digest may follow it, next section).
 
 ## Applying the bump
 

@@ -107,27 +107,34 @@ here names it by its tag alone (#1009; the owner's choice, 2026-11-29).
   formats the package (ours at a release, a reviewer's) and must find
   nothing to change.
 - **When.** When a version's tag first reaches the mirror, which is at its
-  release. For a tag the mirror already has, the mirror's own line decides
-  (`--held`):
-  - with a digest, the registry must still give that one. Another means
+  release: a tag the mirror doesn't have yet gets its digest, whatever
+  anyone's fork says. For a tag the mirror already has, a line already
+  there decides (`--held`, `--theirs`): Start9's, once their fork has that
+  tag too (they merge ours, then may change it), else the mirror's own.
+  - With a digest, the registry must still give that one. Another means
     the tag was moved, or Start9 wrote another digest: the sync stops for
-    a person to look, and never writes the new one over it;
-  - without one, the line stays as it is. So a docs-only sync never
+    a person to look, and never writes the new one over it.
+  - Without one, the line stays as it is. So a docs-only sync never
     changes the manifest (it would start a build on the mirror), and a
-    digest Start9 took off for a version stays off for it. The mirror got
-    2.0.3 before this existed, so its first digest comes with 2.0.4.
+    digest Start9 took off for a version stays off for it.
+
+  The mirror got 2.0.3 before this existed, so its first digest comes
+  with 2.0.4. Until then no sync is docs-only either:
+  `startos/scripts/check-manifest.mjs` changed with this and waits for
+  that release like any code.
 - **When it can't.** The registry out of reach after three tries, the
   image not published, a list without both architectures, another digest
   than the mirror has, a manifest without its one `dockerTag`: the sync
-  stops with the reason, the mirror and its folder as they were. At a
-  release that is a red "mirror" job after the GitHub release is made:
+  stops with the reason, the mirror as it was and no file changed in its
+  folder (the next run starts it afresh). At a release that is a red "mirror" job after the GitHub release is made:
   once the cause is gone, run that job again (it also opens the reminder
   to send the release to Start9), not the sync by hand.
 - **Taking Start9's changes back.** `scripts/start9-pull.sh` compares their
   fork and the mirror with BitcoinTX's digest taken out (`image_digest.py
   --plain`), so a change of theirs applies to `startos/` as it is. A
-  digest of theirs alone is nothing to take, but never silent: the script
-  notes when their fork has another digest than the mirror, or none.
+  digest of theirs alone is nothing to take, but never silent: for the
+  same tag, the script notes when their fork has another digest than the
+  mirror, or none (the sync then goes by their line, above).
 - **To see the line without sending anything:** `scripts/image_digest.py
   ghcr.io/digimonk73/btctx-mcp:v<VERSION>` prints the digest, and
   `scripts/sync-startos-mirror.sh <a folder>` (no `--push`) prints "The

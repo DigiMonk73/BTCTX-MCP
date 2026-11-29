@@ -284,9 +284,9 @@ def test_a_tag_that_was_moved_stops_the_sync(repos, monkeypatch):
     another: what the digest is there to catch. Nothing is written over
     it, not even at a docs-only sync."""
     proj, mirror, _, out = repos
-    (proj / "startos" / "README.md").write_text("A word more.\n")
+    (proj / "startos" / "notes.txt").write_text("A word more.\n")
     git(proj, "add", "-A")
-    git(proj, "commit", "-qm", "docs")
+    git(proj, "commit", "-qm", "a note")
     before = git(mirror, "rev-parse", "main")
     with registry(MOVED) as address:
         monkeypatch.setenv("IMAGE_REGISTRY_URL", address)
@@ -307,11 +307,71 @@ def test_a_tag_the_mirror_has_without_a_digest_keeps_its_line(repos, tmp_path, m
     git(plain, "commit", "-qam", "Sync from DigiMonk73/BTCTX-MCP@bbbbbbb (1.2.4:0)")
     git(plain, "push", "-q", "origin", "HEAD:main")
     git(fork, "pull", "-q")
-    (proj / "startos" / "README.md").write_text("A word more.\n")
+    (proj / "startos" / "notes.txt").write_text("A word more.\n")
     git(proj, "add", "-A")
-    git(proj, "commit", "-qm", "docs")
+    git(proj, "commit", "-qm", "a note")
     monkeypatch.setenv("IMAGE_REGISTRY_URL", "http://127.0.0.1:9")
     r = run(proj, out, "--push")
-    assert f"The mirror's image: dockerTag: '{IMAGE}', kept as the mirror has it" in r.stdout
-    assert git(mirror, "diff", "--name-only", "main~1", "main") == "README.md"
+    assert f"The mirror's image: dockerTag: '{IMAGE}', kept without a digest" in r.stdout
+    assert git(mirror, "diff", "--name-only", "main~1", "main") == "notes.txt"
     assert "@sha256" not in git(mirror, "show", "main:startos/manifest/index.ts")
+
+
+def squashed_then(fork, manifest_tag):
+    """Start9 squash-merges what the mirror has (so their branch diverges
+    from it, as at every release), then writes the image's tag their way."""
+    (fork / "main.ts").write_text(BASE + "ours\n")
+    git(fork, "commit", "-qam", "Squashed: ours")
+    (fork / "startos" / "manifest" / "index.ts").write_text(MANIFEST_TS.format(manifest_tag))
+    git(fork, "commit", "-qam", "Start9 changes the image's line")
+
+
+def a_release_of_ours(proj, out):
+    (proj / "startos" / "main.ts").write_text(BASE + "ours\n")
+    git(proj, "commit", "-qam", "ours")
+    run(proj, out, "--push")
+    shutil.rmtree(out)
+
+
+def test_a_digest_start9_took_off_stays_off_for_that_version(repos, monkeypatch):
+    """Their fork has the tag alone: the next sync keeps it so, and asks no
+    registry. Putting ours back would undo their change in the pull request."""
+    proj, mirror, fork, out = repos
+    a_release_of_ours(proj, out)
+    squashed_then(fork, tag(IMAGE))
+    (proj / "startos" / "notes.txt").write_text("A word more.\n")
+    git(proj, "add", "-A")
+    git(proj, "commit", "-qm", "a note")
+    monkeypatch.setenv("IMAGE_REGISTRY_URL", "http://127.0.0.1:9")
+    r = run(proj, out, "--push", **FORKED)
+    assert "diverged" in r.stderr and "kept without a digest" in r.stdout
+    assert "@sha256" not in git(mirror, "show", "main:startos/manifest/index.ts")
+    assert git(mirror, "diff", "--name-only", git(fork, "rev-parse", "HEAD"), "main") == "notes.txt"
+
+
+def test_another_digest_of_start9s_stops_the_sync(repos):
+    proj, mirror, fork, out = repos
+    a_release_of_ours(proj, out)
+    squashed_then(fork, tag(IMAGE, "sha256:" + "ef" * 32))
+    (proj / "startos" / "notes.txt").write_text("A word more.\n")
+    git(proj, "add", "-A")
+    git(proj, "commit", "-qm", "a note")
+    before = git(mirror, "rev-parse", "main")
+    r = subprocess.run(["bash", str(proj / "scripts" / "sync-startos-mirror.sh"), "--push", str(out)],
+                       capture_output=True, text=True, env={**os.environ, **FORKED})
+    assert r.returncode != 0 and f"Start9's fork has sha256:{'ef' * 32} for {IMAGE}" in r.stderr
+    assert git(mirror, "rev-parse", "main") == before
+
+
+def test_a_new_version_gets_its_digest_whatever_the_fork_says(repos):
+    """A tag the mirror doesn't have yet is new: their fork already naming
+    it alone doesn't switch the digest off."""
+    proj, mirror, fork, out = repos
+    newer = IMAGE.replace("1.2.4", "1.2.5")
+    (fork / "startos" / "manifest" / "index.ts").write_text(MANIFEST_TS.format(tag(newer)))
+    git(fork, "commit", "-qam", "Start9 names the next version")
+    (proj / "startos" / "startos" / "manifest" / "index.ts").write_text(MANIFEST_TS.format(tag(newer)))
+    git(proj, "commit", "-qam", "1.2.5")
+    r = run(proj, out, "--push", **FORKED)
+    assert f"dockerTag: '{newer}@{DIGEST}'," in r.stdout
+    assert f"{newer}@{DIGEST}" in git(mirror, "show", "main:startos/manifest/index.ts")

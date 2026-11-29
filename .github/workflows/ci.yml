@@ -442,7 +442,7 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-      - name: The backup-path rule's tests, with TypeScript
+      - name: The tests that need this job's node modules (the backup-path rule, the image's digest line)
         working-directory: ${{ github.workspace }}
         run: |
           pip install --require-hashes -r backend/requirements.txt

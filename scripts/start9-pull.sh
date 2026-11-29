@@ -126,12 +126,15 @@ as_startos_has_it() {  # <commit>: its tree, the digest taken out of the manifes
 OURS="$(as_startos_has_it "$BASE")" || { echo "can't read $MIRROR's manifest without its digest (scripts/image_digest.py --plain)" >&2; exit 1; }
 THEIRS="$(as_startos_has_it start9)" || { echo "can't read $FORK's manifest without its digest (scripts/image_digest.py --plain)" >&2; exit 1; }
 git -C "$TMP/mirror" diff --binary "$OURS" "$THEIRS" > "$TMP/start9.patch"
-# Left out of the comparison, so said here: another digest on their fork than
-# the mirror's, or none. The sync keeps their line for a tag already there
-# (image_digest.py --held), and stops on another digest.
-image_line() { git -C "$TMP/mirror" show "$1:$MANIFEST_TS" 2>/dev/null | grep -F "btctx-mcp:" | tr -d " '," || true; }
-if [ "$(image_line "$BASE")" != "$(image_line start9)" ] && [ "${MODE}" != --fork ]; then
-  echo "Note: beside the image's tag, $FORK has $(image_line start9 | sed 's/.*@//; s/.*btctx-mcp:.*/no digest/'), the mirror $(image_line "$BASE" | sed 's/.*@//; s/.*btctx-mcp:.*/no digest/')." >&2
+# Left out of the comparison, so said here: for the same tag, another digest
+# on their fork than on the mirror, or none. The sync then goes by their line
+# (image_digest.py --theirs): a tag alone stays alone, another digest stops it.
+image_at() { git -C "$TMP/mirror" show "$1:$MANIFEST_TS" 2>/dev/null | grep -oE "btctx-mcp:v[0-9.]+(@sha256:[0-9a-f]{64})?'" | sed -n "1s/'//p" || true; }
+THEIR_IMAGE="$(image_at start9)"
+OUR_IMAGE="$(image_at main)"
+if [ -n "$THEIR_IMAGE" ] && [ "$THEIR_IMAGE" != "$OUR_IMAGE" ] && [ "${THEIR_IMAGE%%@*}" = "${OUR_IMAGE%%@*}" ]; then
+  said() { case "$1" in *@*) echo "${1##*@}" ;; *) echo "no digest" ;; esac; }
+  echo "Note: for the image's tag ${THEIR_IMAGE%%@*}, $FORK has $(said "$THEIR_IMAGE"), the mirror $(said "$OUR_IMAGE")." >&2
 fi
 if [ ! -s "$TMP/start9.patch" ]; then
   if [ "$BASE" = main ]; then echo "$FORK matches the mirror: nothing to take."

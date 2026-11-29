@@ -362,6 +362,11 @@ def test_a_comparison_that_fails_stops_the_check(repos, tmp_path):
     (broken / "python3").chmod(0o755)
     checked = run(proj, "--check", **FORKED, PATH=f"{broken}{os.pathsep}{os.environ['PATH']}")
     assert checked.returncode == 1 and "can't read" in checked.stderr and "nothing to take" not in checked.stdout
+    # Their side read after ours: a failure there stops it as well
+    (broken / "python3").write_text(f"#!/bin/sh\n[ -e {broken}/once ] && exit 127\ntouch {broken}/once\n"
+                                    f"exec {shutil.which('python3')} \"$@\"\n")
+    theirs_failed = run(proj, "--check", **FORKED, PATH=f"{broken}{os.pathsep}{os.environ['PATH']}")
+    assert theirs_failed.returncode == 1 and "can't read Start9-Community/BTCTX-StartOS's manifest" in theirs_failed.stderr
     (proj / "scripts" / "image_digest.py").unlink()
     assert run(proj, "--check", **FORKED).returncode == 1
 
@@ -374,7 +379,7 @@ def test_a_manifest_of_theirs_that_isnt_utf8_is_taken_as_it_is(repos):
     assert run(proj, "--check", **FORKED).returncode == 1
     git(proj, "switch", "-qc", "start9-changes")
     assert run(proj, "--apply", **FORKED).returncode == 0
-    assert ours.read_bytes() == MANIFEST_TS.format(WITH_DIGEST).encode() + b"// caf\xe9\n"
+    assert ours.read_bytes() == MANIFEST_TS.format(PLAIN).encode() + b"// caf\xe9\n"
 
 
 def test_a_second_image_of_theirs_leaves_ours_plain(repos):
@@ -390,12 +395,16 @@ def test_a_second_image_of_theirs_leaves_ours_plain(repos):
 
 
 def test_another_digest_on_their_fork_is_said(repos):
-    """Nothing to take, but never silent: the sync keeps their line for a
-    tag already there, and stops on another digest."""
+    """Nothing to take, but never silent: the sync then goes by their line
+    for that tag (a tag alone stays alone, another digest stops it)."""
     proj, fork = repos
     _, theirs = manifests(proj, fork)
     theirs.write_text(MANIFEST_TS.format(PLAIN))
     git(fork, "commit", "-qam", "Start9 takes the digest off")
     checked = run(proj, "--check", **FORKED)
     assert checked.returncode == 0
-    assert f"Note: beside the image's tag, Start9-Community/BTCTX-StartOS has no digest, the mirror sha256:{'ab' * 32}." in checked.stderr
+    assert (f"Note: for the image's tag btctx-mcp:v1.0.0, Start9-Community/BTCTX-StartOS has no digest, "
+            f"the mirror sha256:{'ab' * 32}.") in checked.stderr
+    # The same line on both, or another version on theirs: nothing to say
+    git(fork, "revert", "--no-edit", "HEAD")
+    assert "Note:" not in run(proj, "--check", **FORKED).stderr

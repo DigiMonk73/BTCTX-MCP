@@ -5,7 +5,7 @@ copy of the StartOS package that goes to the mirror (#1009; the owner's
 choice, 2026-11-29).
 
     scripts/image_digest.py ghcr.io/digimonk73/btctx-mcp:v2.0.3   # prints sha256:...
-    scripts/image_digest.py --write <copy>/startos/manifest/index.ts [--held <the mirror's manifest>]
+    scripts/image_digest.py --write <copy>/startos/manifest/index.ts [--held <the mirror's manifest> [--theirs <Start9's>]]
     scripts/image_digest.py --plain < manifest/index.ts            # the manifest as startos/ has it
 
 Start9 builds its package from the mirror days after our release, fetching
@@ -30,15 +30,17 @@ file without exactly one dockerTag naming BitcoinTX's image at a released
 version. Anything it can't do exits 1 with the reason, before the caller
 commits or pushes anything.
 
---held names the manifest the mirror has now. For the tag it already has,
-the mirror's own line decides:
-- with a digest: the registry must still give that one. Another means the
+--held names the manifest the mirror has now, --theirs the one on Start9's
+fork. A tag the mirror doesn't have yet is new: it gets its digest,
+whatever anyone's fork says. For a tag the mirror already has, a line
+already there decides: Start9's when their fork has that tag too (they
+merge ours, then may change it), else the mirror's own.
+- With a digest: the registry must still give that one. Another means the
   tag was moved, or Start9 wrote another digest: it stops, for a person to
-  look, and never writes the new one over it;
-- without a digest: the line stays as it is. A digest is written when a
-  version's tag first reaches the mirror, so a docs-only sync never changes
-  the manifest (it would set off a build there), and a digest Start9 took
-  off for a version stays off for it.
+  look, and never writes the new one over it.
+- Without a digest: the line stays as it is. So a docs-only sync never
+  changes the manifest (it would set off a build on the mirror), and a
+  digest Start9 took off for a version stays off for it.
 
 --plain is the other way, without the registry: the manifest on stdin with
 the digest of BitcoinTX's image taken out, its tag back on its line, as
@@ -59,6 +61,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -72,7 +75,8 @@ STAND_IN = re.compile(r"http://(127\.0\.0\.1|localhost):[0-9]+/?")
 TIMEOUT = 30
 TRIES = 3  # a registry's passing 5xx, 429 or dropped connection shouldn't turn a release's job red
 PAUSE = 2
-KEPT = "kept as the mirror has it: a digest is written when a version first reaches the mirror"
+KEPT = ("kept without a digest, as the mirror or Start9's fork has this tag: "
+        "one is written when a version first reaches the mirror")
 
 
 class Refused(Exception):
@@ -96,7 +100,8 @@ def _get(url: str, headers: dict[str, str]) -> tuple[int, dict[str, str], bytes]
             status, answered, body = _get_once(url, headers)
         except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as failed:
             if left == 0:
-                raise Refused(f"can't reach {url.split('/')[2]}: {getattr(failed, 'reason', failed)}") from None
+                where = urllib.parse.urlsplit(url).netloc or url
+                raise Refused(f"can't reach {where}: {getattr(failed, 'reason', failed)}") from None
         else:
             if left == 0 or (status < 500 and status != 429):
                 return status, answered, body
@@ -174,23 +179,26 @@ def _held_digest(held: Path | None, image: str) -> str | None:
     return None
 
 
-def write_digest(manifest: Path, held: Path | None = None, get=_get) -> str:
+def write_digest(manifest: Path, held: Path | None = None, theirs: Path | None = None, get=_get) -> str:
     """Put the digest beside `manifest`'s one dockerTag, as the module's
     docstring says; what the line now says."""
     text = manifest.read_text(encoding="utf-8")
     found = _the_tag(text, str(manifest))
+    image = found["image"]
     if found["digest"]:
         raise Refused(f"{manifest} already carries a digest: startos/ keeps the tag alone")
-    if IMAGE.fullmatch(found["image"]) is None:
-        raise Refused(f"{found['image']} isn't BitcoinTX's image at a released version (ghcr.io/digimonk73/btctx-mcp:vX.Y.Z)")
-    was = _held_digest(held, found["image"])
+    if IMAGE.fullmatch(image) is None:
+        raise Refused(f"{image} isn't BitcoinTX's image at a released version (ghcr.io/digimonk73/btctx-mcp:vX.Y.Z)")
+    was, whose = _held_digest(held, image), "the mirror"
+    if was is not None and _held_digest(theirs, image) is not None:
+        was, whose = _held_digest(theirs, image), "Start9's fork"
     if was == "":
-        return f"dockerTag: '{found['image']}', {KEPT}"
-    digest = index_digest(found["image"], get)
+        return f"dockerTag: '{image}', {KEPT}"
+    digest = index_digest(image, get)
     if was is not None and was != digest:
-        raise Refused(f"the mirror has {was} for {found['image']}, the registry now gives {digest}: "
+        raise Refused(f"{whose} has {was} for {image}, the registry now gives {digest}: "
                       "the tag was moved, or Start9 wrote another digest. Nothing is written: look first")
-    tag = f"'{found['image']}@{digest}',"
+    tag = f"'{image}@{digest}',"
     written = f"{found['indent']}dockerTag:\n{found['indent']}  {tag}"
     manifest.write_text(text[:found.start()] + written + text[found.end():], encoding="utf-8")
     return f"dockerTag: {tag}"
@@ -207,18 +215,25 @@ def without_digest(text: str) -> str:
 
 
 def _plain(raw: bytes) -> bytes:
-    """--plain on a file's bytes: one that isn't UTF-8 goes through as it is."""
-    try:
-        return without_digest(raw.decode("utf-8")).encode("utf-8")
-    except UnicodeDecodeError:
-        return raw
+    """--plain on a file's bytes. One that isn't UTF-8 keeps every such
+    byte (surrogateescape): its digest still goes."""
+    return without_digest(raw.decode("utf-8", "surrogateescape")).encode("utf-8", "surrogateescape")
+
+
+def _paths(args: list[str]) -> dict[str, Path] | None:
+    """--write's arguments: the file, then --held and --theirs with theirs, in that order."""
+    names = ["--write", "--held", "--theirs"][:len(args) // 2]
+    if len(args) not in (2, 4, 6) or args[0::2] != names:
+        return None
+    return {name[2:]: Path(value) for name, value in zip(args[0::2], args[1::2])}
 
 
 def main() -> int:
     args = sys.argv[1:]
     try:
-        if len(args) in (2, 4) and args[0] == "--write" and args[2:3] in ([], ["--held"]):
-            print(write_digest(Path(args[1]), Path(args[3]) if len(args) == 4 else None))
+        if args[:1] == ["--write"] and _paths(args) is not None:
+            paths = _paths(args)
+            print(write_digest(paths["write"], paths.get("held"), paths.get("theirs")))
         elif args == ["--plain"]:
             sys.stdout.buffer.write(_plain(sys.stdin.buffer.read()))
         elif len(args) == 1 and not args[0].startswith("-"):

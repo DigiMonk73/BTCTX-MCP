@@ -32,7 +32,7 @@ Start9's copy ──scripts/start9-pull.sh──▶ short branch ──pull requ
 | Repository | What it is | How it changes |
 |---|---|---|
 | **DigiMonk73/BTCTX-MCP** (this one) | The source of truth: the app, the AI connector, the Mac app, and the StartOS package in `startos/` | Changes enter by pull request into `develop`; `main` catches up from `develop` |
-| **DigiMonk73/BTCTX-StartOS** (the mirror) | A copy of `startos/` and nothing else | Only by `scripts/sync-startos-mirror.sh`: at each release, and right away for a docs-only change to `startos/`. Never edit it by hand |
+| **DigiMonk73/BTCTX-StartOS** (the mirror) | A copy of `startos/` and nothing else, with the image's digest written beside its tag (`docs/STARTOS-PACKAGE.md`, "The image's digest") | Only by `scripts/sync-startos-mirror.sh`: at each release, and right away for a docs-only change to `startos/`. Never edit it by hand |
 | **Start9-Community/BTCTX-StartOS** (Start9's copy) | What Start9 builds and publishes in their app store | Only Start9 changes it. We send pull requests; they merge |
 
 So Start9's copy decides what is *in their app store*. Everything else,
