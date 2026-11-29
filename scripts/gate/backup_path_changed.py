@@ -23,10 +23,7 @@ The backup path is what a StartOS backup and its restore go through:
   utils.ts; the manifest's volumes; its entry point, index.ts);
 - the package's own migrations (versions/, each file whole), which a
   restore below the current version runs, and the version graph that
-  chains them. Every release changes current.ts (its version and its
-  notes), so for now every release reads "needed" (the owner's choice,
-  2026-11-10, #957), until #962 tells a release that changes only those
-  apart safely;
+  chains them;
 - backup.py (the service and the router), migrate.py, the migrations,
   database.py, and backend/cli.py, the commands the package runs (migrate,
   set-password);
@@ -42,15 +39,38 @@ A file a rule covers counts whenever the part that matters differs: a
 false "needed" costs a person's few minutes, a false "not needed" an
 untested restore.
 
+What every release changes (#962). Two of those files change at each
+release without changing a restore: versions/current.ts, bumped in place
+(its version, its notes and the CHANGELOG's link), and the manifest (the
+image's tag). scripts/gate/release_text.mjs leaves exactly that out of each,
+reading the file with TypeScript's own parser, and the rest is compared:
+- current.ts only when it migrates nothing (an empty `up`, `down:
+  IMPOSSIBLE`, no `other`) and holds nothing but the SDK's imports, the
+  notes' own constants and that one version; any other current.ts is
+  compared whole;
+- the manifest only for BitcoinTX's own image at a released version.
+It needs node and startos/node_modules (`npm ci` in startos/). Without
+them, or when its answer can't be read, both files are compared whole, so
+a release reads "needed", and stderr says why. Out of its reach: code in
+another file whose behaviour depends on the version's own value. The
+package's files that name current.ts or the version graph, and how, are
+listed in backend/tests/test_gate_backup_path_924.py, which fails when
+that list changes.
+
 Prints each file that changes it, and why, or every file the release changes;
 then a last line "needed" or "not needed". Exits 0 either way, 2 when git
 can't compare the two.
 """
 
+import json
 import re
 import subprocess
 import sys
 from dataclasses import dataclass
+from pathlib import Path
+
+RELEASE_TEXT = Path(__file__).resolve().parent / "release_text.mjs"
+NOT_THE_SHAPE = 4  # release_text.mjs's exit code for a file to compare whole
 
 NEEDED = "BAK-5 and UPG-5b: needed"
 NOT_NEEDED = "BAK-5 and UPG-5b: not needed"
@@ -68,19 +88,54 @@ class Change:
 @dataclass(frozen=True)
 class Rule:
     """Files on the backup path. For a file that also holds other things,
-    `keep` keeps only what matches (package.json's other tools)."""
+    `keep` keeps only what matches (package.json's other tools), and `shape`
+    names what release_text.mjs leaves out of it (#962)."""
 
     path: str
     why: str
     keep: str | None = None
+    shape: str | None = None
 
     def covers(self, path: str) -> bool:
         return path.startswith(self.path) if self.path.endswith("/") else path == self.path
 
-    def part(self, text: str | None) -> str | None:
-        if text is None or self.keep is None:
+    def part(self, text: str | None) -> str | tuple[str, str] | None:
+        """What of `text` counts. A shaped file's is tagged: the file whole
+        never equals another's rest."""
+        if text is None:
+            return None
+        if self.shape is not None:
+            rest = without_release_text(self.shape, text)
+            return ("whole", text) if rest is None else ("rest", rest)
+        if self.keep is None:
             return text
         return "\n".join(re.findall(self.keep, text, re.MULTILINE))
+
+
+def without_release_text(shape: str, text: str) -> str | None:
+    """`text` without what every release changes in it; None, to compare it
+    whole, when it isn't the shape release_text.mjs knows or the script
+    can't say (no node, no startos/node_modules, an answer cut short)."""
+    try:
+        done = subprocess.run(["node", str(RELEASE_TEXT), shape], input=text.encode("utf-8"),
+                              capture_output=True, timeout=60)
+    except UnicodeEncodeError:
+        return None  # bytes that aren't UTF-8 (text_at): node would read two different ones alike
+    except (OSError, subprocess.TimeoutExpired) as failed:
+        print(f"release_text.mjs didn't run ({failed}): the file is compared whole", file=sys.stderr)
+        return None
+    if done.returncode == NOT_THE_SHAPE:
+        return None
+    try:
+        if done.returncode != 0:
+            raise ValueError(done.stderr.decode("utf-8", "replace").strip() or f"exit {done.returncode}")
+        rest = json.loads(done.stdout.decode("utf-8"))["rest"]
+        if not isinstance(rest, str):
+            raise ValueError("no text in its answer")
+    except (ValueError, KeyError, TypeError) as failed:
+        print(f"release_text.mjs: {failed}: the file is compared whole", file=sys.stderr)
+        return None
+    return rest
 
 
 RULES = (
@@ -92,10 +147,14 @@ RULES = (
     Rule("startos/startos/fileModels/", "what the startos volume holds (store.json)"),
     Rule("startos/startos/main.ts", "how the service starts (its migrate step, entrypoint and mounts)"),
     Rule("startos/startos/utils.ts", "the data folder's mount, the app's commands or the migrations' helpers"),
+    Rule("startos/startos/manifest/index.ts", "the package's manifest (its volumes, its image)", shape="manifest"),
     Rule("startos/startos/manifest/", "the package's manifest (its volumes, its image)"),
     Rule("startos/startos/index.ts", "the package's entry point (its backups and init)"),
     Rule("startos/startos/versions/index.ts", "the package's own migrations (the version graph)"),
-    Rule("startos/startos/versions/", "the package's own migrations (every change, until #962)"),
+    Rule("startos/startos/versions/current.ts",
+         "the package's current version (more than its version and notes, or a migration that runs)",
+         shape="current"),
+    Rule("startos/startos/versions/", "the package's own migrations"),
     # Last of the package's: what the rules above don't name (an init step's
     # own file, the interfaces, the sdk) counts too
     Rule("startos/startos/", "the package's code init and the service use"),
@@ -146,8 +205,10 @@ def changes_between(before: str, after: str) -> list[Change]:
 
 
 def text_at(rev: str, path: str) -> str | None:
+    """The file's text at `rev`. Bytes that aren't UTF-8 are kept apart
+    (surrogateescape): replaced, two different ones would compare equal."""
     shown = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True)
-    return shown.stdout.decode("utf-8", "replace") if shown.returncode == 0 else None
+    return shown.stdout.decode("utf-8", "surrogateescape") if shown.returncode == 0 else None
 
 
 def git(*args: str) -> str:
