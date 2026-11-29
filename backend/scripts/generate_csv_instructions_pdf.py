@@ -97,8 +97,8 @@ DATE_FORMATS = [
     ["ISO8601 without timezone", "2024-01-15T10:30:00"],
     ["Date with time", "2024-01-15 10:30:00"],
     ["Date only", "2024-01-15"],
-    ["US format with time", "01/15/2024 10:30:00"],
-    ["US format date only", "01/15/2024"],
+    ["US format with time (month first)", "01/15/2024 10:30:00"],
+    ["US format date only (month first)", "01/15/2024"],
 ]
 
 EXAMPLES = [
@@ -128,6 +128,9 @@ COMMON_ERRORS = [
     ["\"A Deposit comes from External\"", "Deposit must be: from External, to one of your accounts"],
     ["\"A Transfer goes to another account: only a bitcoin account can send to itself\"", "Only a wallet or an exchange's BTC can send to itself (a consolidation); a dollar account can't"],
     ["\"A consolidation within the same wallet or exchange records only its network fee\"", "A transfer from a wallet (or an exchange's BTC) to itself needs its fee_amount in BTC"],
+    ["\"The header has the column ... more than once\"", "A column BitcoinTX reads may be in the header only once: remove or rename the others (a column BitcoinTX doesn't read, such as one you added for yourself, may repeat)"],
+    ["\"Date '...' is when the clocks change in ..., so its time is unclear\"", "A time without a timezone that your tax timezone's clocks skip or repeat (the hour daylight saving time starts or ends): write it with its offset, as the error shows, or in UTC (ending in Z)"],
+    ["\"... a date with slashes that reads two ways\" (a warning)", "The rows import, read month first (05/03/2024 is May 3, 2024). If your file writes the day first, write its dates year first (2024-03-05)"],
     ["\"row N's cell in column X runs over more than one line\"", "Put that cell on one line: no cell may hold a line break. If it starts with a quote (\"), remove it: a stray quote joins the rows after it into one cell"],
 ]
 
@@ -244,7 +247,7 @@ class _Guide:
             ("Step 2: Fill in Your Data",
              "Open the template in a spreadsheet application (Excel, Google Sheets, etc.) "
              "and replace the sample rows with your actual transaction data. "
-             "Delete any sample rows you don't need."),
+             "Delete any sample rows you don't need. A blank row is skipped."),
             ("Step 3: Preview the Import",
              "Upload your CSV file and click \"Preview\". The system validates all rows and "
              "shows you any errors or warnings. Fix any issues before proceeding."),
@@ -299,7 +302,8 @@ class _Guide:
             Paragraph(
                 "The following date formats are accepted. ISO8601 with timezone is recommended. "
                 "A date or time without a timezone is read in your tax timezone (Settings → Account), and a "
-                "date alone means noon that day, so it stays in the right tax year:",
+                "date alone means noon that day, so it stays in the right tax year. A date with slashes is "
+                "read month first; written year first, it reads only one way:",
                 self.normal
             ),
             self.table(DATE_FORMATS, [2.5, 2.5]),
