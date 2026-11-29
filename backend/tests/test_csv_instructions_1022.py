@@ -52,7 +52,7 @@ def test_each_new_error_says_what_to_do():
     # The two comma refusals share a row: a comma in a bitcoin amount gets one or the other
     commas = solution("A bitcoin amount takes no comma")
     assert commas == solution("A comma is read only as a thousands separator in dollars")
-    assert "2.5 or 1234, not 2,5 or 1,234" in commas and 'in a cell with quotes ("1,000.50")' in commas
+    assert "2.5 or 1234, not 2,5 or 1,234" in commas and 'A point for decimals, in bitcoin and in dollars' in commas and 'in a cell with quotes ("1,000.50")' in commas
 
 
 def _csv_error(reason: str):
