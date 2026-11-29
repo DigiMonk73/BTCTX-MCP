@@ -2,9 +2,11 @@
 
 To-dos and plans are GitHub issues on this repository (`AGENTS.md`,
 "Working through GitHub"). This folder holds only what doesn't fit an issue
-well: a long checklist or plan for work under way (2.0's spec and its
-plans), one file per topic, named for what it is (`2.0-accounts.md`, not
-`notes.md`), with its steps as checkboxes and a link to its issue.
+well: a long checklist or plan for work under way, one file per topic,
+named for what it is (`2.0-accounts.md`, not `notes.md`), with its steps as
+checkboxes and a link to its issue. 2.0's spec and its plans were here
+while 2.0 was built: the spec is now in `docs/spec/` and the finished
+plans in `docs/archive/`.
 
 When it's all done, move anything worth keeping somewhere lasting (the code
 and CHANGELOG, a doc), close the issue, tick its box in `docs/ROADMAP.md` if

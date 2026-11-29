@@ -111,6 +111,25 @@ takes as `confirm_move`), and gives the writes that can answer one, and Ledger
 Review, 1,200 s (`client.LONG_TIMEOUT`, from the VM's measurement;
 #637).
 
+## The 2.0 spec and its codes
+
+2.0 was planned in writing before it was built, and the code and its tests
+cite that plan by short codes. The two specs are kept as written in
+`docs/spec/` (their line numbers and file paths are of their day); the
+plans for 2.0's documentation and its Start9 release, finished, are in
+`docs/archive/`.
+
+| Code in a comment | What it is | Where |
+|---|---|---|
+| "2.0 spec 5.8", or a bare "5.13" beside it | a numbered section of the accounts spec; section 5 is the design (5.8 the past-year warning, 5.13 the screens…) | `docs/spec/2.0-accounts.md` |
+| "Q4", "Q11" with a spec section | one of the open questions the owner answered before the design (Q1 to Q21), each answer kept under its question | `docs/spec/2.0-accounts.md`, section 4 |
+| "decision 17" | one of the owner's numbered decisions on the plan's issue, each dated | #251; the spec's first page lists them |
+| "B5b", "B6p", "B10a" | a build step: one session and one pull request (B0 to B10b) | `docs/spec/2.0-accounts.md`, section 7 |
+| "P1" to "P7" | a planning phase: inventory, design, the try to break it, the build steps (P1 to P4), then later additions | `docs/spec/2.0-accounts.md`, its first page |
+| "#711, Q1" to "Q5" | a question the owner decided for choosing coins | `docs/spec/2.0-coin-choice.md`, section 11 |
+| "C1" to "C6" | a build step of choosing coins | `docs/spec/2.0-coin-choice.md`, section 9 |
+| "IRS digital asset FAQ Q60", or a bare "Q97" | a question of the IRS's digital asset FAQs, not one of the spec's: any number above Q21 is the IRS's, and a lower one is when the comment names the IRS | the spec's section 3 quotes the ones it relies on |
+
 ## Key files
 
 | File | Purpose |
