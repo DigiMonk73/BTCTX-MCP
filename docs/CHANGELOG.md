@@ -46,26 +46,28 @@ All notable changes to BitcoinTX are documented in this file.
 - **The CSV import's Instructions say what 2.0.3's import refuses**
   (#1022). The `amount` and `fee_amount` columns now say a bitcoin amount
   takes a point for decimals and no comma or thousands separator (#953),
-  and the error table gains the comma refusal and the two quote errors (a
-  quote never closed, text after a closing quote; #952), each in the
-  import's own words with what to do.
+  and the error table gains the two comma refusals (a bitcoin amount with
+  a comma; a comma that isn't a thousands separator) and the two quote
+  errors (a quote never closed, text after a closing quote; #952), each
+  in the import's own words with what to do.
 - **Splitting wallets kept together in 1.x, said plainly** (#1017). The
   Important box in the README, the guide and About said years before you
   added a wallet or exchange "were figured together" and to ask a tax
-  professional. It now says what goes wrong: Transfers dated before 2025
-  change which coins BitcoinTX counts as sold in those years, so its
-  figures stop matching the returns you filed, and with those left as
-  filed the same cost basis can be counted twice, or not at all (Rev.
-  Proc. 2024-28, sections 3.08, 3.09 and 5.02(7), treats basis a return
-  already used as used). The guide's "A change to an earlier tax year"
-  gains an example with made-up numbers. Only ledgers that kept more than
-  one wallet or exchange together in 1.x and held coins on 1 January 2025
-  are concerned. No figure changes.
+  professional. It now says what can go wrong: Transfers dated before
+  2025 can change which coins BitcoinTX counts as sold in those years, so
+  its figures may no longer match the returns you filed, and with those
+  left as filed the same cost basis can be counted twice, or not at all
+  (the IRS's safe harbor for 2025, Rev. Proc. 2024-28, sections 3.08, 3.09
+  and 5.02(7), treats basis used for a sale before 2025 as used). The
+  guide's "A change to an earlier tax year" gains an example with made-up
+  numbers. Only ledgers that kept more than one wallet or exchange
+  together in 1.x are concerned. No figure changes.
 - **Rebates and same-day coin choices** (#1017). The guide now says that
   treating bitcoin back for spending as not income is the reading in your
-  favour (no IRS text speaks of it; IRS Publication 525's "Cash rebates"
-  is the rule for a rebate on a purchase) and that the cautious reading is
-  income (use Reward); and that Ledger Review doesn't list a coin choice
+  favour (the IRS's digital asset FAQs don't speak of it; IRS Publication
+  525's "Cash rebates" is about a rebate from a dealer or manufacturer)
+  and that the cautious reading is income (use Reward); and that Ledger
+  Review doesn't remind you of a coin choice
   saved later the same day, though the regulation speaks of the date and
   time the coins left.
 

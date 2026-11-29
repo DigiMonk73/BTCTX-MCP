@@ -131,8 +131,8 @@ COMMON_ERRORS = [
     ["\"The header has the column ... more than once\"", "A column BitcoinTX reads may be in the header only once: remove or rename the others (a column BitcoinTX doesn't read, such as one you added for yourself, may repeat)"],
     ["\"Date '...' is when the clocks change in ..., so its time is unclear\"", "A time without a timezone that your tax timezone's clocks skip or repeat (the hour daylight saving time starts or ends): write it with its offset, as the error shows, or in UTC (ending in Z)"],
     ["\"... a date with slashes that reads two ways\" (a warning)", "The rows import, read month first (05/03/2024 is May 3, 2024). If your file writes the day first, write its dates year first (2024-03-05)"],
-    ["\"A bitcoin amount takes no comma\"", "Write a bitcoin amount or fee with a point for decimals and no thousands separator (2.5 or 1234, not 2,5 or 1,234)"],
-    ["\"a cell opens a quote (\") that is never closed\"", "A quote mark (\") starts a cell and nothing ends it: close it, or remove it. A cell needs quotes only when it holds a comma"],
+    ["\"A bitcoin amount takes no comma\", or \"A comma is read only as a thousands separator in dollars\"", "Write a bitcoin amount or fee with a point for decimals and no thousands separator (2.5 or 1234, not 2,5 or 1,234). In dollars a comma may separate thousands, in a cell with quotes (\"1,000.50\")"],
+    ["\"a cell opens a quote (\") that is never closed\"", "A quote mark (\") starts a cell and nothing ends it: close it, or remove it"],
     ["\"a cell has more text after its closing quote (\")\"", "After the quote that ends a cell comes a comma or the end of the line, never more text, not even a space: remove what follows it, or the stray quote"],
     ["\"row N's cell in column X runs over more than one line\"", "Put that cell on one line: no cell may hold a line break. If it starts with a quote (\"), remove it: a stray quote joins the rows after it into one cell"],
 ]

@@ -36,16 +36,23 @@ def test_the_error_table_has_the_quote_errors_and_the_comma_refusal_in_the_impor
     guide = _guide()
     for quoted, words in (('a cell opens a quote (") that is never closed', never_closed),
                           ('a cell has more text after its closing quote (")', text_after),
-                          ("A bitcoin amount takes no comma", csv_import.BTC_COMMA)):
+                          ("A bitcoin amount takes no comma", csv_import.BTC_COMMA),
+                          ("A comma is read only as a thousands separator in dollars", csv_import._DECIMAL_COMMA)):
         assert quoted in words
         assert f'"{quoted}"' in guide, quoted
 
 
 def test_each_new_error_says_what_to_do():
-    solutions = {row[0]: row[1] for row in generator.COMMON_ERRORS}
-    assert "close it, or remove it" in solutions['"a cell opens a quote (") that is never closed"']
-    assert "remove what follows it" in solutions['"a cell has more text after its closing quote (")"']
-    assert "2.5 or 1234, not 2,5 or 1,234" in solutions['"A bitcoin amount takes no comma"']
+    def solution(error: str) -> str:
+        [row] = [row for row in generator.COMMON_ERRORS if f'"{error}"' in row[0]]
+        return row[1]
+
+    assert "close it, or remove it" in solution('a cell opens a quote (") that is never closed')
+    assert "remove what follows it" in solution('a cell has more text after its closing quote (")')
+    # The two comma refusals share a row: a comma in a bitcoin amount gets one or the other
+    commas = solution("A bitcoin amount takes no comma")
+    assert commas == solution("A comma is read only as a thousands separator in dollars")
+    assert "2.5 or 1234, not 2,5 or 1,234" in commas and 'in a cell with quotes ("1,000.50")' in commas
 
 
 def _csv_error(reason: str):
