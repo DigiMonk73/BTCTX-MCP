@@ -148,7 +148,7 @@ _ACCOUNTS = ("", "bank", "WALLET", "Exchange USD", "exchange btc", "External", "
 
 # Values tried in each column of each base row.
 CSV_CHANGES = {
-    "date": ("", "abc", "2099-01-01T00:00:00Z", "2024-13-45", "01/15/2024", "2024-01-15",
+    "date": ("", "abc", "2099-01-01T00:00:00Z", "2024-13-45", "01/15/2024", "05/03/2024", "2024-01-15",
              "2024-01-15T10:00:00", "2024-01-15 10:00:00", "2024-01-15T10:00:00+09:00"),
     "type": ("", "buy", "SELL", "Swap", "Deposit", "Withdrawal", "Transfer"),
     "amount": _NUMBERS,
@@ -180,6 +180,10 @@ CSV_BAD_FILES = {
     "sell_before_buy": "date,type,amount,from_account,to_account,cost_basis_usd,proceeds_usd\n"
                        "2024-01-01T10:00:00Z,Sell,0.1,Exchange BTC,Exchange USD,,500\n"
                        "2024-01-01T10:00:00Z,Buy,0.1,Exchange USD,Exchange BTC,400,\n",
+    "column_twice": "date,type,amount,from_account,to_account,amount\n"
+                    "2024-01-01T10:00:00Z,Deposit,100,External,Bank,200\n",
+    "blank_row": "date,type,amount,from_account,to_account\n2024-01-01T10:00:00Z,Deposit,100,External,Bank\n"
+                 ",,,,\n2024-01-02T10:00:00Z,Deposit,100,External,Bank\n",
     "not_utf8": b"date,type,amount,from_account,to_account\n2024-01-01,Deposit,1,External,Bank\xff\n",
 }
 

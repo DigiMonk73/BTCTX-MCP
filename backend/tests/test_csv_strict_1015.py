@@ -136,6 +136,14 @@ def test_a_clock_change_time_is_refused_with_its_two_readings(text, first, secon
     assert r.transactions == []
 
 
+def test_a_date_alone_on_a_day_its_zone_left_out_is_refused_too():
+    """Samoa went from 29 to 31 December 2011: a date alone is its noon, and that day has none."""
+    r = parse(HEADER, "2011-12-30," + BUY, "2011-12-29," + BUY, tz=ZoneInfo("Pacific/Apia"))
+    assert said(r.errors) == [(2, "date", (
+        "Date '2011-12-30' is when the clocks change in Pacific/Apia, so its time is unclear: write it with its "
+        "offset (2011-12-30T12:00:00-10:00 or 2011-12-30T12:00:00+14:00)."))]
+
+
 @pytest.mark.parametrize("text, utc", [
     ("2024-11-03T01:30:00-05:00", datetime(2024, 11, 3, 6, 30, tzinfo=timezone.utc)),
     ("2024-11-03T01:30:00-06:00", datetime(2024, 11, 3, 7, 30, tzinfo=timezone.utc)),

@@ -948,12 +948,14 @@ def _written(date_str: str) -> tuple[datetime, bool, bool] | None:
 def _clock_change(date_str: str, tz) -> tuple[datetime, datetime] | None:
     """A time written without a timezone that the clocks of `tz` skip or
     repeat (CLOCK_CHANGE): its two readings, the offset before the change
-    and the one after. None for a time that says its timezone, a date alone
-    (noon) and every other time."""
+    and the one after. A date alone is its noon, which only a day a zone
+    left out skips (30 December 2011 in Pacific/Apia). None for a time that
+    says its timezone and every other time."""
     written = _written(date_str)
-    if written is None or written[1] or written[2]:
+    if written is None or written[1]:
         return None
-    first, second = written[0].replace(tzinfo=tz, fold=0), written[0].replace(tzinfo=tz, fold=1)
+    naive = written[0].replace(hour=12) if written[2] else written[0]
+    first, second = naive.replace(tzinfo=tz, fold=0), naive.replace(tzinfo=tz, fold=1)
     return (first, second) if first.utcoffset() != second.utcoffset() else None
 
 
