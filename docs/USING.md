@@ -525,7 +525,9 @@ forms yet)" too: for it, the Complete Tax Report has every figure Form
   deposits and purchases" and "Swan: withdrawals") or Cash App's, read
   as each writes it (all but River's from the exchange's published format,
   not yet checked against a real export: check the preview against your
-  file); a mapping you saved, under **Your mappings**; or **Another
+  file; [a sample of its export with made-up
+  values](https://github.com/DigiMonk73/BTCTX-MCP/issues/new?template=exchange_sample.yml)
+  lets it be checked); a mapping you saved, under **Your mappings**; or **Another
   exchange: match its columns**. Matching columns, you say which of the
   file's columns holds the date, the kind of row, the bitcoin and dollar
   amounts and the fee; how the file writes its times, numbers and dates;

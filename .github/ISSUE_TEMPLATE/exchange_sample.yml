@@ -1,0 +1,62 @@
+name: Exchange export sample
+description: Share what your exchange's CSV export looks like, with made-up values, so its ready-made import can be checked against a real file.
+labels: ["unconfirmed"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        BitcoinTX's ready-made imports for Coinbase, Kraken, Strike, Swan and Cash App were built from each exchange's published format, not from a real export. A column read wrong is a wrong figure, and only someone who uses the exchange can show what its file really looks like.
+
+        **Issues are public: never post your real file.** What helps is the file's *shape*: its first lines exactly as the exchange wrote them (any lines above the header, then the header row), and a few rows whose values you replaced with made-up ones written the same way. Keep how dates, times and numbers are written (`2025-03-01 14:05:09`, `1,234.56`, `0.00123456`), the words in the type or kind column, and blank cells. Replace every amount, price, date, address, transaction id, order id, account number, name and email.
+  - type: dropdown
+    id: exchange
+    attributes:
+      label: Exchange
+      options:
+        - Coinbase
+        - Kraken
+        - Strike
+        - Swan
+        - Cash App
+        - River
+        - Another (name it below)
+    validations:
+      required: true
+  - type: input
+    id: export
+    attributes:
+      label: Which export, and when you downloaded it
+      description: "The exchange's name for the report and where you got it, and the month you downloaded it (formats change). If the exchange isn't in the list above, name it here too."
+      placeholder: "Kraken: History > Export > Ledgers, downloaded 2026-11"
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: The sample, with made-up values
+      description: "The first lines exactly as written (anything above the header, then the header row), then a few rows per kind of row the file has (a buy, a sell, a deposit, a withdrawal, a fee, a reward), every value replaced."
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: import
+    attributes:
+      label: What BitcoinTX's import did with your real file (optional)
+      description: "In words only: did the preview read every row, and was anything refused, left out or read wrong (a column, a sign, a date, a fee)? Copy an error message exactly, without its figures."
+  - type: input
+    id: version
+    attributes:
+      label: BitcoinTX version
+      description: "Settings → About BitcoinTX shows it."
+      placeholder: "2.0.3"
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: Every value in the sample is made up (amounts, prices, dates, addresses, transaction and order ids, account numbers, names, emails).
+          required: true
+        - label: The header row and any lines above it are exactly as the exchange wrote them.
+          required: true

@@ -79,9 +79,11 @@ def is_a_test(path: str) -> bool:
 def shipped_texts() -> dict[str, str]:
     """Every tracked text that ships or tells users how BitcoinTX works, as
     words. Left out: history (the CHANGELOG, which says what changed from
-    what, the package's released notes, migrations, the plan in docs/temp)
-    and tests."""
-    history = ("docs/CHANGELOG.md", "docs/temp/", "backend/migrations/", "startos/startos/versions/")
+    what, the package's released notes, migrations, 2.0's spec in docs/spec,
+    its finished plans in docs/archive, a plan under way in docs/temp) and
+    tests."""
+    history = ("docs/CHANGELOG.md", "docs/temp/", "docs/spec/", "docs/archive/", "backend/migrations/",
+               "startos/startos/versions/")
     return {path: flat((ROOT / path).read_text())
             for path in tracked()
             if path.endswith(TEXT) and not path.startswith(history) and not is_a_test(path)}
@@ -220,10 +222,11 @@ def test_nothing_left_of_one_wallet_and_one_exchange():
 
 @needs_a_checkout
 def test_never_minimalist():
-    """In every language, everywhere but the CHANGELOG and docs/temp, which
-    keep history as written. "Minimal" isn't searched for: AI_SETUP rightly
-    speaks of Claude Desktop's minimal PATH."""
-    history = ("docs/CHANGELOG.md", "docs/temp/")
+    """In every language, everywhere but the CHANGELOG, docs/spec,
+    docs/archive and docs/temp, which keep history as written. "Minimal"
+    isn't searched for: AI_SETUP rightly speaks of Claude Desktop's minimal
+    PATH."""
+    history = ("docs/CHANGELOG.md", "docs/temp/", "docs/spec/", "docs/archive/")
     found = [f"{path}: …{text[max(0, hit.start() - 40):hit.end() + 20]}…"
              for path, text in every_text().items() if not path.startswith(history)
              for hit in MINIMALIST.finditer(text)]

@@ -15,7 +15,7 @@ map.
 Full steps, the package version and the signing/mirror secrets:
 `docs/STARTOS-PACKAGE.md`. In short:
 
-2.0's pre-releases and its release follow `docs/temp/2.0-accounts.md`,
+2.0's pre-releases and its release follow `docs/spec/2.0-accounts.md`,
 7.4's B10a and B10b: their version bumps go into `2.0`, not
 `develop`; a pre-release, an alpha and later a beta (#251's decision
 28), is published from `prerelease/v2.0.0-alpha.N` or
@@ -103,6 +103,11 @@ the rules.
    ones in `docs/images/` by pull request (the README's) and in btctx-site's
    `img/`, then fast-forward `main` to `develop` (docs only, see Branches),
    since GitHub shows the README from `main`: so the two always match.
+   Then the release's fixture database, by pull request (#1018):
+   `.venv/bin/python backend/tests/fixtures/make_reference_2x_db.py --release vX.Y.Z`
+   saves the reference test ledger as the release's own code wrote it, so
+   the next migration has a ledger of every 2.x release to upgrade
+   (`test_reference_2x.py`; `docs/TESTING.md`).
 6. **Hand over to a new lead** (the owner, 2026-11-04; this step is new
    since the move from `AGENTS.md`). Once the release is out and sent to
    Start9, the outgoing maintenance lead rewrites #41 for the next lead

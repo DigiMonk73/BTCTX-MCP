@@ -530,6 +530,17 @@ release saved it, with 1.x's figures for it in `reference_1x_figures.json`
 figures). `fixtures/make_reference_1x_db.py` makes it and its figures again for a new 1.x
 release or new reference rows.
 
+From 2.0.3 on, each 2.x release leaves its own: `fixtures/reference_v2_0_3.db`
+is the reference test ledger as v2.0.3 saved it, with this code's figures
+for it in `reference_v2_0_3_figures.json` (`test_reference_2x.py`, which
+runs on every `reference_v2_*.db` there: migrated and recalculated, each
+must give its figures). The next migration then has a 2.x ledger to
+upgrade. `fixtures/make_reference_2x_db.py --release vX.Y.Z` makes a
+release's pair once it is tagged. A reference row added after 2.0.3 is
+marked `"since"` the version that adds it (`"since": "2.0.4"`, not
+`"2.0"`): an earlier release's fixture then leaves it out, and its test
+still counts the rows that release knew.
+
 ## Yearly IRS templates
 
 `python scripts/irs_new_year.py YEAR --check` verifies an installed year's

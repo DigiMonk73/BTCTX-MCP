@@ -173,7 +173,7 @@ export async function createTx(request: APIRequestContext, data: TxPayload) {
 }
 
 /**
- * A write over the API through 2.0's past-year warning (docs/temp/2.0-accounts.md 5.8): the tests' rows are
+ * A write over the API through 2.0's past-year warning (docs/spec/2.0-accounts.md 5.8): the tests' rows are
  * dated in earlier tax years, and no switch turns the warning off on a running server, so a 409 that gives a
  * fingerprint (`confirm`) is sent again, once, with ?confirm=<it>. The answer either way: a second 409 (the
  * ledger changed meanwhile) is the caller's to check.

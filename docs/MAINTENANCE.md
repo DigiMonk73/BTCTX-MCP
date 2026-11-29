@@ -451,10 +451,12 @@ more for restores.
 - `backend/tests/fixtures/v0_7_0.db` was written by the real v0.7.0 code.
   Don't regenerate it with current code. Nor `old_accounts_1x.db` (1.x's
   code wrote it: `fixtures/make_old_accounts_db.py`) or `reference_1x.db`
-  (the last 1.x release's, `RELEASE` in `fixtures/make_reference_1x_db.py`).
+  (the last 1.x release's, `RELEASE` in `fixtures/make_reference_1x_db.py`),
+  or a 2.x release's `reference_v2_*.db` (each written by that release's
+  own code: `fixtures/make_reference_2x_db.py --release`).
 
 **2.0's migrations** (on the `2.0` branch while 2.0 is built; plan:
-`docs/temp/2.0-accounts.md` 5.3 and 7.2):
+`docs/spec/2.0-accounts.md` 5.3 and 7.2):
 
 - Their ids start at 0100, so 1.x, numbering on from its own head on
   `develop`, never takes one of them (Alembic refuses two revisions with one

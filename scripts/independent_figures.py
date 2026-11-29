@@ -112,7 +112,7 @@ FIXED_ACCOUNTS = {
     99: {"name": "External", "currency": None, "kind": "external"},
 }
 EXTERNAL = 99
-# Each kind's currencies (2.0 spec, docs/temp/2.0-accounts.md 5.1): External
+# Each kind's currencies (2.0 spec, docs/spec/2.0-accounts.md 5.1): External
 # is everything outside the ledger, so it has none.
 KIND_CURRENCIES = {"bank": ("USD",), "wallet": ("BTC",), "exchange": ("USD", "BTC"), "fee": ("USD", "BTC"),
                    "external": (None,)}
@@ -127,7 +127,7 @@ INCOME_SOURCES = ("Income", "Interest", "Reward")
 # Deposits valued at receipt: their basis is their value then (AGENTS.md, "Income deposits", "Rebates", "Inherited")
 VALUED_AT_RECEIPT = (*INCOME_SOURCES, "Rebate", "Inherited")
 # The rows whose coins a choice may name, and those that may choose (#711,
-# docs/temp/2.0-coin-choice.md 2.2): only coins leaving a wallet.
+# docs/spec/2.0-coin-choice.md 2.2): only coins leaving a wallet.
 ACQUIRING = ("Buy", "Deposit")
 CHOOSING = ("Transfer", "Withdrawal")
 NOT_SALES = ("Gift", "Donation", "Lost")
@@ -579,7 +579,7 @@ ROUTES = {"Deposit": _deposit_route, "Withdrawal": _withdrawal_route, "Transfer"
 
 def _check_choices(transactions: list[dict], accounts: dict[int, Account]) -> None:
     """Each key names one acquisition, and each choice its coins, as the app
-    takes them (#711, docs/temp/2.0-coin-choice.md 4.5): one that can't be
+    takes them (#711, docs/spec/2.0-coin-choice.md 4.5): one that can't be
     read one way stops here, before any figure, never skipped."""
     keys = _keys(transactions, accounts)
     for position, tx in enumerate(transactions, start=1):

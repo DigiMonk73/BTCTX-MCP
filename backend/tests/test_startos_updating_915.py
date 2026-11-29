@@ -40,7 +40,7 @@ MOVED = [
 # "Applying the bump", or UPDATING.md's "Applying the bump".
 POINTER = r"{}`?(?:,|'s) \"([^\"]+)\""
 # History keeps its words: archived docs, notes and the CHANGELOG.
-UNPOINTED = ("docs/archive/", "docs/temp/", "docs/CHANGELOG.md")
+UNPOINTED = ("docs/archive/", "docs/temp/", "docs/spec/", "docs/CHANGELOG.md")
 TEXT = (".md", ".py", ".ts", ".yml", ".yaml", ".sh", ".mjs", ".gitignore")
 
 

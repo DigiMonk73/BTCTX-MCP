@@ -1,5 +1,5 @@
 """
-The coins a row chose, in BitcoinTX's CSV (#711, docs/temp/2.0-coin-choice.md
+The coins a row chose, in BitcoinTX's CSV (#711, docs/spec/2.0-coin-choice.md
 6.3): three columns after the others. `id` labels a row in its file (the
 transaction's id in the ledger it was exported from; blank on a row added
 by hand), `chosen_coins` names each acquisition by its row's id with the BTC

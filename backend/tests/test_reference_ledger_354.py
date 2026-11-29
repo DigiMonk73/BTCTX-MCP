@@ -149,7 +149,9 @@ def test_the_new_rows_use_only_new_accounts_but_the_split():
     row moves its year's totals and the holdings after it, never an older
     row's figures (test_old_rows_keep_their_figures)."""
     new = [r for r in raw_rows() if "since" in r]
-    assert {r["since"] for r in new} == {"2.0"}
+    # "2.0", or the later version that added the row ("2.0.4"): an earlier 2.x release's fixture
+    # leaves that one out (fixtures/make_reference_2x_db.py)
+    assert all(re.fullmatch(r"2\.\d+(\.\d+)?", r["since"]) for r in new), {r["since"] for r in new}
     assert all("since" in r for r in raw_rows() if "added" in r)  # so a 1.x release never gets one
     assert all({r["from_account_id"], r["to_account_id"]} <= NEW_ACCOUNTS | {EXTERNAL} for r in new if r != split_row())
     assert (split_row()["to_account_id"], split_row()["fee_amount"]) == (COLDCARD, "0")
@@ -333,7 +335,7 @@ def test_an_exchange_whose_accounts_disagree_on_a_note_stops_the_seed(tmp_path, 
         seed_ledger.ledger_accounts()
 
 
-# A choice's keys (#711, docs/temp/2.0-coin-choice.md 8.3): a row names the
+# A choice's keys (#711, docs/spec/2.0-coin-choice.md 8.3): a row names the
 # coins it acquired, and a later row chooses them by that name
 OLDER = {"type": "Deposit", "timestamp": "2025-01-09T12:00:00Z", "from_account_id": EXTERNAL,
          "to_account_id": WALLET, "amount": "0.01", "fee_amount": "0", "fee_currency": "BTC", "source": "MyBTC",

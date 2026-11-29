@@ -1,5 +1,5 @@
 """
-The independent calculation's accounts (docs/temp/2.0-accounts.md 5.15;
+The independent calculation's accounts (docs/spec/2.0-accounts.md 5.15;
 5.1, 5.4): the six fixed accounts and External, and those the ledger's
 `accounts` list adds (or renames), each entry checked once, there (a list that can't
 be read one way only stops before any figure); an account id the ledger

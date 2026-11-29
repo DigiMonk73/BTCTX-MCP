@@ -432,7 +432,7 @@ pre-releases, are history, kept here for now:
   merged with a merge commit (`gh pr merge --merge`), never a rebase
   or a squash. Never commit on a local `2.0`, never force-push it,
   never move or delete a pin. Its branches are named `2.0-…` (git
-  refuses `2.0/…`). The plan: `docs/temp/2.0-accounts.md`, section 7;
+  refuses `2.0/…`). The plan: `docs/spec/2.0-accounts.md`, section 7;
   the steps and where they stand: #251.
   `make catch-up-2.0` (`scripts/catch-up-2.0.sh`) does that `develop`
   merge when it is clean (no 1.x migration, no change to the reference

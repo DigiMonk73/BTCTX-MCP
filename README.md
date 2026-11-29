@@ -74,7 +74,9 @@ and **Schedule D**, including the Form 1099-DA boxes that start with tax year 20
 - **Imports**: an exchange's own CSV export into a ledger in use, ready-made
   for River (built from a real export), Coinbase, Kraken, Strike, Swan and
   Cash App (each from its published format, not yet checked against a real
-  export: check the preview against your file), or any other once you match
+  export: check the preview against your file, and if you use one of them,
+  [a sample of its export with made-up values](https://github.com/DigiMonk73/BTCTX-MCP/issues/new?template=exchange_sample.yml)
+  lets it be checked), or any other once you match
   its columns, into the exchange and the wallet you choose (the
   preview leaves out what's already recorded, and lets you choose what paid
   for each buy); BitcoinTX's own CSV (into an empty ledger), which the CSV

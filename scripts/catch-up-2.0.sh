@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Keep the 2.0 build up to date with develop (AGENTS.md, "Branches"; plan:
-# docs/temp/2.0-accounts.md 7.2, point 2; the owner's decision 24 on #251).
+# docs/spec/2.0-accounts.md 7.2, point 2; the owner's decision 24 on #251).
 # The build's lead runs it before every 2.0 step and nightly.
 #
 #   scripts/catch-up-2.0.sh [--dry-run]      (make catch-up-2.0 [ARGS=--dry-run])
@@ -137,7 +137,7 @@ pr_body() {
   cat <<EOF
 ## What and why
 
-\`develop\` into \`2.0\` (\`docs/temp/2.0-accounts.md\` 7.2, point 2), a merge commit GitHub made of \`2.0\` (first) and \`develop\` ${develop:0:7}, merged with a merge commit, never a squash. Every change in it was reviewed and merged on \`develop\`. Checked by \`scripts/catch-up-2.0.sh\`: no 1.x migration, no change to the reference test ledger or its figures, no conflict. So, by the owner's decision 24 (#251), it merges once its own CI passes, with no review of its own. No pin.
+\`develop\` into \`2.0\` (\`docs/spec/2.0-accounts.md\` 7.2, point 2), a merge commit GitHub made of \`2.0\` (first) and \`develop\` ${develop:0:7}, merged with a merge commit, never a squash. Every change in it was reviewed and merged on \`develop\`. Checked by \`scripts/catch-up-2.0.sh\`: no 1.x migration, no change to the reference test ledger or its figures, no conflict. So, by the owner's decision 24 (#251), it merges once its own CI passes, with no review of its own. No pin.
 
 ## In plain words
 

@@ -90,7 +90,9 @@ def ledger_rows(with_prices: bool = False) -> list[dict]:
     """Every transaction to create, oldest first, each as the API takes it
     but for its keys, which create_rows turns into ids
     (testdata/reference_ledger.json without its notes: "why", "since",
-    which marks a row 2.0 added, "added", the change that added it, and
+    which marks a row 2.0 added ("2.0") or the later version that did
+    ("2.0.4": a 2.x release's fixture leaves out a row newer than itself,
+    backend/tests/fixtures/make_reference_2x_db.py), "added", the change that added it, and
     "priced"). The rows marked "priced" only with_prices: they take a value
     from the stored-price fixture, which a server has only once
     store_prices put it in its database (#715)."""
@@ -273,7 +275,7 @@ def create_rows(rows: list[dict], create: Callable[[int, dict], int]) -> None:
     """Each row created in order by `create` (its number and the row as the
     API takes it, returning the id the server gave it). A row's `key` names
     the coins it acquired, and a later row's chosen coins name them by it
-    (#711, docs/temp/2.0-coin-choice.md 8.3), never by position: the file
+    (#711, docs/spec/2.0-coin-choice.md 8.3), never by position: the file
     is kept in time order, so a row put in later would move every number
     after it. The key isn't sent; a choice is sent with the id its row got."""
     ids: dict[str, int] = {}
@@ -307,7 +309,7 @@ def finish_account(c: httpx.Client, account: dict) -> None:
 
 
 def send_confirmed(c: httpx.Client, method: str, path: str, body: dict | None = None) -> httpx.Response:
-    """A write through 2.0's past-year warning (docs/temp/2.0-accounts.md
+    """A write through 2.0's past-year warning (docs/spec/2.0-accounts.md
     5.8): nearly every row is dated in an earlier tax year, and no switch
     turns the warning off on a running server, so a 409 that gives a
     fingerprint (`confirm`) is sent again, once, with ?confirm=<it>. The

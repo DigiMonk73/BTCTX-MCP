@@ -142,7 +142,7 @@ REVIEW_OUT_OF_REACH = {
     "lost_with_loss": "every save gives lost coins a $0 gain",
     "recalc_changes": "a seeded ledger is recalculated by every save",
 }
-# Chosen coins (#711; docs/temp/2.0-coin-choice.md 2.2, 8.3): each
+# Chosen coins (#711; docs/spec/2.0-coin-choice.md 2.2, 8.3): each
 # withdrawal purpose, and each move out of a wallet to another account, by a
 # choice
 CHOOSING = {*(("Withdrawal", purpose) for purpose in WITHDRAWAL_PURPOSES),
