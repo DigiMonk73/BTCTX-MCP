@@ -17,14 +17,12 @@ from zoneinfo import ZoneInfo
 
 from backend.schemas.csv_import import CSVParseError
 from backend.services.calculation import CENT, SAT, btc_text
-from backend.services.csv_import import cell_over_lines, decoded, strict_rows, unreadable_csv
+from backend.services.csv_import import cell_over_lines, decoded, rows_said, strict_rows, unreadable_csv
 from backend.services.river_import import FileRow
 
 # The header is looked for among a file's first rows: an exchange may write
 # its name and address above it (Swan, Coinbase)
 HEADER_SEARCH = 30
-# A warning lists this many of its rows, then says how many more
-ROWS_LISTED = 20
 # A mapping's zone for a file whose every date carries its own
 ZONE_IN_DATES = "dates"
 
@@ -177,15 +175,6 @@ class LeftOut:
                               message=f"{rows_said(numbers)} {reason.one if len(numbers) == 1 else reason.many}: "
                                       "left out.")
                 for reason, numbers in self.reasons.items()]
-
-
-def rows_said(numbers: list[int]) -> str:
-    """"Row 5", "Rows 5, 9 and 12", "Rows 5, 9, … and 30 more"."""
-    if len(numbers) == 1:
-        return f"Row {numbers[0]}"
-    if len(numbers) > ROWS_LISTED:
-        return f"Rows {', '.join(map(str, numbers[:ROWS_LISTED]))}, … and {len(numbers) - ROWS_LISTED} more"
-    return f"Rows {', '.join(map(str, numbers[:-1]))} and {numbers[-1]}"
 
 
 # A number as exchanges write it. A thousands group never starts with a
