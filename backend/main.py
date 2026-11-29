@@ -60,6 +60,7 @@ from backend.security_headers import (
     LocalAddressOnlyMiddleware,
     PageVersionMiddleware,
     SecurityHeadersMiddleware,
+    say_allowed_hosts,
 )
 from backend.services import ai_key
 from backend.unexpected_errors import UnexpectedErrorMiddleware, log_unexpected
@@ -293,6 +294,7 @@ async def lifespan(app: FastAPI):
     file, and with public price sites chosen the hourly price history's
     download."""
     _read_timezone_names()
+    say_allowed_hosts()
     init_db()
     _prepare_first_run()
     _load_network_settings()
@@ -340,9 +342,6 @@ app.add_middleware(CrossSiteGuardMiddleware, trusted_origins=ALLOWED_ORIGINS)
 # The Mac app answers only at 127.0.0.1 or localhost (421 otherwise): a page
 # whose own name points there (DNS rebinding) is refused.
 app.add_middleware(LocalAddressOnlyMiddleware)
-# A server answers only the names in BTCTX_ALLOWED_HOSTS, when its operator
-# set it (421 otherwise): the same refusal, for Docker (#1010).
-app.add_middleware(AllowedHostsMiddleware)
 # Before all of those: a body over its limit is refused before anything
 # reads it (body_limit.py). A route taking a file takes a logged-in owner's
 # file up to its own limit.
@@ -364,6 +363,10 @@ app.add_middleware(
     session_cookie=SESSION_COOKIE,
     max_age=SESSION_MAX_AGE,
 )
+# Outside the body limit, which a name BitcoinTX isn't served at never
+# reaches: a server answers only the names in BTCTX_ALLOWED_HOSTS, when its
+# operator set it (421 otherwise), Docker's form of the Mac app's rule (#1010).
+app.add_middleware(AllowedHostsMiddleware)
 # Outside those: an error no route handled answers one fixed sentence and
 # leaves only its type in the log (unexpected_errors.py, #430).
 app.add_middleware(UnexpectedErrorMiddleware)

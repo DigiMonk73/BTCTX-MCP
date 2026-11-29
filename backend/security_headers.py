@@ -257,30 +257,39 @@ ALLOWED_HOSTS_SETTING = "BTCTX_ALLOWED_HOSTS"
 NOT_SERVED_HERE = ("Refused: BitcoinTX isn't served at {name}. If that is your address for it, "
                    "add it to BTCTX_ALLOWED_HOSTS and restart BitcoinTX.")
 LONGEST_NAME_SAID = 100
+# A Host header: a name or an address, a last dot or none (the same host in
+# DNS), a port or none. ASCII only: a browser sends another alphabet's name
+# in its xn-- form. In brackets only an IPv6 address's own characters, so no
+# zone id ("%eth0", or any text after the %).
+HOST = re.compile(r"(?P<name>\[[0-9a-f:.]+\]|[a-z0-9_.-]*?)\.?(:[0-9]+)?", re.ASCII)
 # A DNS name or an IPv4 address: letters, digits, "-" and "_" in parts joined by single dots
-DNS_NAME = re.compile(r"[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?)*")
+DNS_NAME = re.compile(r"[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?)*", re.ASCII)
 
 
 def _served_name(host: str) -> str | None:
-    """A Host header's name as the list holds names: lower case, without a
-    numeric port or one last dot (the same host in DNS), an IPv6 address in
-    brackets in its shortest writing. None when it is no name or address."""
-    name = _host_name(host)
+    """A Host header's name as the list holds names: lower case, without its
+    port or last dot, an IPv6 address in brackets in its shortest writing.
+    None when it is no name or address."""
+    found = HOST.fullmatch(host.strip(" \t").lower())
+    name = found.group("name") if found else ""
     if name.startswith("["):
         try:
-            return f"[{ipaddress.IPv6Address(name[1:-1] if name.endswith(']') else '')}]"
+            return f"[{ipaddress.IPv6Address(name[1:-1])}]"
         except ValueError:
             return None
-    name = name.removesuffix(".")
     return name if DNS_NAME.fullmatch(name) else None
 
 
 def _listed_name(part: str) -> str | None:
     """One part of the setting as a name: a name, an address or a whole URL,
-    with or without a port; an IPv6 address with or without its brackets."""
-    part = part.strip().lower()
+    with or without a port; an IPv6 address with or without its brackets.
+    None, never an error, for anything else."""
+    part = part.strip("\"'").lower()
     if "://" in part:
-        part = urlsplit(part).netloc
+        try:
+            part = urlsplit(part).netloc
+        except ValueError:  # brackets around what is no IPv6 address
+            return None
     if part.count(":") > 1 and not part.startswith("["):
         part = f"[{part}]"
     return _served_name(part)
@@ -288,22 +297,39 @@ def _listed_name(part: str) -> str | None:
 
 @lru_cache(maxsize=8)
 def allowed_hosts(raw: str | None) -> frozenset[str]:
-    """The names BTCTX_ALLOWED_HOSTS lists (comma-separated). Empty when it
-    is unset or nothing in it is a name: every name is then answered. A
-    setting that names nothing can't be told from a typo, and refusing every
-    name for one would shut the operator out of their own ledger, so the
-    check stays off and the log says so, once for each setting (the cache)."""
-    parts = [part.strip() for part in (raw or "").split(",") if part.strip()]
+    """The names BTCTX_ALLOWED_HOSTS lists, between commas, semicolons or
+    spaces. Empty when it is unset or nothing in it is a name: every name is
+    then answered. A setting that names nothing can't be told from a typo,
+    and refusing every name for one would shut the operator out of their own
+    ledger, so the check stays off and the log says so, once for each
+    setting (the cache)."""
+    parts = [part for part in re.split(r"[,;\s]+", raw or "") if part]
     names = set()
     for part in parts:
         name = _listed_name(part)
-        if name is None:
+        if name is not None:
+            names.add(name)
+        elif part.isascii():
             logger.warning('%s: "%s" is not a name or an address, left out', ALLOWED_HOSTS_SETTING, part)
         else:
-            names.add(name)
+            logger.warning('%s: "%s" is left out: write a name with other than ASCII letters as the '
+                           "address bar's xn-- form", ALLOWED_HOSTS_SETTING, part)
     if parts and not names:
         logger.warning("%s names no address: the address check is off", ALLOWED_HOSTS_SETTING)
     return frozenset(names)
+
+
+def say_allowed_hosts() -> None:
+    """At a server's start, one line on what the setting does: read at the
+    first request only, a check that fell off would go unseen while the
+    operator's own browser works."""
+    raw = os.environ.get(ALLOWED_HOSTS_SETTING)
+    if is_desktop() or not (raw or "").strip():
+        return
+    names = allowed_hosts(raw)
+    if names:
+        logger.info("%s: BitcoinTX answers only at %s, 127.0.0.1, localhost and [::1]",
+                    ALLOWED_HOSTS_SETTING, ", ".join(sorted(names)))
 
 
 def _name_to_say(host: str) -> str:
@@ -318,17 +344,25 @@ class AllowedHostsMiddleware:
         self.app = app
 
     def _refuse(self, scope: Scope) -> bool:
-        # The Mac app keeps its own, fixed rule (LocalAddressOnlyMiddleware)
-        allowed = allowed_hosts(os.environ.get(ALLOWED_HOSTS_SETTING))
-        if not allowed or is_desktop():
+        if is_desktop():  # the Mac app keeps its own, fixed rule (LocalAddressOnlyMiddleware)
             return False
-        host = _header(scope, b"host") or ""
-        return _host_name(host) not in LOCAL_NAMES and _served_name(host) not in allowed
+        allowed = allowed_hosts(os.environ.get(ALLOWED_HOSTS_SETTING))
+        name = _served_name(_raw_host(scope))
+        return bool(allowed) and name not in allowed and name not in LOCAL_NAMES
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http" and self._refuse(scope):
-            detail = NOT_SERVED_HERE.format(name=_name_to_say(_header(scope, b"host") or ""))
+            detail = NOT_SERVED_HERE.format(name=_name_to_say(_raw_host(scope)))
             response = JSONResponse({"detail": detail}, status_code=421)
             await response(scope, receive, send)
             return
         await self.app(scope, receive, send)
+
+
+def _raw_host(scope: Scope) -> str:
+    """The Host header as sent: _header's strip() also takes off spaces of
+    other alphabets, which are no part of a header's own padding."""
+    for key, value in scope.get("headers", []):
+        if key == b"host":
+            return value.decode("latin-1")
+    return ""
