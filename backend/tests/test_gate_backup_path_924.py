@@ -12,9 +12,11 @@ leaves it out, reading each file with TypeScript's parser.
 
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -72,6 +74,12 @@ ASSIGNS_UP = "Object.assign(current.options.migrations, { up: async ({ effects }
 PATCHES_OF = ("const of = VersionInfo.of\nVersionInfo.of = ((o: any) => "
               "of({ ...o, migrations: { up: async () => { await rm('/data') }, down: IMPOSSIBLE } })) as typeof of\n")
 LONG_NOTES = "Notes, with an é. " * 5000  # 95 kB
+CHANGELOG_2 = "const CHANGELOG =\n  'https://github.com/DigiMonk73/BTCTX-MCP/blob/v2.0.2/docs/CHANGELOG.md'\n\n"
+# Code in the manifest's file that behaves by the image tag's own value
+BY_TAG = "if (!manifest.images.main.source.dockerTag.endsWith(':v2.0.1')) manifest.volumes.pop()\n"
+SOURCE_ASIDE = ("const source = {{ dockerTag: '{0}' }}\nexport const manifest = setupManifest({{\n"
+                "  volumes: source.dockerTag.endsWith(':v2.0.1') ? ['main', 'startos'] : ['main'],\n"
+                "  images: {{ main: {{ source, arch: ['x86_64'] }} }},\n}})\n")
 
 
 def _current(v="2.0.1", notes="Notes.", up=EMPTY, down="IMPOSSIBLE", imp="@start9labs/start-sdk", extra=""):
@@ -292,6 +300,14 @@ NEEDED = {
     "a statement added after 64 KiB of notes": (
         "startos/startos/versions/current.ts", _current(notes=LONG_NOTES),
         _current(v="2.0.2", notes=LONG_NOTES) + ASSIGNS_UP),
+    "a notes constant declared with await using": (
+        "startos/startos/versions/current.ts", _current(),
+        _current(v="2.0.2").replace("const CHANGELOG =", "await using CHANGELOG =")),
+    "a notes constant declared after current": (
+        "startos/startos/versions/current.ts", _current(), _current(v="2.0.2").replace(CHANGELOG_2, "") + CHANGELOG_2),
+    "current declared, not only exported": (
+        "startos/startos/versions/current.ts", _current().replace("export const", "export declare const"),
+        _current(v="2.0.2").replace("export const", "export declare const")),
     "current.ts that doesn't parse": (
         "startos/startos/versions/current.ts", _current() + "}\n", _current(v="2.0.2") + "}\n"),
     "the manifest's image from another place": (
@@ -300,6 +316,19 @@ NEEDED = {
         "startos/startos/manifest/index.ts", _image(), _image(tag=OURS + "2.1.0-alpha.1")),
     "the manifest's image tag and a volume": (
         "startos/startos/manifest/index.ts", _image(), _image(tag=OURS + "2.0.2", volumes="'main'")),
+    "a statement after the manifest that goes by the image tag": (
+        "startos/startos/manifest/index.ts", _image() + BY_TAG, _image(tag=OURS + "2.0.2") + BY_TAG),
+    "the image's source set aside, and volumes that go by its tag": (
+        "startos/startos/manifest/index.ts", SOURCE_ASIDE.format(OURS + "2.0.1"),
+        SOURCE_ASIDE.format(OURS + "2.0.2")),
+    "an image tag chosen by a condition": (
+        "startos/startos/manifest/index.ts",
+        _image().replace("source: {", "source: flag ? null : {"),
+        _image(tag=OURS + "2.0.2").replace("source: {", "source: flag ? null : {")),
+    # text_at keeps a byte that isn't UTF-8 as a lone surrogate
+    "bytes that aren't UTF-8 in the manifest, beside the image tag": (
+        "startos/startos/manifest/index.ts", _image(volumes="'main', 'start\udcffos'"),
+        _image(tag=OURS + "2.0.2", volumes="'main', 'start\udcfeos'")),
     "a second image in the manifest": (
         "startos/startos/manifest/index.ts",
         _image(more="\n    tor: { source: { dockerTag: '" + OURS + "2.0.1' } },"),
@@ -380,8 +409,9 @@ def test_a_release_that_changes_only_its_version_and_notes_records_bak5_as_not_n
 
 @pytest.mark.parametrize("failure", ["no node", "the script missing", "an answer cut short", "an answer without text"])
 def test_when_release_text_cant_say_a_release_reads_needed(failure, monkeypatch, tmp_path, capsys):
-    """The files are then compared whole, and stderr says why. A cut answer
-    is what a pipe gave of a file past 64 KiB when the script left early."""
+    """The files are then compared whole, and stderr says why. An answer cut
+    short must never pass for the file's rest: what follows the cut would
+    go uncompared."""
     rule = _rule()
     answers = {"an answer cut short": b'{"rest":"import { IMPOSSIBLE',
                "an answer without text": b'{"rest":null}'}
@@ -417,46 +447,55 @@ def test_release_text_prints_the_real_files_without_their_release_text():
     # Past a pipe's 64 KiB, the whole answer still arrives
     long = _release_text("current", _current(notes=LONG_NOTES))
     assert long.returncode == 0 and json.loads(long.stdout)["rest"] == current
-    # A migration that runs: not the shape, nothing printed
-    runs = _release_text("current", _current(up=RUNS))
-    assert (runs.returncode, runs.stdout) == (4, "")
+    # Not the shape: exit 4 and nothing printed, never a crash
+    for other in (_current(up=RUNS), _current().replace("export const current", "const current"),
+                  _current().replace("VersionInfo.of(", "VersionInfo?.of("),
+                  _current().replace("export const current", "export const v_2_0_1_0"),
+                  "import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'\n"):
+        answer = _release_text("current", other)
+        assert (answer.returncode, answer.stdout, answer.stderr) == (4, "", ""), other[:200]
+    assert _release_text("manifest", _image() + BY_TAG).returncode == 4
 
 
-def test_which_files_name_current_ts_and_the_version_graph():
+def test_which_lines_could_read_the_version_or_the_image_tag():
     """release_text.mjs can't see code in another file that would behave by
-    the current version's own value. So every line of the package that
-    names current.ts, or the version graph that holds it, is listed here:
-    the version graph itself, the SDK's init, uninit and manifest, and
-    Connect an AI Assistant, which only writes the version into the
-    configuration it shows (btctx-mcp==). A line added, moved or changed
-    fails this test: look at what a restore then does, bring the rule's
-    docstring up to date, then this list."""
-    naming = re.compile(r"/current|\bcurrent\b(?=\s*[.,}])|versionGraph")
+    the current version's or the image tag's own value. So every line of
+    the package with the word current, a .version, getDataVersion,
+    versionGraph or dockerTag is listed here, prose too: the version graph
+    itself, the SDK's init, uninit and manifest, and Connect an AI
+    Assistant, which only writes the version into the configuration it
+    shows (btctx-mcp==). A line added or changed fails this test: look at
+    what a restore then does, bring the rule's docstring up to date, then
+    this list."""
+    naming = re.compile(r"\bcurrent\b|\.version\b|getDataVersion|versionGraph|dockerTag")
     found = {}
     for path in sorted(PKG.rglob("*.ts")):
         name = path.relative_to(PKG).as_posix()
         lines = [line.strip() for line in path.read_text().splitlines() if naming.search(line)]
-        if lines and name not in ("versions/current.ts", "i18n/dictionaries/default.ts",
-                                  "i18n/dictionaries/translations.ts"):
+        if lines and not name.startswith("i18n/dictionaries/") and not re.fullmatch(r"versions/(current|v[\d._]+)\.ts", name):
             found[name] = lines
     assert found == {
         "actions/connectAi.ts": ["import { current } from '../versions/current'",
                                  "current.options.version.split(':')[0],"],
+        "actions/setCredentials.ts": [
+            "'This replaces your current username and password and signs out every browser. An AI key you created "
+            "keeps working: revoke it in BitcoinTX Settings > Connect an AI Assistant if someone else may have it. "
+            "Your transactions are not touched.',"],
         "index.ts": ["import { versionGraph } from './versions'",
                      "export const manifest = buildManifest(versionGraph, sdkManifest, dependencies)"],
         "init/index.ts": ["import { versionGraph } from '../versions'", "versionGraph,",
                           "export const uninit = sdk.setupUninit(versionGraph)"],
-        "versions/index.ts": ["import { current } from './current'", "export const versionGraph = VersionGraph.of({",
-                              "current,"],
+        "main.ts": ["/** GET /api/health: 200 only when the database answers at the current schema. */"],
+        "manifest/index.ts": ["dockerTag: 'ghcr.io/digimonk73/btctx-mcp:v" + (ROOT / "VERSION").read_text().strip() + "',"],
+        "versions/index.ts": ["import { current } from './current'",
+                              "* installed version (0.3.x through 2.0.2:0) reaches `current` through them.",
+                              "export const versionGraph = VersionGraph.of({", "current,"],
     }
 
 
 def test_bytes_that_arent_utf8_stay_apart(tmp_path):
-    """Read with replacement characters, two different bad bytes in a file
-    on the backup path compared equal: a change that read "not needed"."""
-    import os
-    import sys
-
+    """Two different bytes that aren't UTF-8 are a change: read with
+    replacement characters they would look alike."""
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "docker-entrypoint.sh").write_bytes(b"exec gosu btctx \xff\n")
@@ -477,9 +516,6 @@ def test_a_file_moved_off_the_backup_path_still_counts():
 
 
 def _git(repo, *args):
-    import os
-    import subprocess
-
     # The machine's own git settings (signing, hooks) stay out of the test
     env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
     return subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", *args],
@@ -489,10 +525,6 @@ def _git(repo, *args):
 def test_the_script_compares_two_commits_through_git(tmp_path):
     """git's own rename detection would show a file moved off the backup
     path by its new name only: the script asks git without it."""
-    import os
-    import subprocess
-    import sys
-
     repo = tmp_path / "repo"
     (repo / "backend" / "services").mkdir(parents=True)
     (repo / "docs").mkdir()

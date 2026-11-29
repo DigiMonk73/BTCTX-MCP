@@ -29,9 +29,13 @@
 //     adds paths to the version graph (#957's last review).
 // Any other statement (one that changes `current` after it is made, patches
 // the SDK, or imports another way) makes the file compared whole.
-// manifest: the image's tag, `ghcr.io/digimonk73/btctx-mcp:v<X.Y.Z>`, when
-// the file has exactly one dockerTag. What the image holds on the backup
-// path has rules of its own (the Dockerfile, the entrypoint, the app's files).
+// manifest: the image's tag, `ghcr.io/digimonk73/btctx-mcp:v<X.Y.Z>`. Only
+// when the file holds nothing but imports and
+// `export const manifest = setupManifest({...})`, the tag is the object's
+// only dockerTag, written as plain text under plain properties, and nothing
+// in the file names `manifest` again: no code there can then behave by the
+// tag's own value. What the image holds on the backup path has rules of its
+// own (the Dockerfile, the entrypoint, the app's files).
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
@@ -60,8 +64,11 @@ function parse(text) {
 }
 
 const isText = (node) => ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)
-const isConst = (statement) => (statement.declarationList.flags & ts.NodeFlags.Const) !== 0
-const isExported = (statement) => (statement.modifiers ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+// `await using` is Const with Using: only a plain const counts
+const isConst = (statement) => (statement.declarationList.flags & ts.NodeFlags.BlockScoped) === ts.NodeFlags.Const
+/** Whether `statement` is `export const ...` with no other modifier (declare, a decorator). */
+const isExportedConst = (statement) => isConst(statement) && statement.modifiers?.length === 1
+  && statement.modifiers[0].kind === ts.SyntaxKind.ExportKeyword
 const within = (node, outer) => node.pos >= outer.pos && node.end <= outer.end
 
 function everyNode(root, visit) {
@@ -83,7 +90,27 @@ function plainProperties(object) {
 }
 
 function hasExactly(properties, names) {
-  return properties !== null && properties.size === names.length && names.every((name) => properties.has(name))
+  return Boolean(properties) && properties.size === names.length && names.every((name) => properties.has(name))
+}
+
+/** The object given to the file's `export const <name> = <callee>({...})`,
+ * as [statement, object], or null unless the file declares `name` exactly
+ * once, that way. `isCallee` says whether the called expression is the one. */
+function exportedCall(file, name, isCallee) {
+  const found = []
+  for (const statement of file.statements) {
+    if (!ts.isVariableStatement(statement)) continue
+    for (const declaration of statement.declarationList.declarations) {
+      if (!ts.isIdentifier(declaration.name) || declaration.name.text !== name) continue
+      const call = declaration.initializer
+      const ok = isExportedConst(statement) && statement.declarationList.declarations.length === 1
+        && !declaration.type && !declaration.exclamationToken && call && ts.isCallExpression(call)
+        && !call.typeArguments && !call.questionDotToken && isCallee(call.expression)
+        && call.arguments.length === 1 && ts.isObjectLiteralExpression(call.arguments[0])
+      found.push(ok ? [statement, call.arguments[0]] : null)
+    }
+  }
+  return found.length === 1 ? found[0] : null
 }
 
 /** Whether `statement` is `import { A, B } from '<the SDK>'`, nothing renamed. */
@@ -103,25 +130,10 @@ function importsOnlyTheSdk(file) {
   return names.includes('VersionInfo') && names.includes('IMPOSSIBLE')
 }
 
-/** The file's `export const current = VersionInfo.of({...})` as [statement,
- * object], or null unless it has exactly one. */
-function versionInfo(file) {
-  const found = []
-  for (const statement of file.statements) {
-    if (!ts.isVariableStatement(statement)) continue
-    for (const declaration of statement.declarationList.declarations) {
-      if (!ts.isIdentifier(declaration.name) || declaration.name.text !== 'current') continue
-      const call = declaration.initializer
-      const ok = isExported(statement) && isConst(statement) && statement.declarationList.declarations.length === 1
-        && !declaration.type && call && ts.isCallExpression(call) && !call.typeArguments
-        && ts.isPropertyAccessExpression(call.expression) && !call.expression.questionDotToken
-        && ts.isIdentifier(call.expression.expression) && call.expression.expression.text === 'VersionInfo'
-        && call.expression.name.text === 'of' && call.arguments.length === 1
-        && ts.isObjectLiteralExpression(call.arguments[0])
-      found.push(ok ? [statement, call.arguments[0]] : null)
-    }
-  }
-  return found.length === 1 ? found[0] : null
+/** Whether `callee` is `VersionInfo.of`. */
+function isVersionInfoOf(callee) {
+  return ts.isPropertyAccessExpression(callee) && !callee.questionDotToken
+    && ts.isIdentifier(callee.expression) && callee.expression.text === 'VersionInfo' && callee.name.text === 'of'
 }
 
 /** Whether `parameters` is `()` or `({ effects })`: no default value, no
@@ -201,8 +213,9 @@ function usedOnlyIn(file, name, declared, notes) {
  * nothing else. */
 function currentHoles(file) {
   if (!importsOnlyTheSdk(file)) return null
-  const [statement, info] = versionInfo(file) ?? []
-  const properties = info && plainProperties(info)
+  const [statement, info] = exportedCall(file, 'current', isVersionInfoOf) ?? []
+  if (!info) return null
+  const properties = plainProperties(info)
   if (!hasExactly(properties, ['version', 'releaseNotes', 'migrations'])) return null
   const version = properties.get('version')
   const notes = properties.get('releaseNotes')
@@ -214,7 +227,8 @@ function currentHoles(file) {
   const allowed = new Set([statement, ...file.statements.filter(ts.isImportDeclaration)])
   for (const name of used) {
     const declared = constants.get(name)
-    if (!usedOnlyIn(file, name, declared, notes)) return null
+    // After `current` it would be read before it is set
+    if (declared.pos > statement.pos || !usedOnlyIn(file, name, declared, notes)) return null
     holes.push([declared, ''])
     allowed.add(declared)
   }
@@ -223,18 +237,35 @@ function currentHoles(file) {
   return file.statements.every((each) => allowed.has(each)) ? holes : null
 }
 
-/** The manifest's image tag, when it is the file's only dockerTag and names
- * BitcoinTX's image at a released version. */
+/** Whether only plain properties of object literals stand between `node`
+ * and `root`: no function, condition or call to choose by. */
+function plainlyUnder(node, root) {
+  for (let each = node.parent; each !== root; each = each.parent) {
+    if (!each || !(ts.isObjectLiteralExpression(each) || ts.isPropertyAssignment(each))) return false
+  }
+  return true
+}
+
+/** The manifest's image tag, as a [node, what replaces it] pair: null unless
+ * the file holds only imports and the manifest, the tag is its only
+ * dockerTag and names BitcoinTX's image at a released version, and nothing
+ * names `manifest` again. */
 function manifestHoles(file) {
+  const [statement, manifest] = exportedCall(file, 'manifest',
+    (callee) => ts.isIdentifier(callee) && callee.text === 'setupManifest') ?? []
+  if (!manifest) return null
+  if (!file.statements.every((each) => each === statement || ts.isImportDeclaration(each))) return null
   const tags = []
+  let named = 0
   everyNode(file, (node) => {
-    const named = (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)
-      || ts.isMethodDeclaration(node) || ts.isGetAccessorDeclaration(node))
-      && node.name && (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) && node.name.text === 'dockerTag'
-    if (named) tags.push(node)
+    if (ts.isIdentifier(node) && node.text === 'manifest') named += 1
+    if (node.name && (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) && node.name.text === 'dockerTag') {
+      tags.push(node)
+    }
   })
-  if (tags.length !== 1 || !ts.isPropertyAssignment(tags[0])) return null
+  if (named !== 1 || tags.length !== 1 || !ts.isPropertyAssignment(tags[0])) return null
   const tag = tags[0].initializer
+  if (!plainlyUnder(tags[0], manifest) || !plainProperties(tags[0].parent)) return null
   return isText(tag) && IMAGE.test(tag.text) ? [[tag, '"<image tag>"']] : null
 }
 

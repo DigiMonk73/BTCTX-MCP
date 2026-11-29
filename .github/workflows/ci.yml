@@ -446,8 +446,15 @@ jobs:
           pip install --require-hashes -r backend/requirements.txt
           pip install -r requirements-dev.txt ./mcp_server
           mkdir -p frontend/dist
-          pytest -q -rs backend/tests/test_gate_backup_path_924.py | tee backup-path-tests.txt
-          ! grep -q SKIPPED backup-path-tests.txt
+          # No pipe into tee: the default shell has no pipefail, and a
+          # failing test would pass the step
+          pytest -q -rs backend/tests/test_gate_backup_path_924.py > backup-path-tests.txt || failed=1
+          cat backup-path-tests.txt
+          if [ -n "${failed:-}" ]; then exit 1; fi
+          if grep -q SKIPPED backup-path-tests.txt; then
+            echo "::error::a test of the backup-path rule was skipped: it needs node and startos/node_modules"
+            exit 1
+          fi
 
   startos-pack:
     name: StartOS package pack (x86_64, image from this commit)
