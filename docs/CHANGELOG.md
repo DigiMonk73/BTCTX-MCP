@@ -30,13 +30,14 @@ All notable changes to BitcoinTX are documented in this file.
   where it is ("The header has the column Amount more than once (columns
   C and G): BitcoinTX can't tell which one to read. Remove or rename the
   others."), as BitcoinTX's own CSV import refuses one (#1015). A column
-  the import doesn't read may repeat. An exchange's own export doesn't
-  name a column twice, so only a file edited by hand, or two files joined
-  side by side, has this; nothing already in a ledger changes. River's
-  import has had this since 0.8.0, the other exchanges' and your own
-  mappings since 2.0.0, for any tax year. **What to do:** if you imported an exchange's file you had
-  edited or joined in a spreadsheet, compare a few of its rows' dates
-  and amounts with BitcoinTX's Transactions list.
+  the import doesn't read may repeat. None of the exchange formats
+  BitcoinTX reads names a column twice, so it takes a file edited by
+  hand, or two files joined side by side; nothing already in a ledger
+  changes. River's import has had this since 0.8.0, the other exchanges'
+  and your own mappings since 2.0.0, for any tax year. **What to do:** if
+  you imported an exchange's file you had edited or joined in a
+  spreadsheet, compare a few of its rows' dates and amounts with
+  BitcoinTX's Transactions list.
 - **BitcoinTX's own CSV import no longer reads four kinds of hand-made
   file without a word** (#1015, tax figures). Only a file made or edited
   by hand has them: BitcoinTX's export writes one header, dates in UTC and
