@@ -296,10 +296,10 @@ def test_a_save_that_waited_past_the_lock_answers_busy(browser, database, caplog
     assert browser.get("/api/transactions").json() == before
 
 
-READS = ["/api/transactions", "/api/accounts/", "/api/calculations/accounts/balances"]
+READ_PATHS = ["/api/transactions", "/api/accounts/", "/api/calculations/accounts/balances"]
 
 
-@pytest.mark.parametrize("path", READS)
+@pytest.mark.parametrize("path", READ_PATHS)
 def test_a_read_that_waited_past_a_commit_says_busy_in_a_reads_words(browser, database, caplog, path):
     """#1037: a page that only reads, asked while a save's commit kept the
     database past the wait, answered the save's words ("…busy saving

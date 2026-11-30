@@ -13,8 +13,8 @@ rules"; #204, #422, #430).
   swap refused (database.was_replaced) says so instead (503), and so does
   one that waited past SQLite's 5 s for the write lock (database.is_busy:
   an import held it), in the imports' words (503, #478). A request that
-  only reads (a GET) waits too, while a save's commit keeps the whole
-  database: it says busy in a read's words, which tried to change
+  only reads (a GET or a HEAD) waits too, while a save's commit keeps the
+  whole database: it says busy in a read's words, which tried to change
   nothing (BUSY_READ, #1037).
 """
 
