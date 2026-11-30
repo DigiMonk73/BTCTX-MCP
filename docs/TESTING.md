@@ -179,7 +179,8 @@ it and this checkout on the same inputs:
   ledgers from that generator (fixed seeds, in UTC, Chicago and Tokyo
   time), and a ledger whose wallet chooses its coins
   (`equivalence_inputs.CHOSEN_LEDGER`).
-- **Bad inputs:** each invalid API payload, CSV row and file in
+- **Bad inputs:** each invalid API payload, CSV row and file, and each
+  exchange file (`EXCHANGE_BAD_FILES`, #1033), in
   `scripts/equivalence_inputs.py`.
 
 Everything the app produces is compared:

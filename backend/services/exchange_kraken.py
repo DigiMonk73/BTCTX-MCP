@@ -71,6 +71,9 @@ def read_ledger(rows: Records, name: str = "Kraken") -> FileRead:
     header = find_header(rows, KRAKEN_COLUMNS, name)
     if isinstance(header, CSVParseError):
         return FileRead(errors=[header])
+    twice = header.twice([*KRAKEN_COLUMNS.values(), SUBTYPE])
+    if twice:
+        return FileRead(errors=twice)
     data = [Cells(number, header, cells) for number, cells in rows if number > header.number]
     read, left_out = FileRead(total_rows=len(data)), LeftOut()
     data = _under_the_header(data, header, read, left_out)

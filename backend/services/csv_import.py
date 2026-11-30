@@ -111,7 +111,8 @@ TOO_MANY_FIELDS = ("This row has more fields than the header: a stray comma, or 
                    "written with a comma (write 1000.00, not 1,000.00)?")
 
 # A column BitcoinTX reads, named more than once: the reader keeps the last,
-# so a second "amount" would replace the first without a word (#1015)
+# so a second "amount" would replace the first without a word (#1015). An
+# exchange's file is refused in the same words (named_twice, #1033)
 COLUMN_TWICE = ("The header has the column {name} more than once (columns {places}): BitcoinTX can't tell which "
                 "one to read. Remove or rename the others.")
 # A time without a timezone that the tax timezone's clocks skip or repeat:
@@ -443,12 +444,19 @@ def _header_errors(fieldnames) -> list[CSVParseError]:
     missing_columns = REQUIRED_COLUMNS - set(names)
     if missing_columns:
         return [_file_error(f"Missing required columns: {', '.join(sorted(missing_columns))}")]
-    places: dict[str, list[str]] = {}
+    places: dict[str, list[int]] = {}
     for place, name in enumerate(names):
         if name in CSV_COLUMNS:
-            places.setdefault(name, []).append(_column(place, None))
-    return [_file_error(COLUMN_TWICE.format(name=name, places=f"{', '.join(letters[:-1])} and {letters[-1]}"))
-            for name, letters in places.items() if len(letters) > 1]
+            places.setdefault(name, []).append(place)
+    return [named_twice(name, at) for name, at in places.items() if len(at) > 1]
+
+
+def named_twice(name: str, places: list[int]) -> CSVParseError:
+    """The file's error for a column an import reads that the header names
+    at each of `places` (COLUMN_TWICE): BitcoinTX's own file's, and any
+    exchange's (#1033)."""
+    letters = [_column(place, None) for place in places]
+    return _file_error(COLUMN_TWICE.format(name=name, places=f"{', '.join(letters[:-1])} and {letters[-1]}"))
 
 
 def _cell(column: str, value: str | None) -> str:
