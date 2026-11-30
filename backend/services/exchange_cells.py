@@ -17,7 +17,14 @@ from zoneinfo import ZoneInfo
 
 from backend.schemas.csv_import import CSVParseError
 from backend.services.calculation import CENT, SAT, btc_text
-from backend.services.csv_import import cell_over_lines, decoded, rows_said, strict_rows, unreadable_csv
+from backend.services.csv_import import (
+    cell_over_lines,
+    decoded,
+    named_twice,
+    rows_said,
+    strict_rows,
+    unreadable_csv,
+)
 from backend.services.river_import import FileRow
 
 # The header is looked for among a file's first rows: an exchange may write
@@ -68,6 +75,22 @@ class Header:
     def place(self, names: Iterable[str]) -> int | None:
         """The place of the first of `names` the header has."""
         return next((self.places[n.lower()] for n in names if n.lower() in self.places), None)
+
+    def twice(self, reads: Iterable[Iterable[str]]) -> list[CSVParseError]:
+        """An error for each column read that the header names more than
+        once, in the header's order (#1033): `place` takes the first, so
+        the other would be left unread without a word. Each of `reads` is
+        one thing read, by its names; only the name it is read from counts,
+        and a column nothing reads may repeat."""
+        errors = {}
+        for names in reads:
+            place = self.place(names)
+            if place is None:
+                continue
+            places = [at for at, name in enumerate(self.names) if name.lower() == self.names[place].lower()]
+            if len(places) > 1:
+                errors[place] = named_twice(self.names[place], places)
+        return [errors[place] for place in sorted(errors)]
 
     def repeated_by(self, cells: list[str]) -> bool:
         """Whether a row is this header again (files joined, each with its
