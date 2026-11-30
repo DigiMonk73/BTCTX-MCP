@@ -256,10 +256,9 @@ def validate_rows(rows: list[EntryRow], tz=timezone.utc, book: AccountBook | Non
         }
         # The tax timezone: a date originally acquired given with a time is
         # its date there (#185); every row's own date is already in UTC
-        unclear = _unclear_dates(row, tz)
-        tx_data, _preview, errors, warnings = (
-            (None, None, [], []) if unclear else _validate_row(str_row, i, tz, book))
-        error_msgs = [*unclear, *(e.message for e in errors)]
+        tx_data, _preview, errors, warnings = _validate_row(str_row, i, tz, book)
+        # A date that can't be read for sure refuses the row, beside what else is wrong with it
+        error_msgs = [*_unclear_dates(row, tz), *(e.message for e in errors)]
         if tx_data is not None and row.chosen_coins:  # the coins the user chose (#711, Q4): the save checks them
             tx_data["chosen_coins"] = [line.model_dump() for line in row.chosen_coins]
 

@@ -148,6 +148,18 @@ def test_each_unclear_date_of_a_row_is_said():
     ]
 
 
+def test_what_else_is_wrong_with_the_row_is_said_beside_it():
+    """A Buy takes no date originally acquired: said with the date's two readings, not after them."""
+    buy = dict(type="Buy", from_account="Bank", to_account="Exchange BTC", source=None, cost_basis_usd="5000")
+    prepared = read(acquired_at="05/03/2021", **buy)
+    assert prepared.result.errors == [
+        two_ways("acquired_at", "05/03/2021", "May 3, 2021 or March 5, 2021", "2021-05-03 or 2021-03-05"),
+        "A date originally acquired is only for a My BTC or Gift deposit, or an Inherited one's date of death, "
+        "into a wallet or an exchange's BTC account.",
+    ]
+    assert prepared.tx_data is None
+
+
 # Through the routes the connector uses
 
 def test_the_preview_refuses_the_row_and_the_add_saves_nothing(auth_client):
