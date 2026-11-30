@@ -133,7 +133,8 @@ map.
   (an `OverflowError`'s 500, #744). A save a restore's swap refused
   answers `REPLACED` (503, `database.was_replaced`, Python 3.11+) and is logged as a
   warning, and so is one that waited past the 5 s for SQLite's write lock
-  (`BUSY`, 503, `database.is_busy`, #478). A connection goes back to the
+  (`BUSY`, 503, `database.is_busy`, #478; a GET that waited past a save's
+  commit says it in a read's words, `BUSY_READ`, #1037). A connection goes back to the
   pool with nothing left open (`database._end_what_a_failed_commit_left_open`):
   a COMMIT that failed busy is never saved by the next request on it
   (#580's re-check). Two kinds still show an error
