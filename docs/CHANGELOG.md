@@ -49,11 +49,38 @@ All notable changes to BitcoinTX are documented in this file.
     read month first, and one warning in the preview now names the rows
     with such a date and how to write it year first.
 
-  The Instructions PDF says each. The AI connector's import reads dates as
-  it did. Every earlier version has these. **What to do:** if you imported
+  The Instructions PDF says each. The AI connector's import has its own
+  entry (#1034, below). Every earlier version has these. **What to do:** if you imported
   a file you made by hand with dates written with slashes, or with times
   and no timezone, compare a few of its rows' dates and amounts with
   BitcoinTX's Transactions list.
+- **The AI connector no longer reads two kinds of date without a note**
+  (#1034, tax figures). In a row an AI adds or previews
+  (`add_transactions`, `preview_transactions`), a date it changes
+  (`update_transaction`) and a date it asks a price for (`get_btc_price`):
+  - **A time in the hour the clocks change.** A time without a timezone
+    that your tax timezone's clocks skip (02:30 on the day daylight saving
+    time starts) or repeat (01:30 on the day it ends) was read as the
+    first of its two readings, with no note: an hour that may be the wrong
+    one, which moves the price of that hour and, near midnight, the day.
+    It is refused now, with both readings to choose from, in the CSV
+    import's words (#1015), and the AI's guide tells it to ask you which.
+  - **A date that reads two ways.** `05/03/2024` was read as May 3, with
+    no note that a source writing the day first means 5 March. It is
+    refused now ("Date '05/03/2024' reads two ways, May 3, 2024 or March
+    5, 2024: send it year first (2024-05-03 or 2024-03-05). If the source
+    doesn't say which it is, ask the user."). A file's rows get a warning
+    for such a date (#1015); an AI is told to write dates year first and
+    can ask you, so its row is refused. `05/13/2024` and `05/05/2024`
+    read as before.
+
+  A date originally acquired keeps only its day, so a time there is
+  refused only where its two readings are two different days, and a date
+  alone never. Listing transactions between two dates reads them as
+  before. Every earlier version with the AI connector has both. **What to
+  do:** if an AI entered rows for you from a source that writes dates
+  with slashes, or times without a timezone, compare those rows' dates
+  with the source.
 - **A page that only reads no longer answers "nothing was changed"**
   (#1037). A list or a report asked for while a save held the database
   for more than 5 seconds answered "BitcoinTX was busy saving something

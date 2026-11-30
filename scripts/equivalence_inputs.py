@@ -212,6 +212,11 @@ ENTRY_BASE_ROWS = [
 
 ENTRY_CHANGES = (
     [("date", v) for v in ("", "yesterday", "2099-01-01", "07/01/2025", "2025-07-01T25:00:00")]
+    # #1034: a time the clocks of New York and Chicago repeat or skip (none in UTC or Tokyo), with
+    # its offset, and dates with slashes that read one way and two (07/01/2025, above, reads two)
+    + [("date", v) for v in ("2024-11-03 01:30:00", "2024-03-10T02:30:00", "2024-11-03T01:30:00-05:00",
+                             "07/13/2025")]
+    + [("acquired_at", v) for v in ("05/03/2021", "2021-05-03")]
     + [("type", v) for v in ("buy", "Swap")]
     + [("amount", v) for v in ("0", "-1", "100")]
     + [("from_account", v) for v in ("bank", "Nowhere", "External")]
