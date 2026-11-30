@@ -112,5 +112,10 @@ frontend/playwright-report/
 # Claude Code worktrees (separate working copies)
 .claude/worktrees/
 
+# Claude Code's permission rules saved on one computer: every "don't ask
+# again" command, whole, with any token typed into it. Never commit it
+# (backend/tests/test_local_settings_stay_out.py).
+**/.claude/settings.local.json
+
 # --- Before/after snapshots (scripts/equivalence_check.py) ---
 .equivalence/

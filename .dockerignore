@@ -45,6 +45,9 @@ backend/backups/
 # -----------------------------
 .vscode/
 .github/
+# Claude Code's settings: its local file saves whole commands, tokens included
+.claude/
+**/.claude/
 
 # -----------------------------
 # Tests (excluded from final image)

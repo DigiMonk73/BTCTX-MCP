@@ -185,6 +185,16 @@ All notable changes to BitcoinTX are documented in this file.
   time the coins left.
 
 ### Development
+- **Claude Code's local settings file stays out of a commit and out of the
+  image, on any computer.** Claude Code saves every "don't ask again"
+  command, whole, in `.claude/settings.local.json`, so a token typed into
+  a command is saved with it (GitGuardian's report of 2026-11-25). The
+  file was never committed here and no image has it, but only a
+  developer's own git settings kept it out. `.gitignore` now names it and
+  `.dockerignore` leaves every `.claude/` folder out of the build;
+  `test_local_settings_stay_out.py` keeps both. The same day, GitHub's
+  secret scanning, push protection and Dependabot alerts were turned on
+  for the repository.
 - **The release tests ask for the StartOS backup and restore only when a
   release changes them** (#962). Every release changes the package's
   version and notes and its image tag, so until now every release read
