@@ -28,7 +28,7 @@ from backend.schemas.transaction import TransactionCreate
 from backend.services import first_run, hourly_review, tax_time, transaction, wipe
 from backend.services.transaction import create_transaction_record
 from backend.tests.conftest import default_login, init_test_db, remove_temp_db, temp_db_file
-from backend.unexpected_errors import BUSY, BUSY_READ
+from backend.unexpected_errors import BUSY, BUSY_READ, UnexpectedErrorMiddleware
 
 WAIT = 0.1  # seconds a session here waits for the lock (5 in the app)
 NY = "America/New_York"
@@ -321,3 +321,16 @@ def test_a_save_that_waited_past_a_commit_keeps_the_saves_words(browser, databas
     with committing(database):
         r = browser.post("/api/transactions", json=DEPOSIT)
     assert (r.status_code, r.json()) == (503, {"detail": BUSY})
+
+
+@pytest.mark.parametrize(("method", "said"), [("GET", BUSY_READ), ("HEAD", BUSY_READ), ("POST", BUSY), ("PUT", BUSY),
+                                              ("PATCH", BUSY), ("DELETE", BUSY)])
+def test_only_a_get_or_a_head_is_a_read(method, said):
+    """The answer's own choice, whatever route was asked (the app answers no HEAD that reads the database)."""
+    async def busy(scope, receive, send):
+        raise OperationalError("SELECT 1", (), sqlite3.OperationalError("database is locked"))
+
+    r = TestClient(UnexpectedErrorMiddleware(busy)).request(method, "/anything")
+    assert r.status_code == 503
+    assert method == "HEAD" or r.json() == {"detail": said}  # a HEAD's answer has no body
+    assert r.headers["content-length"] == str(len(f'{{"detail":"{said}"}}'))
