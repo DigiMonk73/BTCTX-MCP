@@ -103,7 +103,16 @@ def read_file(content: bytes, mapping: Mapping) -> FileRead:
     header = find_header(rows, _needed(mapping), mapping.name)
     if isinstance(header, CSVParseError):
         return FileRead(errors=[header])
+    twice = header.twice(_columns_read(mapping))
+    if twice:
+        return FileRead(errors=twice)
     return _read_rows([(n, cells) for n, cells in rows if n > header.number], header, mapping)
+
+
+def _columns_read(mapping: Mapping) -> list[tuple[str, ...]]:
+    """Every column the mapping reads, each by its names: its roles', a
+    convert's notes, and the ones a leave-out rule looks at."""
+    return [*mapping.columns.roles().values(), mapping.notes, *((rule.column,) for rule in mapping.leave_out)]
 
 
 def _needed(mapping: Mapping) -> dict[str, tuple[str, ...]]:

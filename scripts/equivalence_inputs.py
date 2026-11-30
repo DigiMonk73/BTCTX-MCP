@@ -196,6 +196,28 @@ RIVER_BAD_ROWS = (
     "2026-01-05 12:00:00,,,,,,,",
 )
 
+# Exchange files whose header names a column twice (#1033), each with the
+# preview's form: one the mapping reads (the owner's own mapping, River's
+# file, Kraken's ledger), and one it doesn't, which reads as before.
+_OWN_MAPPING = ('{"name": "Example Exchange", "kinds": {"Bought": "buy"}, "columns": '
+                '{"date": "When", "kind": "Type", "btc": "Coins", "usd": "Dollars", "fee": "Charge"}}')
+_RIVER_HEADER = "Date,Sent Amount,Sent Currency,Received Amount,Received Currency,Fee Amount,Fee Currency,Tag"
+_KRAKEN_HEADER = '"txid","refid","time","type","subtype","aclass","asset","wallet","amount","fee","balance"'
+_KRAKEN_LINE = '"L1","R1","2025-01-06 15:30:00","deposit","","currency","XXBT","spot / main",0.0010000000,0,0.001'
+EXCHANGE_BAD_FILES = {
+    "own_read_column_twice": ({"mapping": _OWN_MAPPING},
+                              "When,Type,Coins,Dollars,Charge,Coins\n"
+                              "2025-01-06 15:30:00,Bought,0.001,100.00,1.00,0.002\n"),
+    "own_unread_column_twice": ({"mapping": _OWN_MAPPING},
+                                "When,Type,Coins,Dollars,Charge,My note,My note\n"
+                                "2025-01-06 15:30:00,Bought,0.001,100.00,1.00,a,b\n"),
+    "river_column_twice": ({"mapping_id": "river"},
+                           f"{_RIVER_HEADER},Received Amount\n"
+                           "2024-01-01 10:00:00,100.00,USD,0.0025,BTC,,,Buy,0.0050\n"),
+    "kraken_column_twice": ({"mapping_id": "kraken"},
+                            f'{_KRAKEN_HEADER},"amount"\n{_KRAKEN_LINE},0.0020000000\n'),
+}
+
 # Entries as the MCP connector sends them (accounts by name).
 ENTRY_BASE_ROWS = [
     {"date": "2025-07-01", "type": "Buy", "amount": "0.01", "from_account": "Bank",

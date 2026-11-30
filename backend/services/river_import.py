@@ -49,6 +49,7 @@ from backend.services.csv_import import (
     decimal_comma_note,
     decoded,
     header_file_over_lines,
+    named_twice,
     number_limits,
     unreadable_csv,
 )
@@ -230,21 +231,30 @@ def rows_in_file(rows: list[RiverRow], errors: list[CSVParseError]) -> int:
     return len({row.row_number for row in rows} | {e.row_number for e in errors if e.row_number > 0})
 
 
-def _header_error(fieldnames) -> CSVParseError | None:
-    """What makes a file's header not River's, if anything."""
+def _header_errors(fieldnames) -> list[CSVParseError]:
+    """What stops a file being read by its header: none, not River's, or a
+    column River's rows are read from named more than once, each said once
+    (#1033: the reader keeps the last, so a second "Received Amount" would
+    replace the first without a word)."""
     if fieldnames is None:
-        return CSVParseError(row_number=0, column=None, severity="error",
-                             message="CSV file is empty or has no headers.")
-    missing = RIVER_REQUIRED_COLUMNS - {h.lower().strip() for h in fieldnames if h}
+        return [CSVParseError(row_number=0, column=None, severity="error",
+                              message="CSV file is empty or has no headers.")]
+    names = [(h or "").lower().strip() for h in fieldnames]
+    missing = RIVER_REQUIRED_COLUMNS - set(names)
     if missing:
-        return CSVParseError(
+        return [CSVParseError(
             row_number=0, column=None, severity="error",
             message=(
                 "This does not look like a River bitcoin-activity CSV. "
                 f"Missing columns: {', '.join(sorted(missing))}"
             ),
-        )
-    return None
+        )]
+    places: dict[str, list[int]] = {}
+    for place, name in enumerate(names):
+        if name in RIVER_REQUIRED_COLUMNS:
+            places.setdefault(name, []).append(place)
+    # Named as the file first writes it ("Received Amount")
+    return [named_twice(fieldnames[at[0]].strip(), at) for at in places.values() if len(at) > 1]
 
 
 def _parse_river_rows(content: bytes) -> tuple[list[RiverRow], list[CSVParseError]]:
@@ -258,10 +268,9 @@ def _parse_river_rows(content: bytes) -> tuple[list[RiverRow], list[CSVParseErro
         return rows, errors
 
     reader = csv.DictReader(io.StringIO(text), strict=True)  # a stray quote refuses the file (#952)
-    header_error = _header_error(reader.fieldnames)
-    if header_error:
-        errors.append(header_error)
-        return rows, errors
+    header_errors = _header_errors(reader.fieldnames)
+    if header_errors:
+        return rows, header_errors
 
     for row_number, raw in enumerate(reader, start=2):
         if None in raw:
