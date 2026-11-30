@@ -500,6 +500,11 @@ def _bad_input_snapshot(work: Path) -> dict:
         name: _csv_preview(empty.client, content if isinstance(content, bytes) else content.encode())
         for name, content in inputs.CSV_BAD_FILES.items()
     }
+    snap["exchange_files"] = {
+        name: answer(empty.client.post("/api/import/exchange/preview", data=form,
+                                       files={"file": ("exchange.csv", io.BytesIO(content.encode()), "text/csv")}))
+        for name, (form, content) in inputs.EXCHANGE_BAD_FILES.items()
+    }
     return snap
 
 

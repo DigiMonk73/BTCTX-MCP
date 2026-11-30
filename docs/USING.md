@@ -558,7 +558,10 @@ forms yet)" too: for it, the Complete Tax Report has every figure Form
     lines or a bitcoin amount, its row): write bitcoin
     decimals with a point and no thousands separator, and put each cell on
     one line. A file saved as an old Mac's "CSV (Macintosh)" reads as any
-    other. The same holds for **Import Transactions (CSV)**, below.
+    other. So is a file whose header names a column the import reads more
+    than once (two columns called Amount): it says which column and where,
+    and you remove or rename the others; a column the import doesn't read
+    may repeat. The same holds for **Import Transactions (CSV)**, below.
   - Rows dated in earlier tax years are named in the preview, and the
     import asks first ([A change to an earlier tax
     year](#a-change-to-an-earlier-tax-year)).
