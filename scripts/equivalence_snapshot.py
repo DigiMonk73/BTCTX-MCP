@@ -411,6 +411,11 @@ def _entry_import(client) -> dict:
         "preview_changed": [
             answer(client.post("/api/import/entries/preview", json={"rows": [row]})) for row in changed
         ],
+        "preview_acquired": [
+            answer(client.post("/api/import/entries/preview",
+                               json={"rows": [{**inputs.ENTRY_ACQUIRED_ROW, "acquired_at": acquired}]}))
+            for acquired in inputs.ENTRY_ACQUIRED
+        ],
         "execute_valid": answer(client.post("/api/import/entries/execute", json={"rows": rows})),
         "after": answer(client.get("/api/transactions")),
     }

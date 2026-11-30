@@ -228,6 +228,13 @@ ENTRY_CHANGES = (
     + [("purpose", v) for v in ("Gift", "Stolen")]
 )
 
+# A deposit of the user's own coins with each date originally acquired (#1034): the base rows
+# above take none, so there it only ever meets a refusal. Slashes that read two ways and one way,
+# year first, and a time the clocks of Havana (not this check's zones) would make two days.
+ENTRY_ACQUIRED_ROW = {"date": "2025-07-06T15:00:00Z", "type": "Deposit", "amount": "0.002", "from_account": "External",
+                      "to_account": "Wallet", "source": "MyBTC", "cost_basis_usd": "100"}
+ENTRY_ACQUIRED = ("05/03/2021", "05/13/2021", "2021-05-03", "2021-03-14T02:30:00", "2021-03-14 00:30:00")
+
 # MCP list_transactions filters.
 MCP_LIST_FILTERS = (
     {},
