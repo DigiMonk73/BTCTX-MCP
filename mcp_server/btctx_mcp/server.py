@@ -342,6 +342,16 @@ _OTHER_DATE_FORMATS = (
 )
 
 
+# A date this connector reads itself (update_transaction's, get_btc_price's)
+# that can't be read for sure, refused in the words BitcoinTX refuses it in
+# a row add_transactions sends (#1034; backend/services/csv_import.py,
+# CLOCK_CHANGE, and entry_import.py, TWO_WAYS: a test holds them equal)
+CLOCK_CHANGE = ("Date '{text}' is when the clocks change in {zone}, so its time is unclear: write it with its "
+                "offset ({first} or {second}).")
+TWO_WAYS = ("{what} '{text}' reads two ways, {month_first} or {day_first}: send it year first ({first} or "
+            "{second}). If the source doesn't say which it is, ask the user.")
+
+
 def _parse_date_text(raw: str) -> tuple[datetime, bool] | None:
     """(the date, whether it is a date alone), or None if it isn't one. Naive
     when no timezone is stated. Same reading as add_transactions
@@ -385,6 +395,42 @@ def _in_utc(parsed: tuple[datetime, bool], zone: tzinfo, bare_date_at: time) -> 
     if dt.tzinfo is None:
         dt = datetime.combine(dt.date(), bare_date_at, tzinfo=zone) if date_only else dt.replace(tzinfo=zone)
     return dt.astimezone(timezone.utc)
+
+
+def _one_reading(what: str, raw: str, parsed: tuple[datetime, bool]) -> None:
+    """Refuses a date with slashes whose day and month can change places
+    (05/03/2024, TWO_WAYS): it was read month first, without a note. One
+    with a single reading (05/13/2024, 05/05/2024) passes."""
+    day = parsed[0].date()
+    if "/" not in raw or day.day > 12 or day.day == day.month:
+        return
+    other = day.replace(month=day.day, day=day.month)
+    time_written = "" if parsed[1] else f"T{parsed[0].time().isoformat()}"
+    raise ToolError(TWO_WAYS.format(
+        what=what, text=raw, month_first=f"{day:%B} {day.day}, {day.year}",
+        day_first=f"{other:%B} {other.day}, {other.year}",
+        first=f"{day.isoformat()}{time_written}", second=f"{other.isoformat()}{time_written}"))
+
+
+def _one_moment(raw: str, parsed: tuple[datetime, bool], zone: tzinfo, days_apart: bool = False) -> None:
+    """Refuses a time written without a timezone that the clocks of `zone`
+    skip or repeat (CLOCK_CHANGE): it was read as the first of its two
+    readings, without a note. A date alone is its midday. With
+    `days_apart` (a date originally acquired, kept as its day), only when
+    the two readings are two days there, and never a date alone."""
+    local, date_only = parsed
+    if local.tzinfo is not None or (days_apart and date_only):
+        return
+    naive = datetime.combine(local.date(), time(12)) if date_only else local
+    first, second = naive.replace(tzinfo=zone, fold=0), naive.replace(tzinfo=zone, fold=1)
+    if first.utcoffset() == second.utcoffset() or (days_apart and _day_in(first, zone) == _day_in(second, zone)):
+        return
+    raise ToolError(CLOCK_CHANGE.format(text=raw, zone=zone, first=first.isoformat(), second=second.isoformat()))
+
+
+def _day_in(moment: datetime, zone: tzinfo):
+    """The moment's date in `zone` (through UTC: a time the clocks skip is another there)."""
+    return moment.astimezone(timezone.utc).astimezone(zone).date()
 
 
 def _parse_filter_date(value: str | None) -> tuple[datetime, bool] | None:
@@ -744,17 +790,24 @@ async def _price_query(date: str) -> dict[str, str]:
     parsed = _parse_date_text(date.strip())
     if parsed is None:
         raise ToolError(f"Invalid date '{date}'.")
+    _one_reading("Date", date.strip(), parsed)
     if parsed[1]:
         return {"date": parsed[0].date().isoformat()}
-    return {"at": _in_utc(parsed, await _tax_zone(), time(12)).isoformat()}
+    zone = await _tax_zone()
+    _one_moment(date.strip(), parsed, zone)
+    return {"at": _in_utc(parsed, zone, time(12)).isoformat()}
 
 
-async def _timestamp_from(date: str) -> str:
-    """The date as add_transactions reads it, in whole seconds."""
+async def _timestamp_from(date: str, what: str = "Date", days_apart: bool = False) -> str:
+    """The date as add_transactions reads it, in whole seconds, and refused
+    as add_transactions refuses it (#1034)."""
     parsed = _parse_date_text(date.strip())
     if parsed is None:
         raise ToolError(f"Invalid date '{date}'.")
-    return _in_utc(parsed, await _tax_zone(), time(12)).replace(microsecond=0).isoformat()
+    _one_reading(what, date.strip(), parsed)
+    zone = await _tax_zone()
+    _one_moment(date.strip(), parsed, zone, days_apart)
+    return _in_utc(parsed, zone, time(12)).replace(microsecond=0).isoformat()
 
 
 async def _date_from(date: str) -> str:
@@ -764,7 +817,8 @@ async def _date_from(date: str) -> str:
     parsed = _parse_date_text(date.strip())
     if parsed is None:
         raise ToolError(f"Invalid date '{date}'.")
-    return parsed[0].date().isoformat() if parsed[1] else await _timestamp_from(date)
+    _one_reading("acquired_at", date.strip(), parsed)
+    return parsed[0].date().isoformat() if parsed[1] else await _timestamp_from(date, "acquired_at", days_apart=True)
 
 
 async def _complete_for_server_rules(transaction_id: int, changes: dict[str, Any], proceeds_given: bool) -> None:

@@ -613,10 +613,11 @@ async def test_update_transaction_reads_dates_in_the_tax_timezone(mcp_client, ba
 
 @pytest.mark.parametrize("given", [
     "2025-01-01", "2024-12-31T21:00:00", "2025-01-01T03:00:00.123Z", "2024-12-31T21:00:00-05:00",
-    "2025-01-01 03:00:00 UTC", "01/02/2025", "01/02/2025 21:00:00",
+    "2025-01-01 03:00:00 UTC", "01/13/2025", "01/13/2025 21:00:00",
 ])
 async def test_update_transaction_reads_a_date_as_add_transactions_does(mcp_client, backend_db, given):
-    """Bug hunt 2026-09-29: the same text is the same moment in both tools."""
+    """Bug hunt 2026-09-29: the same text is the same moment in both tools. (A date with slashes
+    that reads two ways, 01/02/2025, is refused by both since #1034: test_unclear_dates_1034.py.)"""
     tax_timezone(backend_db, "America/Chicago")
     preview = await call(mcp_client, "preview_transactions", {"transactions": [dict(BUY, date=given)]})
     expected = preview["results"][0]["normalized"]["date"]
