@@ -73,6 +73,14 @@ All notable changes to BitcoinTX are documented in this file.
   a file you made by hand with dates written with slashes, or with times
   and no timezone, compare a few of its rows' dates and amounts with
   BitcoinTX's Transactions list.
+- **A page that only reads no longer answers "nothing was changed"**
+  (#1037). A list or a report asked for while a save held the database
+  for more than 5 seconds answered "BitcoinTX was busy saving something
+  else, and nothing was changed. Try again.", words written for a save.
+  It now answers "BitcoinTX is busy saving something: try again in a
+  moment." A save that waited keeps its words. A normal save takes a
+  fraction of a second, so this was seen once, in our own tests; the AI
+  connector shows the sentence when it meets it.
 - **Ledger Review writes money and changes as the rest of the app does,
   and each row opens its transaction** (#1016). Its lines wrote
   `$50000.00` for $50,000.00 and `old -> new` for a change, and a row named its

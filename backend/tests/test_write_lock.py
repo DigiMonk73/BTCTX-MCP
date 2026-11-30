@@ -4,7 +4,9 @@ All, the hourly prices' apply and a login's timezone fill. Each takes it at
 its own step and holds it until it ends, and answers a database another
 save keeps locked in its own words: Delete All's 503 and log line, the
 apply's 503, the fill's False. Any other save that waits past it (the
-transaction form's, an edit, a deletion) answers busy too (#478).
+transaction form's, an edit, a deletion) answers busy too (#478), and a
+request that only reads, kept waiting by a save's commit, says busy in a
+read's words (#1037).
 """
 
 import logging
@@ -26,7 +28,7 @@ from backend.schemas.transaction import TransactionCreate
 from backend.services import first_run, hourly_review, tax_time, transaction, wipe
 from backend.services.transaction import create_transaction_record
 from backend.tests.conftest import default_login, init_test_db, remove_temp_db, temp_db_file
-from backend.unexpected_errors import BUSY
+from backend.unexpected_errors import BUSY, BUSY_READ, UnexpectedErrorMiddleware
 
 WAIT = 0.1  # seconds a session here waits for the lock (5 in the app)
 NY = "America/New_York"
@@ -63,6 +65,19 @@ def held(path):
     """The write lock held by another connection, as an import saving holds it."""
     other = sqlite3.connect(path, timeout=0)
     other.execute("BEGIN IMMEDIATE")
+    try:
+        yield
+    finally:
+        other.rollback()
+        other.close()
+
+
+@contextmanager
+def committing(path):
+    """The whole database held by another connection, as a save's commit
+    holds it: until it ends, nothing else even reads."""
+    other = sqlite3.connect(path, timeout=0)
+    other.execute("BEGIN EXCLUSIVE")
     try:
         yield
     finally:
@@ -279,3 +294,43 @@ def test_a_save_that_waited_past_the_lock_answers_busy(browser, database, caplog
     assert [(rec.name, rec.levelno, rec.getMessage()) for rec in caplog.records if rec.name.startswith("backend")] == [
         ("backend.unexpected_errors", logging.WARNING, said)]
     assert browser.get("/api/transactions").json() == before
+
+
+READ_PATHS = ["/api/transactions", "/api/accounts/", "/api/calculations/accounts/balances"]
+
+
+@pytest.mark.parametrize("path", READ_PATHS)
+def test_a_read_that_waited_past_a_commit_says_busy_in_a_reads_words(browser, database, caplog, path):
+    """#1037: a page that only reads, asked while a save's commit kept the
+    database past the wait, answered the save's words ("…busy saving
+    something else, and nothing was changed. Try again."), as if the user
+    had tried to save something."""
+    browser.post("/api/transactions", json=DEPOSIT)
+    before = browser.get(path).json()
+    with committing(database), caplog.at_level(logging.WARNING):
+        r = browser.get(path)
+    assert (r.status_code, r.json()) == (503, {"detail": BUSY_READ})
+    assert BUSY_READ == "BitcoinTX is busy saving something: try again in a moment."
+    assert [(rec.name, rec.levelno, rec.getMessage()) for rec in caplog.records if rec.name.startswith("backend")] == [
+        ("backend.unexpected_errors", logging.WARNING, f"GET {path}: the database was busy, nothing read")]
+    assert browser.get(path).json() == before
+
+
+def test_a_save_that_waited_past_a_commit_keeps_the_saves_words(browser, database):
+    """Only a read changes its words: a save still says nothing was changed."""
+    with committing(database):
+        r = browser.post("/api/transactions", json=DEPOSIT)
+    assert (r.status_code, r.json()) == (503, {"detail": BUSY})
+
+
+@pytest.mark.parametrize(("method", "said"), [("GET", BUSY_READ), ("HEAD", BUSY_READ), ("POST", BUSY), ("PUT", BUSY),
+                                              ("PATCH", BUSY), ("DELETE", BUSY)])
+def test_only_a_get_or_a_head_is_a_read(method, said):
+    """The answer's own choice, whatever route was asked (the app answers no HEAD that reads the database)."""
+    async def busy(scope, receive, send):
+        raise OperationalError("SELECT 1", (), sqlite3.OperationalError("database is locked"))
+
+    r = TestClient(UnexpectedErrorMiddleware(busy)).request(method, "/anything")
+    assert r.status_code == 503
+    assert method == "HEAD" or r.json() == {"detail": said}  # a HEAD's answer has no body
+    assert r.headers["content-length"] == str(len(f'{{"detail":"{said}"}}'))
