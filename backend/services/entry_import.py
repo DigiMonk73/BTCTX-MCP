@@ -51,8 +51,8 @@ from backend.services.tax_time import DateOutOfRange, as_utc, get_tax_timezone, 
 from backend.services.calculation import get_all_account_balances
 from backend.schemas.transaction import USD_PLACES
 from backend.services.csv_import import (
-    _amount_currency, _parse_date, _parse_decimal, _validate_row, dollar_withdrawal_warning, number_limits,
-    number_text,
+    CLOCK_CHANGE, _amount_currency, _parse_date, _parse_decimal, _two_readings, _validate_row, _written,
+    clock_readings, dollar_withdrawal_warning, number_limits, number_text,
 )
 from backend.unexpected_errors import log_unexpected
 from backend.services.river_import import (
@@ -111,6 +111,14 @@ class PreparedRow:
     account_warnings: list[str] = field(default_factory=list)
 
 
+# A date with slashes whose day and month can change places, in a row an AI
+# sends (#1034): a file's rows get a warning (csv_import.TWO_WAYS), since
+# its format is documented month first; the AI is told to write dates year
+# first and can ask the user, so its row is refused
+TWO_WAYS = ("{what} '{text}' reads two ways, {month_first} or {day_first}: send it year first ({first} or "
+            "{second}). If the source doesn't say which it is, ask the user.")
+
+
 # Validation
 def _dec_str(value: Decimal | None) -> str:
     return format(value, "f") if value is not None else ""
@@ -146,6 +154,58 @@ def _date_only(raw: str) -> bool:
     """A date given without a time ("2025-03-20", "03/20/2025")."""
     raw = (raw or "").strip()
     return bool(raw) and len(raw) <= 10 and ":" not in raw
+
+
+def _unclear_dates(row: EntryRow, tz) -> list[str]:
+    """Why the row's dates can't be read for sure, as written (#1034): a
+    date with slashes that reads two ways, or a time the tax timezone's
+    clocks skip or repeat. The date originally acquired keeps only its day,
+    so a time there is unclear only when its two readings are two days
+    (csv_import._two_days), and a date alone never."""
+    date_text, acquired_text = (row.date or "").strip(), (row.acquired_at or "").strip()
+    problems = [_two_ways("Date", date_text) or _clock_change(date_text, tz),
+                _two_ways("acquired_at", acquired_text) or _clock_change(acquired_text, tz, days_apart=True)]
+    return [problem for problem in problems if problem]
+
+
+def _two_ways(what: str, text: str) -> str | None:
+    """TWO_WAYS for 05/03/2024, with its time if it has one; None for 05/13/2024, 05/05/2024 and a
+    date written year first."""
+    days = _two_readings(text)
+    if days is None:
+        return None
+    time_written = "" if _date_only(text) else f"T{_written(text)[0].time().isoformat()}"
+    month_first, day_first = days
+    return TWO_WAYS.format(
+        what=what, text=text, month_first=f"{month_first:%B} {month_first.day}, {month_first.year}",
+        day_first=f"{day_first:%B} {day_first.day}, {day_first.year}",
+        first=f"{month_first.isoformat()}{time_written}", second=f"{day_first.isoformat()}{time_written}")
+
+
+def _clock_change(text: str, tz, days_apart: bool = False) -> str | None:
+    """The CSV import's refusal (CLOCK_CHANGE) for a time written without a
+    timezone that the clocks of `tz` skip or repeat, in any form
+    _normalize_date reads. With `days_apart`, only when its two readings
+    are two days there, and never for a date alone."""
+    local = _without_timezone(text)
+    if local is None or (days_apart and _date_only(text)):
+        return None
+    readings = clock_readings(local, _date_only(text), tz)
+    if readings is None or (days_apart and local_date(readings[0], tz) == local_date(readings[1], tz)):
+        return None
+    return CLOCK_CHANGE.format(text=text, zone=tz, first=readings[0].isoformat(), second=readings[1].isoformat())
+
+
+def _without_timezone(text: str) -> datetime | None:
+    """The date and time as written, when `text` is one and says no
+    timezone; read as _normalize_date reads it (ISO 8601 first, then the CSV
+    import's formats)."""
+    try:
+        written = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        read = _written(text)
+        return read[0] if read and not read[1] else None
+    return written if written.tzinfo is None else None
 
 
 def normalized_view(tx_data: dict[str, Any], book: AccountBook) -> dict[str, str | None]:
@@ -196,8 +256,10 @@ def validate_rows(rows: list[EntryRow], tz=timezone.utc, book: AccountBook | Non
         }
         # The tax timezone: a date originally acquired given with a time is
         # its date there (#185); every row's own date is already in UTC
-        tx_data, _preview, errors, warnings = _validate_row(str_row, i, tz, book)
-        error_msgs = [e.message for e in errors]
+        unclear = _unclear_dates(row, tz)
+        tx_data, _preview, errors, warnings = (
+            (None, None, [], []) if unclear else _validate_row(str_row, i, tz, book))
+        error_msgs = [*unclear, *(e.message for e in errors)]
         if tx_data is not None and row.chosen_coins:  # the coins the user chose (#711, Q4): the save checks them
             tx_data["chosen_coins"] = [line.model_dump() for line in row.chosen_coins]
 

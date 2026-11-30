@@ -8,11 +8,12 @@ readings, an hour that may be the wrong one), and a date with slashes
 whose day and month can be swapped (05/03/2024, read as May 3 with no
 note). A column named twice and a clock-change time are refused, a row of
 only commas is a blank line, and the dates that read two ways are named in
-one warning. BitcoinTX's export has none of them, and the AI's import,
-which hands the row check a time already in UTC, reads as it did.
+one warning. BitcoinTX's export has none of them. The AI's import, which
+hands the row check a time already in UTC, was left as it was here and
+pinned so; #1034 gave it its own refusals (test_entry_dates_1034.py).
 """
 
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -21,7 +22,7 @@ from fastapi.testclient import TestClient
 from backend.main import app
 from backend.schemas.entry_import import EntryRow
 from backend.services.csv_import import parse_csv_file
-from backend.services.entry_import import _normalize_date, validate_rows
+from backend.services.entry_import import validate_rows
 from backend.tests.conftest import default_login
 
 CHICAGO = ZoneInfo("America/Chicago")
@@ -236,26 +237,18 @@ def test_a_date_originally_acquired_with_one_day_is_read_as_before(text, tz, day
     assert r.errors == [] and r.transactions[0]["acquired_at"].isoformat() == day
 
 
-def test_the_ais_import_reads_a_clock_change_time_as_it_did():
-    """Its dates reach the row check in UTC (_normalize_date): this change is the CSV file's alone."""
-    assert _normalize_date("2024-03-10T02:30:00", CHICAGO) == "2024-03-10T08:30:00Z"
-    assert _normalize_date("2024-11-03 01:30:00", CHICAGO) == "2024-11-03T06:30:00Z"
-    assert _normalize_date("05/03/2024", CHICAGO) == "2024-05-03T17:00:00Z"
-
-
-@pytest.mark.parametrize("field, text, tz, read", [
-    ("timestamp", "2024-11-03 01:30:00", CHICAGO, datetime(2024, 11, 3, 6, 30, tzinfo=timezone.utc)),
-    ("acquired_at", "2024-03-10 00:30:00", ZoneInfo("America/Havana"), date(2024, 3, 10)),
-    ("acquired_at", "05/03/2021", CHICAGO, date(2021, 5, 3)),
+@pytest.mark.parametrize("field, text, tz", [
+    ("date", "2024-11-03 01:30:00", CHICAGO),
+    ("acquired_at", "2024-03-10 00:30:00", ZoneInfo("America/Havana")),
+    ("acquired_at", "05/03/2021", CHICAGO),
 ])
-def test_the_ais_rows_pass_the_row_check_as_they_did(field, text, tz, read):
-    """The same row check reads the AI's rows (validate_rows): none of the file's refusals or its warning."""
+def test_the_ais_rows_no_longer_pass_these_dates_without_a_word(field, text, tz):
+    """#1035 left the AI's rows as they were and pinned it here; #1034 refuses each (its own tests
+    say in which words). Changed on purpose."""
     entry = dict(date="2024-12-01T10:00:00Z", type="Deposit", amount="0.1", from_account="External",
                  to_account="Wallet", source="MyBTC", cost_basis_usd="5000")
-    given = "date" if field == "timestamp" else field
-    [prepared] = validate_rows([EntryRow(**{**entry, given: text})], tz)
-    assert prepared.result.errors == [] and prepared.result.warnings == []
-    assert prepared.tx_data[field] == read
+    [prepared] = validate_rows([EntryRow(**{**entry, field: text})], tz)
+    assert prepared.tx_data is None and len(prepared.result.errors) == 1
 
 
 # A date that reads two ways
