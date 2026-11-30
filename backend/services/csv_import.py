@@ -969,7 +969,15 @@ def _clock_change(date_str: str, tz) -> tuple[datetime, datetime] | None:
     written = _written(date_str)
     if written is None or written[1]:
         return None
-    naive = written[0].replace(hour=12) if written[2] else written[0]
+    return clock_readings(written[0], written[2], tz)
+
+
+def clock_readings(local: datetime, date_only: bool, tz) -> tuple[datetime, datetime] | None:
+    """The two readings of a date and time written without a timezone
+    (`local`; a date alone is its noon) when the clocks of `tz` skip or
+    repeat it; None for every other. The AI's rows are asked the same
+    (entry_import, #1034)."""
+    naive = local.replace(hour=12) if date_only else local
     first, second = naive.replace(tzinfo=tz, fold=0), naive.replace(tzinfo=tz, fold=1)
     return (first, second) if first.utcoffset() != second.utcoffset() else None
 

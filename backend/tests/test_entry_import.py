@@ -512,16 +512,17 @@ class TestExecute:
 
 
 class TestInputFormats:
-    @pytest.mark.parametrize("date", [
-        "2023-01-10",
-        "2023-01-10T15:00:00.123Z",
-        "2023-01-10T10:00:00-05:00",
-        "01/10/2023",
+    @pytest.mark.parametrize("date, day", [
+        ("2023-01-10", "2023-01-10"),
+        ("2023-01-10T15:00:00.123Z", "2023-01-10"),
+        ("2023-01-10T10:00:00-05:00", "2023-01-10"),
+        # With slashes, a date that reads one way; 01/10/2023 reads two and is refused (#1034)
+        ("01/13/2023", "2023-01-13"),
     ])
-    def test_date_formats(self, date):
+    def test_date_formats(self, date, day):
         res = preview([dict(BUY, date=date)])["results"][0]
         assert res["status"] == "ready", res
-        assert res["normalized"]["date"].startswith("2023-01-10")
+        assert res["normalized"]["date"].startswith(day)
 
     def test_json_number_amounts_keep_precision(self):
         row = dict(BUY, amount=0.1, cost_basis_usd=2000.1, fee_amount=None)

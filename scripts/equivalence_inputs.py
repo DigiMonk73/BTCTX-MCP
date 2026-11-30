@@ -234,6 +234,11 @@ ENTRY_BASE_ROWS = [
 
 ENTRY_CHANGES = (
     [("date", v) for v in ("", "yesterday", "2099-01-01", "07/01/2025", "2025-07-01T25:00:00")]
+    # #1034: a time the clocks of New York and Chicago repeat or skip (none in UTC or Tokyo), with
+    # its offset, and dates with slashes that read one way and two (07/01/2025, above, reads two)
+    + [("date", v) for v in ("2024-11-03 01:30:00", "2024-03-10T02:30:00", "2024-11-03T01:30:00-05:00",
+                             "07/13/2025")]
+    + [("acquired_at", v) for v in ("05/03/2021", "2021-05-03")]
     + [("type", v) for v in ("buy", "Swap")]
     + [("amount", v) for v in ("0", "-1", "100")]
     + [("from_account", v) for v in ("bank", "Nowhere", "External")]
@@ -244,6 +249,15 @@ ENTRY_CHANGES = (
     + [("source", v) for v in ("Gift", "Stolen")]
     + [("purpose", v) for v in ("Gift", "Stolen")]
 )
+
+# A deposit of the user's own coins with each date originally acquired (#1034): none of the
+# base rows above takes one, so on them a date originally acquired only ever meets a refusal.
+# Slashes that read two ways and one way; year first; a time New York's and Chicago's clocks skip,
+# whose two readings are one day (read); and a time only Havana's clocks, not this check's zones,
+# would make two days.
+ENTRY_ACQUIRED_ROW = {"date": "2025-07-06T15:00:00Z", "type": "Deposit", "amount": "0.002", "from_account": "External",
+                      "to_account": "Wallet", "source": "MyBTC", "cost_basis_usd": "100"}
+ENTRY_ACQUIRED = ("05/03/2021", "05/13/2021", "2021-05-03", "2021-03-14T02:30:00", "2021-03-14 00:30:00")
 
 # MCP list_transactions filters.
 MCP_LIST_FILTERS = (

@@ -290,6 +290,12 @@ BTC Fees / USD Fees are internal fee accounts - never use them directly.
   9:30 there; a bare date ("2024-03-05") means midday that day — fine when the
   time is unknown. Add "Z" or an offset only when the source states one
   (e.g. exchange emails in UTC). If the year is ambiguous, ask.
+- A time without a timezone in the hour the tax timezone's clocks change
+  (02:30 on the day daylight saving time starts, 01:30 on the day it ends)
+  is refused with its two readings: ask the user which, then send it with
+  that offset. Write dates year first: one with slashes that reads two ways
+  (05/03/2024) is refused. If the source doesn't say whether the day or the
+  month comes first, ask the user.
 - Rows at the same time (a day's bare dates all are) are recorded in the
   order you list them, and that order decides which coins a sale or move
   takes. List them in the order they happened: a buy before the sale or
