@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Mirror startos/ to DigiMonk73/BTCTX-StartOS, the repository Start9's
-# community registry forks: the mirror's root becomes exactly the committed
-# contents of startos/, in one commit pointing at the source commit. The
-# mirror's own Tag and Release workflow (Start9's) then tags it
-# v<upstream>_<revision> and releases it; scripts/mirror-startos-release.sh
-# does that by hand if it can't.
+# community registry forks: the mirror's root becomes the committed contents
+# of startos/ (but for the image's digest, below), in one commit pointing at
+# the source commit. The mirror's own Tag and Release workflow (Start9's)
+# then tags it v<upstream>_<revision> and releases it;
+# scripts/mirror-startos-release.sh does that by hand if it can't.
 #
 #   scripts/sync-startos-mirror.sh [--push] [MIRROR_DIR]
 #
@@ -14,6 +14,15 @@
 # MIRROR_URL  clone URL override (the release workflow passes one with a token)
 # START9_FORK, START9_BRANCH, FORK_URL  Start9's fork, as for start9-pull.sh
 #             (found with gh otherwise, so a sync by hand needs gh signed in)
+#
+# The mirror's manifest carries the image's digest beside its tag, which
+# startos/ doesn't (#1009): scripts/image_digest.py looks it up in the
+# registry and writes it into the mirror's copy when a version's tag first
+# reaches the mirror. For a tag the mirror already has, the line already
+# there decides (Start9's, once their fork has the tag; else the mirror's):
+# a digest there must still be the registry's, and a tag alone stays alone.
+# If the registry can't be reached, hasn't the image or gives another digest
+# than the one there, the sync stops before it changes the mirror's files.
 #
 # Only committed files are mirrored; uncommitted changes in startos/ abort.
 # Once Start9 has forked the mirror, the commit goes on top of their fork's
@@ -56,6 +65,7 @@ if [ -n "${FORK:-}" ]; then
   START9_FORK="$FORK" START9_BRANCH="$FORK_BRANCH" "$ROOT/scripts/start9-pull.sh" --check
   git -C "$DIR" fetch -q "${FORK_URL:-https://github.com/$FORK.git}" "$FORK_BRANCH" \
     || { echo "can't fetch $FORK ($FORK_BRANCH)" >&2; exit 1; }
+  THEIRS_AT="$(git -C "$DIR" rev-parse FETCH_HEAD)"
   if git -C "$DIR" merge-base --is-ancestor FETCH_HEAD HEAD; then
     echo "$FORK $FORK_BRANCH is already in the mirror's $BRANCH."
   elif git -C "$DIR" merge-base --is-ancestor HEAD FETCH_HEAD; then
@@ -71,6 +81,18 @@ fi
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 git -C "$ROOT" archive HEAD startos | tar -x -C "$STAGE"
+# Start9 builds from the mirror later, fetching the image the manifest names:
+# with the digest it gets the image this release published, or its build
+# fails (Start9's recipe-prebuilt-image.md, "Verify the image"). Written into
+# the staged copy, so a failure here leaves the mirror's files as they were;
+# with the manifest the mirror has (origin's, whatever was merged above) and
+# the one on Start9's fork, which decide for a tag already there.
+manifest_at() { git -C "$DIR" show "$1:startos/manifest/index.ts" > "$2" 2>/dev/null || rm -f "$2"; }
+manifest_at "origin/$BRANCH" "$STAGE/mirror-manifest.ts"
+if [ -n "${THEIRS_AT:-}" ]; then manifest_at "$THEIRS_AT" "$STAGE/their-manifest.ts"; fi
+LINE="$(python3 "$ROOT/scripts/image_digest.py" --write "$STAGE/startos/startos/manifest/index.ts" \
+  --held "$STAGE/mirror-manifest.ts" --theirs "$STAGE/their-manifest.ts")"
+echo "The mirror's image: $LINE"
 find "$DIR" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -a "$STAGE/startos/." "$DIR/"
 

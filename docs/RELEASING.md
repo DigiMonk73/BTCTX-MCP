@@ -121,7 +121,10 @@ the rules.
 The mirror (DigiMonk73/BTCTX-StartOS) is the repo Start9 forks into
 Start9-Community; their fork is then the package's upstream for the
 registry. The mirror is generated: never edit it directly, change `startos/`
-here. It updates at releases (plus a `next` branch kept by Start9's
+here. It is `startos/` as it is, but for the image's digest, which the
+sync writes beside the tag in the mirror's manifest when a version first
+reaches the mirror, and stops without (`docs/STARTOS-PACKAGE.md`, "The
+image's digest"). It updates at releases (plus a `next` branch kept by Start9's
 `syncNext` workflow), and **stays current between them** (owner's rule): when
 a change to `startos/` is docs only (its root-level `*.md`), fast-forward
 `main` and run `scripts/sync-startos-mirror.sh --push` right away. The

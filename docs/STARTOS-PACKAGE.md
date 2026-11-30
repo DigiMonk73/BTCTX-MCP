@@ -11,9 +11,11 @@ upstream bump recipe and nothing else (`project-structure.md`,
 This package is developed in `startos/` of
 [DigiMonk73/BTCTX-MCP](https://github.com/DigiMonk73/BTCTX-MCP), together with
 the app it runs. One `VERSION` file (repository root) versions the app, the
-Docker image, the macOS app and this package. It is mirrored as-is to
+Docker image, the macOS app and this package. It is mirrored to
 [DigiMonk73/BTCTX-StartOS](https://github.com/DigiMonk73/BTCTX-StartOS), the
-repository Start9 forks into Start9-Community for its community registry.
+repository Start9 forks into Start9-Community for its community registry,
+as it is but for one thing: the image's digest beside its tag ("The image's
+digest", below).
 
 ## Releasing a new version
 
@@ -58,8 +60,9 @@ to `develop`.
    attestation of each (`gh attestation verify <file> -R DigiMonk73/BTCTX-MCP`),
    publishes the AI connector to PyPI (`btctx-mcp==X.Y.Z`, by trusted
    publishing through the GitHub environment `pypi`, no token; not for
-   `-N` revisions), and pushes `startos/` to BTCTX-StartOS's `main`
-   (when `MIRROR_TOKEN` exists). There, Start9's **Tag and Release** workflow
+   `-N` revisions), and pushes `startos/` to BTCTX-StartOS's `main`, with
+   the image's digest beside its tag ("The image's digest", below; when
+   `MIRROR_TOKEN` exists). There, Start9's **Tag and Release** workflow
    tags it `v<upstream>_<revision>` and creates the release with its own
    build (it needs `DEV_KEY` and `REFERENCE_REGISTRY`, below). Delete the
    `release/…` branch afterwards.
@@ -75,6 +78,72 @@ Between releases, a change to `startos/` that is docs only (its root-level
 also needs its pull request to their fork (or rides in one of ours still
 open), or Start9 never gets it. Anything else in `startos/` waits for a
 release, except a change Start9's review asks for (below).
+
+### The image's digest
+
+The mirror's manifest names the image by its tag and its digest
+(`ghcr.io/digimonk73/btctx-mcp:v<VERSION>@sha256:<digest>`); `startos/`
+here names it by its tag alone (#1009; the owner's choice, 2026-11-29).
+
+- **Why a digest.** Start9 builds its package from the mirror, days after
+  our release, fetching the image the manifest names. A tag can be pointed
+  at another image later; a digest can't. With it their build carries the
+  image our release published, or fails (Start9's
+  `recipe-prebuilt-image.md`, "Verify the image").
+- **Which package carries it.** The one built on the mirror and on Start9's
+  fork, which is what the registry serves. Not the `btctx.s9pk` our own
+  GitHub release attaches: the release refuses a package whose source
+  differs from its commit, and packs it in the same run from the image
+  that run pulled. Not `startos/` here either: the digest exists once the
+  image is published, after the version pull request has merged, and CI
+  packs with an image it builds itself.
+- **How.** `scripts/sync-startos-mirror.sh` calls `scripts/image_digest.py
+  --write` on its copy of the manifest before it touches the mirror's
+  folder. The script asks the registry for the tag's manifest list (the
+  multi-arch index, never one architecture's), works the digest out from
+  the bytes it gets, compares it with the registry's own, and needs both
+  linux/amd64 and linux/arm64 under it. The tag then stands on a line of
+  its own, as the package's formatter writes a long one: a `make` by hand
+  formats the package (ours at a release, a reviewer's) and must find
+  nothing to change.
+- **When.** When a version's tag first reaches the mirror, which is at its
+  release: a tag the mirror doesn't have yet gets its digest, whatever
+  anyone's fork says. For a tag the mirror already has, a line already
+  there decides (`--held`, `--theirs`): Start9's, once their fork has that
+  tag too (they merge ours, then may change it), else the mirror's own.
+  - With a digest, the registry must still give that one. Another means
+    the tag was moved, or Start9 wrote another digest: the sync stops for
+    a person to look, and never writes the new one over it.
+  - Without one, the line stays as it is. So a docs-only sync never
+    changes the manifest (it would start a build on the mirror), and a
+    digest Start9 took off for a version stays off for it.
+
+  The mirror got 2.0.3 before this existed, so its first digest comes
+  with 2.0.4. Until then no sync is docs-only either:
+  `startos/scripts/check-manifest.mjs` changed with this and waits for
+  that release like any code.
+- **When it can't.** The registry out of reach after three tries, the
+  image not published, a list without both architectures, another digest
+  than the mirror has, a manifest without its one `dockerTag`: the sync
+  stops with the reason, the mirror as it was and no file changed in its
+  folder (the next run starts it afresh). At a release that is a red "mirror" job after the GitHub release is made:
+  once the cause is gone, run that job again (it also opens the reminder
+  to send the release to Start9), not the sync by hand.
+- **Taking Start9's changes back.** `scripts/start9-pull.sh` compares their
+  fork and the mirror with BitcoinTX's digest taken out (`image_digest.py
+  --plain`), so a change of theirs applies to `startos/` as it is. A
+  digest of theirs alone is nothing to take, but never silent: for the
+  same tag, the script notes when their fork has another digest than the
+  mirror, or none (the sync then goes by their line, above).
+- **To see the line without sending anything:** `scripts/image_digest.py
+  ghcr.io/digimonk73/btctx-mcp:v<VERSION>` prints the digest, and
+  `scripts/sync-startos-mirror.sh <a folder>` (no `--push`) prints "The
+  mirror's image: …" and leaves its commit in that folder.
+- **Tried, 2026-11-29:** with the line for v2.0.3, start-cli 2.8.0 packed
+  both architectures, from the registry's image and not from a local
+  image under the same tag; with one character of the digest changed, the
+  pack failed and made no package. Start9's own build of such a line is
+  first seen at 2.0.4.
 
 ## After Start9 forks the mirror
 
