@@ -50,10 +50,10 @@ All notable changes to BitcoinTX are documented in this file.
     with such a date and how to write it year first.
 
   The Instructions PDF says each. The AI connector's import has its own
-  entry (#1034, below). Every earlier version has these. **What to do:** if you imported
-  a file you made by hand with dates written with slashes, or with times
-  and no timezone, compare a few of its rows' dates and amounts with
-  BitcoinTX's Transactions list.
+  entry (#1034, below). Every earlier version has these. **What to do:**
+  if you imported a file you made by hand with dates written with
+  slashes, or with times and no timezone, compare a few of its rows'
+  dates and amounts with BitcoinTX's Transactions list.
 - **The AI connector no longer reads two kinds of date without a note**
   (#1034, tax figures). In a row an AI adds or previews
   (`add_transactions`, `preview_transactions`), a date it changes
