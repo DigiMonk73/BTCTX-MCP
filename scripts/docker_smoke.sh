@@ -6,7 +6,8 @@
 # volume, removed at the end (pass --keep to leave it running). Same checks
 # as the "Docker image + container smoke" job in .github/workflows/ci.yml:
 # claim with the setup code, the smoke test (live prices, so price steps may
-# be skipped until a price source is chosen), data on /data, the app as its
+# be skipped until a price source is chosen), each base image's tag against
+# its digest's release (#1008), data on /data, the app as its
 # own user (btctx), health, CLI, the timezone rules. The update from 1.2.8 is its own script,
 # scripts/docker_update_check.sh.
 set -euo pipefail

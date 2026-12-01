@@ -67,9 +67,14 @@ def release_in(image: BaseImage) -> str:
     command = VERSION_COMMAND.get(image.name)
     if command is None:
         sys.exit(f"{image.name}: say in VERSION_COMMAND how this base image tells its release")
-    said = subprocess.run(
+    # Only what the image prints is read: Docker's own words (a pull, an
+    # error from the registry) go to the log as they are
+    asked = subprocess.run(
         ["docker", "run", "--rm", "--entrypoint", command[0], f"{image.name}@{image.digest}", *command[1:]],
-        check=True, capture_output=True, text=True).stdout
+        stdout=subprocess.PIPE, text=True)
+    if asked.returncode != 0:
+        sys.exit(f"{image.name}@{image.digest}: docker run failed ({asked.returncode}), so its release isn't known")
+    said = asked.stdout
     found = RELEASE.search(said)
     if found is None:
         sys.exit(f"{image.name}@{image.digest}: no release in what it said: {said!r}")

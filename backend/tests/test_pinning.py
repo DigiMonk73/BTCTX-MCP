@@ -10,7 +10,10 @@ template files as they are and is not checked here.
 """
 
 import importlib.util
+import os
 import re
+import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -116,8 +119,8 @@ def test_a_tag_that_names_another_release_is_reported():
     """Docker builds python:3.13.99-slim@<3.13.18's digest> without a word:
     the check says so, and says nothing when each tag is its image's release."""
     digest = "sha256:" + "ab" * 32
-    text = f"FROM --platform=$BUILDPLATFORM node:24.22.3-slim@{digest} AS a\nFROM python:3.13.99-slim@{digest} AS b\n" \
-           f"FROM python:3.13-slim@{digest} AS c\n"
+    text = (f"FROM --platform=$BUILDPLATFORM node:24.22.3-slim@{digest} AS a\n"
+            f"FROM python:3.13.99-slim@{digest} AS b\nFROM python:3.13-slim@{digest} AS c\n")
     images = base_image_releases.base_images(text)
     held = {"node": "24.22.3", "python": "3.13.18"}
     found = base_image_releases.differences(images, lambda image: held[image.name])
@@ -127,12 +130,61 @@ def test_a_tag_that_names_another_release_is_reported():
     assert base_image_releases.differences(images[:1], lambda image: held[image.name]) == []
 
 
+# A stand-in for `docker run … --version`: what each base image prints, or Docker's failure
+STAND_IN_DOCKER = """#!/bin/sh
+case "$*" in
+  "run --rm --entrypoint python python@sha256:"*" --version") echo "Python $SAYS_PYTHON" ;;
+  "run --rm --entrypoint node node@sha256:"*" --version") echo "v$SAYS_NODE" ;;
+  *) echo "toomanyrequests: $*" >&2; exit 125 ;;
+esac
+"""
+
+
+@pytest.mark.parametrize("says_python, says_node, status, printed", [
+    (None, None, 0, "✓ node {node}, python {python}: each tag names its digest's release"),
+    ("3.13.0", None, 1, "✗ python:{python}-slim names {python}, but"),
+    (None, "", 1, "no release in what it said"),
+])
+def test_the_release_check_asks_each_image_and_fails_on_a_difference(tmp_path, says_python, says_node, status, printed):
+    """The script as CI runs it, with a stand-in for docker: it asks each
+    pinned image by its digest, passes when both say their tag's release,
+    and exits 1 when one says another or nothing."""
+    images = {image.name: image.release for image in base_image_releases.base_images((ROOT / "Dockerfile").read_text())}
+    docker = tmp_path / "docker"
+    docker.write_text(STAND_IN_DOCKER)
+    docker.chmod(0o755)
+    env = os.environ | {
+        "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
+        "SAYS_PYTHON": images["python"] if says_python is None else says_python,
+        "SAYS_NODE": images["node"] if says_node is None else says_node,
+    }
+    ran = subprocess.run([sys.executable, str(ROOT / "scripts" / "base_image_releases.py")],
+                         env=env, capture_output=True, text=True)
+    assert ran.returncode == status, ran.stdout + ran.stderr
+    assert printed.format(**images) in ran.stdout + ran.stderr
+
+
+def test_the_release_check_fails_when_docker_does_and_shows_dockers_own_words(tmp_path):
+    """A pull refused or no daemon: exit 1, never a pass, and Docker's
+    message reaches the log, where CI's reader finds why."""
+    docker = tmp_path / "docker"
+    docker.write_text("#!/bin/sh\necho 'toomanyrequests: slow down' >&2\nexit 125\n")
+    docker.chmod(0o755)
+    env = os.environ | {"PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"}
+    ran = subprocess.run([sys.executable, str(ROOT / "scripts" / "base_image_releases.py")],
+                         env=env, capture_output=True, text=True)
+    assert ran.returncode == 1
+    assert "toomanyrequests: slow down" in ran.stderr and "docker run failed (125)" in ran.stderr
+
+
 def test_dependabot_keeps_the_base_images_within_their_series():
     """Python 3.13 and Node 24 change only on purpose (MAINTENANCE.md): of the
     Dockerfile's images Dependabot may propose a newer release of the same
     series, never the next one. And the frontend is built with the Node CI
     runs (the Python image has the same check below)."""
-    docker = re.search(r"- package-ecosystem: docker\n(?:(?!\n  - package-ecosystem).*\n)*", (ROOT / ".github/dependabot.yml").read_text()).group(0)
+    entries = (ROOT / ".github/dependabot.yml").read_text()
+    docker = re.search(r"- package-ecosystem: docker\n(?:(?!  - package-ecosystem).*\n)*", entries).group(0)
+    assert docker.count("package-ecosystem") == 1
     rules = dict(re.findall(r'- dependency-name: (\w+)\n\s+update-types: \[(.*?)\]', docker))
     assert rules == {
         "python": '"version-update:semver-major", "version-update:semver-minor"',

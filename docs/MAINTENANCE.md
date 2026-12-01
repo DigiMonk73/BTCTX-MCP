@@ -237,12 +237,13 @@ upstream rebuilds a release only while it is its series' newest) or their
 series' next release (3.13.18 to 3.13.19, 24.22 to 24.23: tag and digest
 move together). Python 3.13 and Node 24 themselves change only on purpose.
 CI runs on each. Treat them like a hand update: read the changelogs, follow
-the steps above for PDF packages, merge into `develop` (AGENTS.md, "Branches"; `staging`, their target
-until #901, is retired). While 2.0 is built on `2.0`, they reach it only
-with `develop` (`make catch-up-2.0`, or the lead's `develop` merge), never
-by a pull request of their own into `2.0`. Nothing reaches `main` before a
-release. Dependabot never merges one by itself: auto-merge is turned on by
-hand, after the review (AGENTS.md, "Pull requests").
+the steps above for PDF packages, merge into `develop` (AGENTS.md,
+"Branches"; `staging`, their target until #901, is retired). While 2.0 is
+built on `2.0`, they reach it only with `develop` (`make catch-up-2.0`, or
+the lead's `develop` merge), never by a pull request of their own into
+`2.0`. Nothing reaches `main` before a release. Dependabot never merges one
+by itself: auto-merge is turned on by hand, after the review (AGENTS.md,
+"Pull requests").
 
 - GitHub reads the file from the default branch (`main`): an edit takes
   effect once `main` is fast-forwarded to `develop`.
