@@ -370,6 +370,19 @@ changes now.
   used (Rev. Proc. 2024-28, sections 3.08, 3.09 and 5.02(7)); a tax
   professional can tell you whether to change the earlier return or keep
   those years as filed.
+
+  Either way takes three saves, in this order: (1) delete the sale or
+  sales that belong to the other exchange (here the 2024 sale); (2) change
+  the 2023 purchase's account to B, or add the Transfer from A to B, dated
+  before that sale; (3) add the sale again, on B. One step alone is
+  refused, because BitcoinTX never saves a ledger in which a sale, a
+  withdrawal or a transfer has no coins: moving only the purchase leaves A
+  one coin for two sales, moving only the sale puts it on a B that holds
+  nothing yet, and the Transfer alone leaves A short as well. The refusal
+  names the transaction left short, which is often not the one you are
+  saving: "Not enough BTC to sell 1.00000000 BTC from Exchange BTC on
+  2025-06-01". Each of the three saves may ask **Change an earlier tax
+  year?**
 - Adding to an earlier year (catching up on one, say), you can tick
   **Don't ask again for adds to 2025 while this page is open** (it names
   the years asked about): later adds to those years save without asking

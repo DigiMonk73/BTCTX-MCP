@@ -231,6 +231,15 @@ Transfer: between the user's own accounts, same currency
   a move between two wallets (or exchanges) the user kept together as one
   account then: it stays as it was saved. A move to another wallet or another exchange is a
   Transfer into that account: the coins keep their dates and basis there.
+  "Not enough BTC to sell ... from <account> on <date>" names the
+  transaction that would be left without coins, often a later one than the
+  row you sent. Splitting two wallets or exchanges kept together in 1.x
+  meets it at every single step (a purchase moved alone, its sale moved
+  alone, a Transfer added alone). The order that works, with the user's
+  OK for each: delete the later sale that belongs to the other account,
+  move the purchase there (or add the Transfer, dated before that sale),
+  then add the sale again in that account. Each may ask about earlier
+  tax years.
 
 ## Choosing which coins leave a wallet
 A Transfer to another account, or a BTC Withdrawal (Spent, Gift, Donation,
