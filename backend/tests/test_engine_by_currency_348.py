@@ -65,7 +65,7 @@ def test_the_save_prices_a_spends_blank_proceeds_from_a_second_wallet(client, fr
     from backend.services.transaction import values_the_save_prices
     found = values_the_save_prices({"type": "Withdrawal", "purpose": "Spent", "from_account_id": COLD,
                                     "to_account_id": EXTERNAL, "amount": "0.1"}, fresh_app())
-    assert [field for field, _when, _at in found] == ["proceeds_usd"]
+    assert [value.field for value in found] == ["proceeds_usd"]
 
 
 def test_a_spends_fee_is_a_cost_of_the_spend_from_a_second_wallet(client):

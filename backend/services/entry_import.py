@@ -18,7 +18,7 @@ backdating effects on existing sells are exactly what execute would produce.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timezone
 from decimal import Decimal
@@ -70,6 +70,7 @@ from backend.services.transaction import (
     create_transaction_record,
     date_of_death,
     date_of_death_price,
+    noon_on,
     find_prices_first,
     holding_period,
     price_used,
@@ -325,8 +326,9 @@ async def autofill_fmv(prepared: list[PreparedRow], db: Session) -> None:
       - Gift/Donation/Lost withdrawals: fmv_usd for the tax report, as the
         save fills a blank one (#255)
     Uses the price of the transaction's hour (else its day:
-    services/hourly_prices.py), an inheritance its date of death's day price
-    as the form does (#173); on lookup failure the field stays empty and
+    services/hourly_prices.py), an inheritance the price of noon on its date
+    of death as the form does (#173, #1042); on lookup failure the field
+    stays empty and
     the row gets a warning.
     """
     price_cache: dict[tuple, hourly_prices.Priced | None] = {}
@@ -656,7 +658,7 @@ def simulate(
     # fingerprinting them would hold it the longer (#204). Looked up after
     # the rollback instead, a price the dry run itself stored would be gone.
     years: dict = {}
-    hourly_prices.read_year_files((p.tx_data["timestamp"] for p in ordered), years)
+    hourly_prices.read_year_files(_moments_looked_up(ordered, db), years)
 
     return hourly_prices.with_prices_found(db, lambda: _dry_run(ordered, db, years))
 
@@ -832,6 +834,17 @@ def _with_order_hint(error: str) -> str:
 def _reject(p: PreparedRow, error: str) -> None:
     p.result.status = STATUS_REJECTED
     p.result.errors.append(error)
+
+
+def _moments_looked_up(rows: list[PreparedRow], db: Session) -> Iterator[datetime]:
+    """The moments whose stored price the dry run's rows may name: each
+    row's own, and for an inheritance noon on its date of death (#1042)."""
+    for p in rows:
+        yield p.tx_data["timestamp"]
+        inherited = normalized(p.tx_data.get("source")) == INHERITED_SOURCE and p.tx_data.get("acquired_at")
+        noon = noon_on(date_of_death(p.tx_data["acquired_at"], db), db) if inherited else None
+        if noon is not None:
+            yield noon
 
 
 def _mark_not_simulated(rows: list[PreparedRow]) -> None:

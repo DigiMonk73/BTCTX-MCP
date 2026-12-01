@@ -7,7 +7,7 @@ import { inBtcAccount, takesOriginalDate } from "../../utils/transactionForm";
 import { useBlankPriceSource, type BlankPriceWords } from "./useBlankPriceSource";
 
 // Valued when acquired: the server fills a blank basis from that hour's price
-// (an inheritance's: the date of death's day price, #173)
+// (an inheritance's: the price of noon on the date of death, #173, #1042)
 const VALUED_SOURCES = ["Income", "Interest", "Reward", "Rebate", "Inherited"];
 // Where there's no hourly price (before 2013, or an own mempool server
 // without the public fallback, for hours before its record), the day's
@@ -40,7 +40,8 @@ function basisHint(source: string | undefined, valued: boolean, priced: BlankPri
   if (source === "Inherited") {
     return ("Its USD value on the date of death, or on the estate's alternate valuation date if it chose one. " +
       "If the estate's Form 8971, Schedule A, gives a value marked as having increased the estate tax, your " +
-      `basis can't be more. Leave blank to use the date of death's BTC price. ${priced.day}`).trim();
+      "basis can't be more. If the estate valued the coins, type that value. Leave blank to use the BTC price at " +
+      `noon on the date of death in your tax timezone. ${priced.day}`).trim();
   }
   if (source === "Rebate") {
     return `Its USD value when you received it (its cost basis, not income). ${BLANK_IS_PRICED} ${priced.hour}`.trim();

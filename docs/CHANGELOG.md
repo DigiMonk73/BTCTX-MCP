@@ -36,7 +36,36 @@ All notable changes to BitcoinTX are documented in this file.
   the Transfer the guide offered included: delete the sale that belongs to
   the other exchange, move the purchase (or add the Transfer), add the
   sale again there.
-
+- **An inheritance left without a value is valued at noon on the date of
+  death, not the evening before** (#1042, `tax-figures`; the owner's "Yes,
+  midday", 2026-12-01). **What was wrong:** an inherited deposit whose value
+  you left blank took bitcoin's price at 00:00 UTC on the date of death. In
+  the Americas that moment is the evening before the date of death (7 pm
+  the day before in New York, 4 pm in Los Angeles), and the tax rule asks
+  for the value "at the date of the decedent's death" (IRC §1014(a)(1)).
+  **Now** it is the price at noon on the date of death in your tax
+  timezone (the price when that hour began), as every other date without a
+  time is read. Where BitcoinTX has no hourly price for that moment (before
+  2013, or none on this install), it is the date's own 00:00 UTC price, as
+  before. With made-up prices: 0.5 BTC inherited in a New York ledger,
+  $80,000 the evening before and $84,000 at noon, had a basis of $40,000
+  and has $42,000; sold for $50,000, the gain was $10,000 and is $8,000.
+  **Which versions and years:** every version from 1.2.8, when inherited
+  deposits came; any ledger with an inherited deposit valued from the
+  price. The figure is those coins' cost basis, so the gain or loss in the
+  tax year they are sold, spent or pay a network fee; never the holding
+  period (always long-term) or income. **What changes when you update:**
+  nothing by itself. A value already saved stays as it is, and Recalculate
+  Ledger never prices it again; an inheritance you add from now on takes
+  the new price, and so does a saved one when you change its date of
+  death, amount or account. **What to do:** if the estate valued the coins
+  (its tax return, a Schedule A of Form 8971 it gave you, or an appraisal
+  for a state's inheritance tax), type that value as the Cost Basis: it
+  is the value the tax rules look to, and BitcoinTX never changes a typed
+  value. If you have none and want a saved inheritance at the noon price,
+  type that value yourself (#1075 proposes that Ledger Review list
+  these). The form, the guide, the AI's guide, the CSV instructions and
+  the Complete Tax Report now say which price is used.
 - **An exchange's file with a column named twice is refused, no longer
   read from one of the two without a word** (#1033, tax figures). When a
   file's header named a column the import reads more than once (two

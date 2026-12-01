@@ -48,7 +48,7 @@ ROWS = {
              "to_account_id": EXTERNAL, "amount": "0.05", "purpose": "Gift", **NO_FEE},
     "gift with a fee": {"type": "Withdrawal", "timestamp": "2024-06-02T12:00:00Z", "from_account_id": WALLET,
                         "to_account_id": EXTERNAL, "amount": "0.05", "purpose": "Gift", **BTC_FEE},
-    # Valued at the date of death's price: a row priced at the day by nature
+    # Valued at its date of death: noon's hour there, else that date's day (#1042)
     "inherited": {"type": "Deposit", "timestamp": "2024-07-01T12:00:00Z", "from_account_id": EXTERNAL,
                   "to_account_id": WALLET, "amount": "0.05", "source": "Inherited",
                   "acquired_at": "2024-06-15", **NO_FEE},
@@ -118,6 +118,10 @@ def ledger(fresh_app, monkeypatch, tax_year):
         at = datetime.fromtimestamp(hourly_prices.hour_of(when), tz=timezone.utc)
         return hourly_prices.Priced(Decimal("50000.00"), lg.moment, at)
 
+    def hour_price(db, when):  # an inheritance's: no hour has a price here, so its date of death's day is asked next
+        lg.asked.append((lg.finding, "hour", hourly_prices.hour_of(when)))
+        return None
+
     def daily_price(db, when):
         lg.asked.append((lg.finding, "day", price_history.utc_day(when)))
         return Decimal("40000.00")
@@ -132,6 +136,7 @@ def ledger(fresh_app, monkeypatch, tax_year):
             lg.finding = False
 
     monkeypatch.setattr(hourly_prices, "price_at", price_at)
+    monkeypatch.setattr(hourly_prices, "hour_price", hour_price)
     monkeypatch.setattr(price_history, "daily_price", daily_price)
     monkeypatch.setattr(tx_service, "find_prices_first", finding)
     assert lg.client.post("/api/login", json=default_login()).status_code == 200
@@ -224,10 +229,13 @@ def test_the_forms_amount_edit_has_the_value_it_shows_found_first(ledger, name, 
     assert asked and found == asked
 
 
-def test_the_forms_date_of_death_moved_has_the_days_price_found_first(ledger):
+def test_the_forms_date_of_death_moved_has_its_noon_and_its_days_price_found_first(ledger):
+    """Noon's hour on the new date of death, then that date's day where the
+    hour has no price (#1042): found first exactly as the save asks."""
     tx_id = ledger.add(ROWS["inherited"])
     found, asked = ledger.edit(tx_id, ledger.echo(tx_id, acquired_at="2024-06-20"))
-    assert found == asked == {("day", price_history.utc_day(datetime(2024, 6, 20, 12, tzinfo=timezone.utc)))}
+    noon = datetime(2024, 6, 20, 12, tzinfo=timezone.utc)
+    assert found == asked == {hour("2024-06-20T12:00:00Z"), ("day", price_history.utc_day(noon))}
 
 
 def test_proceeds_sent_as_0_are_priced_and_found_first(ledger):

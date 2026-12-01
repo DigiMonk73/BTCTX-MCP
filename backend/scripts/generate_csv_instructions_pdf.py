@@ -22,7 +22,7 @@ COLUMNS = [
     ["amount", "Yes", "BTC (up to 8 decimals, a point for decimals, no comma or thousands separator), or USD for a dollar account's rows (a bank, an exchange's USD). BTC Transfer: what left the account, fee included. USD Transfer (between dollar accounts): what arrived, fee on top. Withdrawal: what the recipient got, fee on top"],
     ["from_account", "Yes", "Source account: one of your accounts by its name in Settings, or External"],
     ["to_account", "Yes", "Destination account: one of your accounts by its name in Settings, or External"],
-    ["cost_basis_usd", "Conditional", "Buy: USD paid for the BTC, before the fee (the fee column is added to the basis). BTC Deposit: required (0 if unknown); Income/Interest/Reward/Rebate blank = that hour's value; Inherited: its value on the date of death, blank = that day's value"],
+    ["cost_basis_usd", "Conditional", "Buy: USD paid for the BTC, before the fee (the fee column is added to the basis). BTC Deposit: required (0 if unknown); Income/Interest/Reward/Rebate blank = that hour's value; Inherited: its value on the date of death (the estate's own value, if it has one), blank = the price at noon that day in the tax timezone"],
     ["proceeds_usd", "Conditional", "Sell: gross USD, before the fee (the fee is subtracted). Spent withdrawal: value received, before the network fee (the fee's value is subtracted); blank = that hour's value"],
     ["fee_amount", "No", "Fee amount (never also included in cost_basis_usd or proceeds_usd); in BTC: up to 8 decimals, a point for decimals, no comma or thousands separator"],
     ["fee_currency", "No", "USD or BTC. Blank = USD for a Buy or Sell, else the currency of the account it's paid from (a deposit's: the account it goes into), the only one it may be in"],
@@ -83,7 +83,7 @@ PURPOSES = [
 
 ACCOUNT_RULES = [
     ["Type", "From Account", "To Account", "Required Fields"],
-    ["Deposit", "External", "Any of your\naccounts", "Into a bitcoin account (a wallet, or an exchange's BTC):\ncost_basis_usd required (0 if unknown);\nIncome/Interest/Reward/Rebate: blank = that hour's value;\nInherited: acquired_at (date of death) required;\nblank = that day's value"],
+    ["Deposit", "External", "Any of your\naccounts", "Into a bitcoin account (a wallet, or an exchange's BTC):\ncost_basis_usd required (0 if unknown);\nIncome/Interest/Reward/Rebate: blank = that hour's value;\nInherited: acquired_at (date of death) required;\nblank = the price at noon that day\nin the tax timezone"],
     ["Withdrawal", "Any of your\naccounts", "External", "From a bitcoin account (a wallet, or an exchange's BTC):\npurpose required;\nproceeds_usd for \"Spent\""],
     ["Transfer", "One of your\naccounts", "Another of your\naccounts, in the\nsame currency; or\nthe same bitcoin\naccount", "Fee in the sending account's currency;\nto the same account (a consolidation):\na BTC fee is required, and only it\nis recorded"],
     ["Buy", "A bank, or an\nexchange's USD", "An exchange's BTC\n(the same exchange's,\nwhen paid from its USD)", "cost_basis_usd required;\nfee must be USD"],
