@@ -51,6 +51,22 @@ def _set_client(auth_client):
     global CLIENT
     CLIENT = auth_client
 
+
+@pytest.fixture(autouse=True)
+def _the_seed_alone(_set_client):
+    """
+    The tests here read the seed's rows, so each gets them by itself: the
+    ledger emptied, seeded, and emptied again afterwards. The database is
+    one for a whole pytest-xdist worker, which is handed this file's tests
+    apart from each other, after other files' tests: a test that read what
+    the one before it left found another file's rows instead (#1062).
+    """
+    empty_ledger()
+    seed_ledger()
+    yield
+    empty_ledger()
+
+
 # Colors for terminal
 class Colors:
     GREEN = "\033[92m"
@@ -125,10 +141,6 @@ def assert_equal(actual, expected, description: str, tolerance: float = 0.01) ->
     raise AssertionError(msg)
 
 
-def skip_test(description: str, reason: str):
-    log(f"{description} - SKIPPED: {reason}", "SKIP")
-
-
 # =============================================================================
 # HTTP HELPERS
 # =============================================================================
@@ -190,26 +202,15 @@ def load_seed_data() -> List[dict]:
         return json.load(f)
 
 
-def test_database_reset():
-    """Reset database by deleting all transactions."""
-    subsection("Database Reset")
-
+def empty_ledger() -> None:
     status, _ = api_delete("transactions/delete_all?confirm=DELETE")
     assert_true(status in (200, 204), "Delete all transactions")
 
-    # Verify empty
-    status, txns = api_get("transactions")
-    assert_true(status == 200 and len(txns) == 0, "Database is empty after reset")
 
-
-def test_seed_database():
-    """Seed database with comprehensive test data."""
-    subsection("Seeding Database")
-
+def seed_ledger() -> int:
+    """Save the seed's rows into the ledger, which the caller emptied: how many were saved."""
     seed_data = load_seed_data()
-    if not seed_data:
-        skip_test("Seed database", "No seed data file found")
-        return
+    assert_true(bool(seed_data), "Seed data file found")
 
     # Sort by timestamp, then ID for proper FIFO ordering
     seed_data.sort(key=lambda x: (x["timestamp"], x["id"]))
@@ -235,6 +236,26 @@ def test_seed_database():
     assert_true(created > 0, f"Seeded {created} transactions")
     if failed > 0:
         log(f"{failed} transactions failed to seed", "WARN")
+    return created
+
+
+def test_database_reset():
+    """Reset database by deleting all transactions."""
+    subsection("Database Reset")
+
+    empty_ledger()
+
+    # Verify empty
+    status, txns = api_get("transactions")
+    assert_true(status == 200 and len(txns) == 0, "Database is empty after reset")
+
+
+def test_seed_database():
+    """Seed database with comprehensive test data."""
+    subsection("Seeding Database")
+
+    empty_ledger()
+    created = seed_ledger()
 
     # Verify count
     status, txns = api_get("transactions")
@@ -375,12 +396,8 @@ def test_reports():
 # =============================================================================
 
 def test_csv_roundtrip():
-    """Test CSV export and import roundtrip. The ledger is seeded again when
-    found empty: under pytest-xdist the seeding test can run on another
-    worker, or another test in this one empty the shared ledger first."""
+    """Test CSV export and import roundtrip."""
     section("CSV EXPORT/IMPORT ROUNDTRIP")
-    if not api_get("transactions")[1]:
-        test_seed_database()
 
     # Export current transactions
     subsection("CSV Export")
@@ -579,9 +596,7 @@ def test_transaction_types():
     section("TRANSACTION TYPE VERIFICATION")
 
     status, txns = api_get("transactions")
-    if status != 200 or not txns:
-        skip_test("Transaction types", "No transactions to verify")
-        return
+    assert_true(status == 200 and bool(txns), "Transactions to verify")
 
     # Group by type
     by_type = {}
@@ -637,17 +652,12 @@ def test_holding_periods():
     section("HOLDING PERIOD VERIFICATION")
 
     status, txns = api_get("transactions")
-    if status != 200:
-        skip_test("Holding periods", "Cannot retrieve transactions")
-        return
+    assert_true(status == 200, "Can retrieve transactions")
 
     # Find sells and withdrawals with holding period
     disposals = [tx for tx in txns if tx.get("type") in ("Sell", "Withdrawal")
                  and tx.get("purpose") in (None, "Spent")]
-
-    if not disposals:
-        skip_test("Holding periods", "No taxable disposals found")
-        return
+    assert_true(bool(disposals), "Taxable disposals found")
 
     subsection("Holding Period Analysis")
 
