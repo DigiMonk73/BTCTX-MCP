@@ -137,10 +137,16 @@ def test_the_date_is_the_tax_timezones(ledger):  # noqa: F811
 def test_the_account_is_named_as_it_is_called_now(kept_together):
     ledger, rows = kept_together  # noqa: F811
     c = ledger.client
-    exchange = next(a for a in c.get("/api/accounts/").json() if a["id"] == A_BTC)
     r = c.put(f"/api/accounts/{A_BTC}", json={"name": "River"})
-    assert r.status_code == 200, (r.text, exchange)
-    named = next(a["name"] for a in c.get("/api/accounts/").json() if a["id"] == A_BTC)
+    assert r.status_code == 200, r.text
     r = c.put(f"/api/transactions/{rows['buy2023']}", json={"to_account_id": B_BTC})
-    assert refusal(r) == f"Not enough BTC to sell 1.00000000 BTC from {named} on 2025-06-01"
-    assert named != "Exchange BTC"
+    assert refusal(r) == "Not enough BTC to sell 1.00000000 BTC from River BTC on 2025-06-01"
+
+
+def test_the_ai_imports_preview_names_it_before_its_hint_about_row_order(ledger):  # noqa: F811
+    row = {"date": "2025-06-01T12:00:00Z", "type": "Sell", "amount": "1", "from_account": "Exchange BTC",
+           "to_account": "Exchange USD", "proceeds_usd": "60000"}
+    result = ledger.client.post("/api/import/entries/preview", json={"rows": [row]}).json()["results"][0]
+    assert result["status"] != "ready", result
+    assert any("Not enough BTC to sell 1.00000000 BTC from Exchange BTC on 2025-06-01. Rows are saved by date"
+               in error for error in result["errors"]), result
