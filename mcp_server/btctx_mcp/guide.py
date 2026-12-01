@@ -112,7 +112,8 @@ Deposit: External -> any account
                death (REQUIRED: ask). cost_basis_usd = their value on that
                date, or on the estate's alternate valuation date if it
                chose one. If the estate valued the coins (its tax
-               return, an appraisal), send that value: it is the basis.
+               return, an appraisal), send that value: it is the value the
+               tax rules look to.
                Left out: the price at noon on the date of death in the
                tax timezone, a stand-in for when there is none. If the
                estate's Form 8971, Schedule A, gives a value marked as

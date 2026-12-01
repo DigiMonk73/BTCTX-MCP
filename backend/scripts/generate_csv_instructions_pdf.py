@@ -83,7 +83,7 @@ PURPOSES = [
 
 ACCOUNT_RULES = [
     ["Type", "From Account", "To Account", "Required Fields"],
-    ["Deposit", "External", "Any of your\naccounts", "Into a bitcoin account (a wallet, or an exchange's BTC):\ncost_basis_usd required (0 if unknown);\nIncome/Interest/Reward/Rebate: blank = that hour's value;\nInherited: acquired_at (date of death) required;\nblank = that day's value"],
+    ["Deposit", "External", "Any of your\naccounts", "Into a bitcoin account (a wallet, or an exchange's BTC):\ncost_basis_usd required (0 if unknown);\nIncome/Interest/Reward/Rebate: blank = that hour's value;\nInherited: acquired_at (date of death) required;\nblank = the price at noon that day\nin the tax timezone"],
     ["Withdrawal", "Any of your\naccounts", "External", "From a bitcoin account (a wallet, or an exchange's BTC):\npurpose required;\nproceeds_usd for \"Spent\""],
     ["Transfer", "One of your\naccounts", "Another of your\naccounts, in the\nsame currency; or\nthe same bitcoin\naccount", "Fee in the sending account's currency;\nto the same account (a consolidation):\na BTC fee is required, and only it\nis recorded"],
     ["Buy", "A bank, or an\nexchange's USD", "An exchange's BTC\n(the same exchange's,\nwhen paid from its USD)", "cost_basis_usd required;\nfee must be USD"],

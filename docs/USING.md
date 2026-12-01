@@ -268,7 +268,7 @@ entries come out right.
     value on it (or on the estate's alternate valuation date, if it chose
     one). If the estate valued the coins (on its tax return, on a Schedule
     A of Form 8971 it gave you, or for a state's inheritance tax), type
-    that value: under the tax rules it is the basis. Left blank, BitcoinTX
+    that value: it is the value the tax rules look to. Left blank, BitcoinTX
     uses the price at noon on the date of death in your tax timezone (the
     price when that hour began; where it has no hourly price, that date's
     00:00 UTC price). Before 2.0.4 a blank value took the date's 00:00 UTC

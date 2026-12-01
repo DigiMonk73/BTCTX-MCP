@@ -18,6 +18,7 @@ All notable changes to BitcoinTX are documented in this file.
   doesn't serve, or in the Mac app, which answers only at this computer.
 
 ### Fixed
+
 - **An inheritance left without a value is valued at noon on the date of
   death, not the evening before** (#1042, `tax-figures`; the owner's "Yes,
   midday", 2026-12-01). **What was wrong:** an inherited deposit whose value
@@ -42,13 +43,12 @@ All notable changes to BitcoinTX are documented in this file.
   the new price, and so does a saved one when you change its date of
   death, amount or account. **What to do:** if the estate valued the coins
   (its tax return, a Schedule A of Form 8971 it gave you, or an appraisal
-  for a state's inheritance tax), type that value as the Cost Basis: under
-  the tax rules it is your basis, and BitcoinTX never changes a typed
+  for a state's inheritance tax), type that value as the Cost Basis: it
+  is the value the tax rules look to, and BitcoinTX never changes a typed
   value. If you have none and want a saved inheritance at the noon price,
-  type that value yourself; Ledger Review will list these in a later
-  version (#1075). The form, the guide, the AI's guide, the CSV
-  instructions and the Complete Tax Report now say which price is used.
-
+  type that value yourself (#1075 proposes that Ledger Review list
+  these). The form, the guide, the AI's guide, the CSV instructions and
+  the Complete Tax Report now say which price is used.
 - **An exchange's file with a column named twice is refused, no longer
   read from one of the two without a word** (#1033, tax figures). When a
   file's header named a column the import reads more than once (two

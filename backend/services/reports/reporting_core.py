@@ -23,7 +23,7 @@ from backend.database import scratch_copy
 from backend.models.account import Account
 from backend.services.account import AccountBook, account_book
 from backend.services.tax_time import (
-    get_tax_timezone, get_tax_timezone_name, local_date, local_noon_utc, tax_year_bounds,
+    get_tax_timezone, get_tax_timezone_name, local_date, tax_year_bounds,
 )
 from backend.services.reports.form_8949 import (
     INHERITED, SCHEDULE_D_LINE_FOR_BOX, build_form_8949_and_schedule_d, disposal_box, taxable_disposals,
@@ -593,33 +593,36 @@ def _build_priced_values(txns: list[Transaction], tz, book: AccountBook,
     transaction (or filled in, unmarked, by the AI connector before 1.2.9).
     """
     years: dict = {}  # the stored history's year files, read once for the report
-    return [
-        {"date": tx.timestamp.isoformat(), "transaction": _transaction_label(tx), "value": name,
-         "usd": float(usd), "priced_at": priced_at + _from_where(tx, db, years)}
-        for tx in txns for name, usd, priced_at in _priced_values(tx, tz, book)
-    ]
+    rows = []
+    for tx in txns:
+        used = price_used(tx, db, years) if db is not None else None
+        rows += [{"date": tx.timestamp.isoformat(), "transaction": _transaction_label(tx), "value": name,
+                  "usd": float(usd), "priced_at": priced_at + _from_where(used)}
+                 for name, usd, priced_at in _priced_values(tx, tz, book, used)]
+    return rows
 
 
 # The stored price's source, as the report names it (#145)
 _SOURCE_NAMES = {"bitstamp": "Bitstamp", "kraken": "Kraken", "mempool": "your Mempool"}
 
 
-def _from_where(tx: Transaction, db: Session | None, years: dict) -> str:
+def _from_where(used: dict | None) -> str:
     """", Bitstamp": where the stored price a transaction's values came from
-    was found (services/transaction.price_used, read only); nothing when
-    it isn't known."""
-    used = price_used(tx, db, years) if db is not None else None
+    was found (`used`: services/transaction.price_used, read only); nothing
+    when it isn't known."""
     source = (used or {}).get("source", "")
     return f", {_SOURCE_NAMES.get(source, source)}" if source in _SOURCE_NAMES else ""
 
 
-def _priced_values(tx: Transaction, tz, book: AccountBook) -> Iterator[tuple[str, Decimal, str]]:
-    """(what, USD, which price) for each of a transaction's values from a price."""
+def _priced_values(tx: Transaction, tz, book: AccountBook,
+                   used: dict | None = None) -> Iterator[tuple[str, Decimal, str]]:
+    """(what, USD, which price) for each of a transaction's values from a
+    price; `used`: the stored price they name, when it is known (price_used)."""
     source = normalized(tx.source)
     if tx.cost_basis_from_price and tx.cost_basis_usd is not None and _is_btc_deposit(tx, book) \
             and source in VALUED_AT_RECEIPT:
         if source == INHERITED_SOURCE and tx.acquired_at is not None:
-            yield "Value (cost basis)", tx.cost_basis_usd, _death_price_used(tx, tz)
+            yield "Value (cost basis)", tx.cost_basis_usd, _death_price_used(tx, tz, used)
         else:
             name = "Value (cost basis)" if source == REBATE_SOURCE else "Value (income and basis)"
             yield name, tx.cost_basis_usd, _price_used(tx)
@@ -636,14 +639,19 @@ def _priced_values(tx: Transaction, tz, book: AccountBook) -> Iterator[tuple[str
         yield "Network fee value", tx.fee_usd, _price_used(tx)
 
 
-def _death_price_used(tx: Transaction, tz) -> str:
+def _death_price_used(tx: Transaction, tz, used: dict | None) -> str:
     """Which price valued an inheritance: noon's on its date of death in the
     tax timezone (marked "hour", #1042), or that date's 00:00 UTC price (one
-    valued where no hour had a price, or before 2.0.4)."""
+    valued where no hour had a price, or before 2.0.4). The hour is named
+    from the stored price the value still gives (`used`), never worked out
+    again: after a change of tax timezone, today's noon isn't the hour it
+    was valued at."""
     day = original_date(tx.acquired_at, tz)
     if tx.price_moment != "hour":
         return f"Its date of death's ({day}) 00:00 UTC price"
-    hour = datetime.fromtimestamp(hourly_prices.hour_of(local_noon_utc(day, tz)), tz=timezone.utc)
+    if not used or used.get("moment") != "hour":
+        return f"Noon on its date of death ({day}), in the tax timezone the ledger had when it was valued"
+    hour = datetime.fromisoformat(used["at"].replace("Z", "+00:00"))
     return f"Noon on its date of death ({day}) in the tax timezone: when that hour began ({hour:%Y-%m-%d %H:00} UTC)"
 
 

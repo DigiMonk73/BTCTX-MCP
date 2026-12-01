@@ -222,3 +222,42 @@ def test_a_csv_file_is_told_which_days_price_is_missing_by_the_date_of_death(led
     preview = client.post("/api/import/preview", files={"file": ("l.csv", body.encode(), "text/csv")}).json()
     said = " ".join(item["message"] for item in preview["errors"] + preview["warnings"])
     assert "Needs the BTC price of 2025-02-28" in said, preview
+
+
+def test_a_csv_row_marked_day_is_marked_by_the_price_it_really_took(ledger, test_engine):
+    """A file's row can say price_moment "day" and leave the value blank: the
+    value is noon's, so the mark is "hour" and the report names that hour
+    (the fresh review's finding: it kept "day" and named the day's price)."""
+    from backend.services.reports.reporting_core import generate_report_data
+
+    client = ledger("America/New_York", {"2025-02-28T17:00": 84000})
+    header = client.get("/api/import/template").text.splitlines()[0]
+    row = dict.fromkeys(header.split(","), "")
+    row.update(date="2025-06-01T12:00:00Z", type="Deposit", amount="0.5", from_account="External",
+               to_account="Wallet", source="Inherited", acquired_at=DEATH, price_moment="day")
+    body = header + "\n" + ",".join(row[name] for name in header.split(",")) + "\n"
+    r = client.post("/api/import/execute", files={"file": ("l.csv", body.encode(), "text/csv")})
+    assert r.status_code == 200, r.text
+    deposit = next(t for t in client.get("/api/transactions").json() if t["type"] == "Deposit")
+    assert priced(deposit) == ("42000.00", True, "hour", "2025-02-28T17:00:00Z")
+    with sessionmaker(bind=test_engine)() as db:
+        (listed,) = generate_report_data(db, 2025)["priced_values"]
+    assert "when that hour began (2025-02-28 17:00 UTC)" in listed["priced_at"]
+
+
+def test_after_a_tax_timezone_change_the_value_stays_and_no_wrong_hour_is_named(ledger, test_engine):
+    from backend.services.reports.reporting_core import generate_report_data
+
+    client = ledger("America/New_York", {"2025-02-28T17:00": 84000, "2025-02-28T03:00": 61000})
+    saved = inherit(client)
+    assert priced(saved) == ("42000.00", True, "hour", "2025-02-28T17:00:00Z")
+    r = client.put("/api/settings/tax-timezone", json={"timezone": "Asia/Tokyo", "chosen": True})
+    assert r.status_code == 200, r.text
+    after = client.get(f"/api/transactions/{saved['id']}").json()
+    # The stored value never changes; noon in Tokyo (03:00 UTC, $61,000) isn't the hour it was valued at
+    assert (after["cost_basis_usd"], after["price_moment"], after["price_used"]) == ("42000.00", "hour", None)
+    with sessionmaker(bind=test_engine)() as db:
+        (listed,) = generate_report_data(db, 2025)["priced_values"]
+    assert listed["usd"] == 42000.0
+    assert listed["priced_at"] == ("Noon on its date of death (2025-02-28), in the tax timezone the ledger had when "
+                                   "it was valued")

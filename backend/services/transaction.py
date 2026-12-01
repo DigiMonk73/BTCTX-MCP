@@ -902,7 +902,9 @@ def price_used(tx: Transaction, db: Session, years: dict | None = None) -> dict 
         # one valued where no hour had one, or before 2.0.4 (#154, #177, #1042)
         when = date_of_death(tx.acquired_at, db)
         if tx.price_moment == "hour":
-            when = noon_on(when, db) or when
+            when = noon_on(when, db)
+            if when is None:
+                return None
     found = hourly_prices.stored_price_at(db, when, tx.price_moment, years)
     if found is None or not any(abs(found.usd * btc - usd) <= CENT for _field, usd, btc in values):
         return None
@@ -2208,7 +2210,12 @@ def _value_at_receipt(tx_data: dict, db: Session) -> bool:
             detail=f"{e.detail} Enter this {tx_data['source']} deposit's USD value {when} as its cost basis.",
         )
     tx_data["cost_basis_usd"] = (priced.usd * amount).quantize(Decimal("0.01"))
-    _note_moment(tx_data, priced.moment)
+    if _is_inherited(tx_data):
+        # Its only priced value, at a moment of its own: the mark says which,
+        # whatever day an import's row said (#1042)
+        tx_data["price_moment"] = priced.moment
+    else:
+        _note_moment(tx_data, priced.moment)
     return True
 
 
