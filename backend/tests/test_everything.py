@@ -55,7 +55,7 @@ def _set_client(auth_client):
 @pytest.fixture(autouse=True)
 def _the_seed_alone(_set_client):
     """
-    Each test here reads the seed's rows, so each gets them by itself: the
+    The tests here read the seed's rows, so each gets them by itself: the
     ledger emptied, seeded, and emptied again afterwards. The database is
     one for a whole pytest-xdist worker, which is handed this file's tests
     apart from each other, after other files' tests: a test that read what
@@ -65,6 +65,7 @@ def _the_seed_alone(_set_client):
     seed_ledger()
     yield
     empty_ledger()
+
 
 # Colors for terminal
 class Colors:
