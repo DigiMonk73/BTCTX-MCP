@@ -185,6 +185,25 @@ All notable changes to BitcoinTX are documented in this file.
   time the coins left.
 
 ### Development
+- **December's updates: pypdf 7.1.1, and pypdf 7.2.0 skipped** (for #1065).
+  pypdf fills the IRS forms and merges their sheets, and 7 is a major
+  version, so it was compared in two environments before it was taken:
+  under 7.1.1 every PDF BitcoinTX writes is the same as under 6.21.4, byte
+  for byte or differing only by the time a report prints (the reference
+  test ledger's 39 PDFs in three tax timezones, and the 766 PDFs of the
+  before-and-after snapshot), and no figure moves. 7.1.1 also clears 11
+  of the 14 advisories that pypdf's repository has published since
+  6 November and that cover 6.21.4; the other three are cleared only from
+  7.2.0 on. 7.2.0 is skipped: it reads two lines of text as one when the
+  second starts close under a first in a large font, which breaks our
+  check tools' reading of a report (11 tests,
+  `scripts/equivalence_check.py`, the release tests' reading of a
+  report's cover), never what the app writes. It was reported to pypdf's
+  developers, Dependabot ignores that one version, and
+  `docs/MAINTENANCE.md`'s "Deferred upgrades" says when to take the next.
+  Also taken: docker/login-action v4.8.0 (#1027), which runs only when an
+  image is published, and jsdom 31.0.1 (#1025), used only by the
+  frontend's unit tests.
 - **A security fix in a tool the frontend's checks use: cross-spawn
   7.1.2** (for #1032). On 1 December an advisory was published for
   cross-spawn 7.0.0 to 7.0.6 (GHSA-ghv9-86vm-4v8m, critical: a command
