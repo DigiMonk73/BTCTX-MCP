@@ -1454,6 +1454,19 @@ GROSS_PROCEEDS_TYPES = ("Sell", "Withdrawal")
 DISPOSAL_VERBS = {"Sell": "sell", "Withdrawal": "withdraw"}
 
 
+def _short_of_btc(tx: Transaction, what: str, db: Session) -> HTTPException:
+    """
+    The 400 for a sale, a withdrawal or a transfer that finds fewer coins in
+    its wallet or exchange than it moves, naming it: what it does (`what`),
+    where from, and its date in the tax timezone. A save is often refused
+    for another row than the one being saved, a later one it leaves without
+    its coins, so the words say which (#1044).
+    """
+    account = db.get(Account, tx.from_account_id)
+    day = local_date(tx.timestamp, get_tax_timezone(db)).isoformat()
+    return HTTPException(status_code=400, detail=f"Not enough BTC to {what} from {account.name} on {day}")
+
+
 def _record_gross_proceeds(tx_data: dict) -> None:
     """
     Record the user's proceeds as gross_proceeds_usd on create (the UI already
@@ -1770,10 +1783,7 @@ def maybe_dispose_lots_fifo(tx: Transaction, tx_data: dict, db: Session):
     # Validate that we had enough BTC to complete the disposal. No tolerance:
     # amounts are exact decimals of at most 8 places.
     if disposal.remaining_fee + disposal.remaining_amount > 0:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Not enough BTC to {DISPOSAL_VERBS[tx.type]} {btc_outflow:.8f} BTC"
-        )
+        raise _short_of_btc(tx, f"{DISPOSAL_VERBS[tx.type]} {btc_outflow:.8f} BTC", db)
 
     db.flush()
 
@@ -2249,7 +2259,7 @@ def maybe_transfer_bitcoin_lot(tx: Transaction, tx_data: dict, db: Session):
 
     lots = _lots_to_take(tx, tx_data, db)
     if tx.from_account_id == tx.to_account_id:
-        btc_outflow = _fee_leaving_account(lots, btc_outflow, fee_btc)
+        btc_outflow = _fee_leaving_account(tx, lots, btc_outflow, fee_btc, db)
 
     move = _LotMove(tx, btc_outflow, fee_btc, db)
     move.take_all(lots)
@@ -2257,16 +2267,19 @@ def maybe_transfer_bitcoin_lot(tx: Transaction, tx_data: dict, db: Session):
     db.flush()
 
 
-def _fee_leaving_account(lots: list[tuple[BitcoinLot, Decimal]], btc_outflow: Decimal, fee_btc: Decimal) -> Decimal:
+def _fee_leaving_account(tx: Transaction, lots: list[tuple[BitcoinLot, Decimal]], btc_outflow: Decimal,
+                         fee_btc: Decimal, db: Session) -> Decimal:
     """A move within one account (#159): the coins sent must be there, as for
     any transfer, and only the fee leaves the account (IRS digital-asset FAQ
     Q81, Q97). What leaves it."""
     if sum(available for _lot, available in lots) < btc_outflow:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Not enough BTC to transfer {btc_outflow} (including fee {fee_btc})"
-        )
+        raise _short_of_btc(tx, _transfer_of(btc_outflow, fee_btc), db)
     return fee_btc
+
+
+def _transfer_of(btc_outflow: Decimal, fee_btc: Decimal) -> str:
+    """What a transfer does, for its shortage (_short_of_btc)."""
+    return f"transfer {btc_outflow} (including fee {fee_btc})"
 
 
 class _LotMove:
@@ -2294,16 +2307,8 @@ class _LotMove:
                 break
             if available > 0:
                 self.take_from(lot, available)
-        if self.remaining_fee > 0:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Not enough BTC to cover fee {self.fee_btc}"
-            )
-        if self.remaining_outflow > 0:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Not enough BTC to transfer {self.btc_outflow} (including fee {self.fee_btc})"
-            )
+        if self.remaining_fee > 0 or self.remaining_outflow > 0:
+            raise _short_of_btc(self.tx, _transfer_of(self.btc_outflow, self.fee_btc), self.db)
 
     def take_from(self, lot: BitcoinLot, available: Decimal) -> None:
         btc_to_use = min(available, self.remaining_outflow)

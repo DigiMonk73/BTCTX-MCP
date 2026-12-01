@@ -18,6 +18,24 @@ All notable changes to BitcoinTX are documented in this file.
   doesn't serve, or in the Mac app, which answers only at this computer.
 
 ### Fixed
+- **A refusal for too little BTC names the transaction left short** (for
+  #1044). A save that would leave a sale, a withdrawal or a transfer
+  without its coins is refused, and it said only "Not enough BTC to sell
+  1.00000000 BTC": no date and no wallet or exchange, though the
+  transaction left short is often not the one being saved. Someone
+  splitting two exchanges kept together in 1.x moved a 2023 purchase and
+  was refused for a 2025 sale, without being told which. It now reads "Not
+  enough BTC to sell 1.00000000 BTC from Exchange BTC on 2025-06-01": what
+  the transaction is, its wallet or exchange and its date in your tax
+  timezone, for a sale, a withdrawal and a transfer alike. A transfer from
+  an account with no coin at all said "Not enough BTC to cover fee …"; it
+  says the transfer's sentence now. Words only: the same saves are refused
+  as before, nothing is saved differently and no figure moves. The guide
+  ("Splitting wallets or exchanges you kept together in 1.x") and the AI's
+  guide now give the order that works, since each step alone is refused,
+  the Transfer the guide offered included: delete the sale that belongs to
+  the other exchange, move the purchase (or add the Transfer), add the
+  sale again there.
 
 - **An inheritance left without a value is valued at noon on the date of
   death, not the evening before** (#1042, `tax-figures`; the owner's "Yes,

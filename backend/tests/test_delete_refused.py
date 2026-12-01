@@ -71,4 +71,4 @@ def test_a_withdrawal_short_of_btc_says_withdraw(auth_client, ledger):
     spend = dict(type="Withdrawal", timestamp="2023-10-01T16:00:00Z", from_account_id=2, to_account_id=99,
                  amount="0.7", purpose="Spent", gross_proceeds_usd="100", fee_amount="0", fee_currency="USD")
     r = auth_client.post("/api/transactions", json=spend)
-    assert (r.status_code, r.json()["detail"]) == (400, "Not enough BTC to withdraw 0.70000000 BTC")
+    assert (r.status_code, r.json()["detail"]) == (400, "Not enough BTC to withdraw 0.70000000 BTC from Wallet on 2023-10-01")
