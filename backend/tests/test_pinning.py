@@ -9,7 +9,11 @@ each line must also stay in a form Dependabot reads. startos/ keeps Start9's
 template files as they are and is not checked here.
 """
 
+import importlib.util
+import os
 import re
+import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -35,9 +39,16 @@ INSTALLERS = [ROOT / "Dockerfile", ROOT / "desktop/build-mac.sh", *WORKFLOWS]
 # and the connector under test.
 UNHASHED = {"-r", "requirements-dev.txt", "./mcp_server"}
 
+_spec = importlib.util.spec_from_file_location("base_image_releases", ROOT / "scripts" / "base_image_releases.py")
+base_image_releases = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(base_image_releases)
+
 USES = re.compile(r"^\s*-?\s*uses:\s*[\"']?([^\s\"'#]+)")
 # Dependabot's docker parser only reads a FROM at the start of the line.
 FROM = re.compile(r"^FROM\s+(--platform=\S+\s+)?[^\s@:]+:[^\s@]+@sha256:[0-9a-f]{64}(\s|$)")
+# A base image's tag names one upstream release, 3.13.18-slim, never a series
+# (3.13-slim), which moves to the next release by itself (#1008)
+EXACT_RELEASE = re.compile(r"^FROM\s+(?:--platform=\S+\s+)?[^\s@:]+:\d+\.\d+\.\d+(?:-[a-z0-9.-]+)?@")
 REQUIREMENT = re.compile(r"^[A-Za-z0-9_.-]+(\[[^\]]+\])?==[^\s#*;,]+(\s*;[^#]*)?(\s+#.*)?$")
 
 
@@ -57,14 +68,131 @@ def test_actions_are_pinned_to_a_commit(path):
     assert loose == [], "pin each action to a full commit with its release as a comment: owner/action@<sha> # v1.2.3"
 
 
+def dockerfile_froms() -> list[str]:
+    """Every FROM line of the Dockerfile, however it is indented or cased."""
+    return [line for line in (ROOT / "Dockerfile").read_text().splitlines() if re.match(r"\s*FROM\s", line, re.I)]
+
+
 def test_docker_base_images_are_pinned_by_digest():
-    lines = (ROOT / "Dockerfile").read_text().splitlines()
-    froms = [line for line in lines if line.lstrip().upper().startswith("FROM ")]
+    froms = dockerfile_froms()
     loose = [line for line in froms if not FROM.match(line)]
     assert froms and loose == [], (
         "each FROM starts the line (Dependabot skips an indented one) and pins "
-        f"tag and digest, python:3.13-slim@sha256:…: {loose}"
+        f"tag and digest, python:3.13.18-slim@sha256:…: {loose}"
     )
+
+
+def test_docker_base_images_name_an_exact_release():
+    """#1008, Start9's packaging guide (every FROM in a Dockerfile): the tag
+    beside each digest names an exact release (python:3.13.18-slim), never a
+    series. That it is the release the digest holds can't be told from the
+    text, since Docker reads the digest alone: scripts/base_image_releases.py
+    asks the images, in CI's Docker job."""
+    froms = dockerfile_froms()
+    series = [line for line in froms if not EXACT_RELEASE.match(line)]
+    assert froms and series == [], f"name the release, python:3.13.18-slim@sha256:…, not its series: {series}"
+
+
+@pytest.mark.parametrize("line, exact", [
+    ("FROM python:3.13.18-slim@sha256:" + "0" * 64 + " AS backend", True),
+    ("FROM --platform=$BUILDPLATFORM node:24.22.3-slim@sha256:" + "0" * 64 + " AS frontend-builder", True),
+    ("FROM python:3.13-slim@sha256:" + "0" * 64 + " AS backend", False),
+    ("FROM node:24-slim@sha256:" + "0" * 64, False),
+    ("FROM python:slim@sha256:" + "0" * 64, False),
+    ("FROM python:3.13.18-slim", False),  # no digest: the digest test's, and no "@" here either
+])
+def test_what_counts_as_an_exact_release(line, exact):
+    assert bool(EXACT_RELEASE.match(line)) is exact
+
+
+def test_the_release_check_reads_every_base_image():
+    """scripts/base_image_releases.py compares each FROM's tag with what its
+    image says: it must find every FROM here, with the release its tag names,
+    or CI's check passes on what it never read."""
+    images = base_image_releases.base_images((ROOT / "Dockerfile").read_text())
+    assert len(images) == len(dockerfile_froms()) == 2
+    assert {image.name for image in images} == set(base_image_releases.VERSION_COMMAND)
+    assert all(image.release and image.tag.startswith(image.release) for image in images)
+
+
+def test_a_tag_that_names_another_release_is_reported():
+    """Docker builds python:3.13.99-slim@<3.13.18's digest> without a word:
+    the check says so, and says nothing when each tag is its image's release."""
+    digest = "sha256:" + "ab" * 32
+    text = (f"FROM --platform=$BUILDPLATFORM node:24.22.3-slim@{digest} AS a\n"
+            f"FROM python:3.13.99-slim@{digest} AS b\nFROM python:3.13-slim@{digest} AS c\n")
+    images = base_image_releases.base_images(text)
+    held = {"node": "24.22.3", "python": "3.13.18"}
+    found = base_image_releases.differences(images, lambda image: held[image.name])
+    assert len(found) == 2
+    assert "python:3.13.99-slim names 3.13.99" in found[0] and "holds 3.13.18" in found[0]
+    assert "python:3.13-slim names no exact release" in found[1]
+    assert base_image_releases.differences(images[:1], lambda image: held[image.name]) == []
+
+
+# A stand-in for `docker run … --version`: what each base image prints, or Docker's failure
+STAND_IN_DOCKER = """#!/bin/sh
+case "$*" in
+  "run --rm --entrypoint python python@sha256:"*" --version") echo "Python $SAYS_PYTHON" ;;
+  "run --rm --entrypoint node node@sha256:"*" --version") echo "v$SAYS_NODE" ;;
+  *) echo "toomanyrequests: $*" >&2; exit 125 ;;
+esac
+"""
+
+
+@pytest.mark.parametrize("says_python, says_node, status, printed", [
+    (None, None, 0, "✓ node {node}, python {python}: each tag names its digest's release"),
+    ("3.13.0", None, 1, "✗ python:{python}-slim names {python}, but"),
+    (None, "", 1, "no release in what it said"),
+])
+def test_the_release_check_asks_each_image_and_fails_on_a_difference(tmp_path, says_python, says_node, status, printed):
+    """The script as CI runs it, with a stand-in for docker: it asks each
+    pinned image by its digest, passes when both say their tag's release,
+    and exits 1 when one says another or nothing."""
+    images = {image.name: image.release for image in base_image_releases.base_images((ROOT / "Dockerfile").read_text())}
+    docker = tmp_path / "docker"
+    docker.write_text(STAND_IN_DOCKER)
+    docker.chmod(0o755)
+    env = os.environ | {
+        "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
+        "SAYS_PYTHON": images["python"] if says_python is None else says_python,
+        "SAYS_NODE": images["node"] if says_node is None else says_node,
+    }
+    ran = subprocess.run([sys.executable, str(ROOT / "scripts" / "base_image_releases.py")],
+                         env=env, capture_output=True, text=True)
+    assert ran.returncode == status, ran.stdout + ran.stderr
+    assert printed.format(**images) in ran.stdout + ran.stderr
+
+
+def test_the_release_check_fails_when_docker_does_and_shows_dockers_own_words(tmp_path):
+    """A pull refused or no daemon: exit 1, never a pass, and Docker's
+    message reaches the log, where CI's reader finds why."""
+    docker = tmp_path / "docker"
+    docker.write_text("#!/bin/sh\necho 'toomanyrequests: slow down' >&2\nexit 125\n")
+    docker.chmod(0o755)
+    env = os.environ | {"PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"}
+    ran = subprocess.run([sys.executable, str(ROOT / "scripts" / "base_image_releases.py")],
+                         env=env, capture_output=True, text=True)
+    assert ran.returncode == 1
+    assert "toomanyrequests: slow down" in ran.stderr and "docker run failed (125)" in ran.stderr
+
+
+def test_dependabot_keeps_the_base_images_within_their_series():
+    """Python 3.13 and Node 24 change only on purpose (MAINTENANCE.md): of the
+    Dockerfile's images Dependabot may propose a newer release of the same
+    series, never the next one. And the frontend is built with the Node CI
+    runs (the Python image has the same check below)."""
+    entries = (ROOT / ".github/dependabot.yml").read_text()
+    docker = re.search(r"- package-ecosystem: docker\n(?:(?!  - package-ecosystem).*\n)*", entries).group(0)
+    assert docker.count("package-ecosystem") == 1
+    rules = dict(re.findall(r'- dependency-name: (\w+)\n\s+update-types: \[(.*?)\]', docker))
+    assert rules == {
+        "python": '"version-update:semver-major", "version-update:semver-minor"',
+        "node": '"version-update:semver-major"',
+    }
+    node = re.search(r"node:(\d+)\.\d+\.\d+-slim@", (ROOT / "Dockerfile").read_text()).group(1)
+    named = {v for w in WORKFLOWS for v in re.findall(r"node-version:\s*[\"']?(\d+)", w.read_text())}
+    assert named == {node}
 
 
 def test_the_image_runs_the_python_ci_names():
@@ -74,7 +202,7 @@ def test_the_image_runs_the_python_ci_names():
     one place and not the others fails here. One job alone runs another on
     purpose: the AI connector's tests on the oldest Python it accepts (#985),
     which is its requires-python's."""
-    image = re.search(r"^FROM python:(\d+\.\d+)-slim@", (ROOT / "Dockerfile").read_text(), re.M).group(1)
+    image = re.search(r"^FROM python:(\d+\.\d+)\.\d+-slim@", (ROOT / "Dockerfile").read_text(), re.M).group(1)
     ci = (ROOT / ".github/workflows/ci.yml").read_text()
     matrix = re.findall(r'"([\d.]+)"', re.search(r"^\s+python: \[(.*?)\]", ci, re.M).group(1))
     assert image == max(matrix, key=lambda v: tuple(map(int, v.split("."))))
