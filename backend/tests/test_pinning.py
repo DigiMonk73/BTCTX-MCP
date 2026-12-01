@@ -9,6 +9,7 @@ each line must also stay in a form Dependabot reads. startos/ keeps Start9's
 template files as they are and is not checked here.
 """
 
+import importlib.util
 import re
 import tomllib
 from pathlib import Path
@@ -35,6 +36,10 @@ INSTALLERS = [ROOT / "Dockerfile", ROOT / "desktop/build-mac.sh", *WORKFLOWS]
 # and the connector under test.
 UNHASHED = {"-r", "requirements-dev.txt", "./mcp_server"}
 
+_spec = importlib.util.spec_from_file_location("base_image_releases", ROOT / "scripts" / "base_image_releases.py")
+base_image_releases = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(base_image_releases)
+
 USES = re.compile(r"^\s*-?\s*uses:\s*[\"']?([^\s\"'#]+)")
 # Dependabot's docker parser only reads a FROM at the start of the line.
 FROM = re.compile(r"^FROM\s+(--platform=\S+\s+)?[^\s@:]+:[^\s@]+@sha256:[0-9a-f]{64}(\s|$)")
@@ -60,9 +65,13 @@ def test_actions_are_pinned_to_a_commit(path):
     assert loose == [], "pin each action to a full commit with its release as a comment: owner/action@<sha> # v1.2.3"
 
 
+def dockerfile_froms() -> list[str]:
+    """Every FROM line of the Dockerfile, however it is indented or cased."""
+    return [line for line in (ROOT / "Dockerfile").read_text().splitlines() if re.match(r"\s*FROM\s", line, re.I)]
+
+
 def test_docker_base_images_are_pinned_by_digest():
-    lines = (ROOT / "Dockerfile").read_text().splitlines()
-    froms = [line for line in lines if line.lstrip().upper().startswith("FROM ")]
+    froms = dockerfile_froms()
     loose = [line for line in froms if not FROM.match(line)]
     assert froms and loose == [], (
         "each FROM starts the line (Dependabot skips an indented one) and pins "
@@ -71,11 +80,12 @@ def test_docker_base_images_are_pinned_by_digest():
 
 
 def test_docker_base_images_name_an_exact_release():
-    """#1008, Start9's packaging guide: the tag beside each digest names the
-    exact release the digest holds (python:3.13.18-slim), so the Dockerfile
-    says which Python and Node the image has. Dependabot moves the two
-    together (.github/dependabot.yml: Python within 3.13, Node within 24)."""
-    froms = [line for line in (ROOT / "Dockerfile").read_text().splitlines() if line.upper().startswith("FROM ")]
+    """#1008, Start9's packaging guide (every FROM in a Dockerfile): the tag
+    beside each digest names an exact release (python:3.13.18-slim), never a
+    series. That it is the release the digest holds can't be told from the
+    text, since Docker reads the digest alone: scripts/base_image_releases.py
+    asks the images, in CI's Docker job."""
+    froms = dockerfile_froms()
     series = [line for line in froms if not EXACT_RELEASE.match(line)]
     assert froms and series == [], f"name the release, python:3.13.18-slim@sha256:…, not its series: {series}"
 
@@ -90,6 +100,47 @@ def test_docker_base_images_name_an_exact_release():
 ])
 def test_what_counts_as_an_exact_release(line, exact):
     assert bool(EXACT_RELEASE.match(line)) is exact
+
+
+def test_the_release_check_reads_every_base_image():
+    """scripts/base_image_releases.py compares each FROM's tag with what its
+    image says: it must find every FROM here, with the release its tag names,
+    or CI's check passes on what it never read."""
+    images = base_image_releases.base_images((ROOT / "Dockerfile").read_text())
+    assert len(images) == len(dockerfile_froms()) == 2
+    assert {image.name for image in images} == set(base_image_releases.VERSION_COMMAND)
+    assert all(image.release and image.tag.startswith(image.release) for image in images)
+
+
+def test_a_tag_that_names_another_release_is_reported():
+    """Docker builds python:3.13.99-slim@<3.13.18's digest> without a word:
+    the check says so, and says nothing when each tag is its image's release."""
+    digest = "sha256:" + "ab" * 32
+    text = f"FROM --platform=$BUILDPLATFORM node:24.22.3-slim@{digest} AS a\nFROM python:3.13.99-slim@{digest} AS b\n" \
+           f"FROM python:3.13-slim@{digest} AS c\n"
+    images = base_image_releases.base_images(text)
+    held = {"node": "24.22.3", "python": "3.13.18"}
+    found = base_image_releases.differences(images, lambda image: held[image.name])
+    assert len(found) == 2
+    assert "python:3.13.99-slim names 3.13.99" in found[0] and "holds 3.13.18" in found[0]
+    assert "python:3.13-slim names no exact release" in found[1]
+    assert base_image_releases.differences(images[:1], lambda image: held[image.name]) == []
+
+
+def test_dependabot_keeps_the_base_images_within_their_series():
+    """Python 3.13 and Node 24 change only on purpose (MAINTENANCE.md): of the
+    Dockerfile's images Dependabot may propose a newer release of the same
+    series, never the next one. And the frontend is built with the Node CI
+    runs (the Python image has the same check below)."""
+    docker = re.search(r"- package-ecosystem: docker\n(?:(?!\n  - package-ecosystem).*\n)*", (ROOT / ".github/dependabot.yml").read_text()).group(0)
+    rules = dict(re.findall(r'- dependency-name: (\w+)\n\s+update-types: \[(.*?)\]', docker))
+    assert rules == {
+        "python": '"version-update:semver-major", "version-update:semver-minor"',
+        "node": '"version-update:semver-major"',
+    }
+    node = re.search(r"node:(\d+)\.\d+\.\d+-slim@", (ROOT / "Dockerfile").read_text()).group(1)
+    named = {v for w in WORKFLOWS for v in re.findall(r"node-version:\s*[\"']?(\d+)", w.read_text())}
+    assert named == {node}
 
 
 def test_the_image_runs_the_python_ci_names():

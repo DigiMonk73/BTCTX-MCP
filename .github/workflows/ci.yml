@@ -329,6 +329,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build image
         run: docker build -t btctx:ci .
+      - name: Each base image's tag names the release its digest holds (#1008)
+        run: python3 scripts/base_image_releases.py
       - name: Run container (throwaway volume)
         run: |
           docker run -d --name btctx -p 8080:80 btctx:ci

@@ -134,10 +134,10 @@ updates:
       - dependency-name: tor-startos
 
   # The Dockerfile's base images, each an exact release (3.13.18-slim) pinned
-  # by digest (#1008): a new build of that release (OS security fixes) or the
-  # series' next release (3.13.19, 24.23.0) comes as a PR that moves tag and
-  # digest together. Python 3.13 and Node 24 change only on purpose
-  # (MAINTENANCE.md).
+  # by digest (#1008). A new build of that release (OS security fixes, while
+  # it is its series' newest) comes as a PR for the digest; the series' next
+  # release (3.13.19, 24.23.0) as a PR that moves tag and digest together.
+  # Python 3.13 and Node 24 change only on purpose (MAINTENANCE.md).
   - package-ecosystem: docker
     directory: /
     target-branch: develop

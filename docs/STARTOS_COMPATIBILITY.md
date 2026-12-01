@@ -26,8 +26,8 @@ back here: `docs/STARTOS-PACKAGE.md`.
 base image pinned by digest (the `FROM` lines name them; Dependabot moves
 both within Node 24 and Python 3.13, `docs/MAINTENANCE.md`):
 
-1. `node:24.x.y-slim`: `npm ci && npm run build` in `frontend/`
-2. `python:3.13.x-slim`: creates the app's user `btctx` (uid and gid 10001)
+1. `node:24.y.z-slim`: `npm ci && npm run build` in `frontend/`
+2. `python:3.13.z-slim`: creates the app's user `btctx` (uid and gid 10001)
    and `/data` (its own, mode 700), `pip install --require-hashes
    --only-binary :all: -r backend/requirements.txt` (the lock, wheels only),
    copies `backend/` to `/app/backend` (compiled, root's: the app can't change

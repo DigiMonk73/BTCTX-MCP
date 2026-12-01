@@ -36,6 +36,8 @@ if [ -z "${DOCKER_CONFIG:-}" ]; then
 fi
 
 docker build -t "$IMAGE" .
+# Docker reads a FROM's digest alone: its tag must name the same release (#1008)
+"$PY" scripts/base_image_releases.py
 docker rm -fv "$NAME" >/dev/null 2>&1 || true
 docker run -d --name "$NAME" -p "127.0.0.1:$PORT:80" "$IMAGE" >/dev/null
 for i in $(seq 1 60); do
