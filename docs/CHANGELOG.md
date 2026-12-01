@@ -202,7 +202,8 @@ All notable changes to BitcoinTX are documented in this file.
   developers, Dependabot ignores that one version, and
   `docs/MAINTENANCE.md`'s "Deferred upgrades" says when to take the next.
   Also taken: docker/login-action v4.8.0 (#1027), which runs only when an
-  image is published.
+  image is published, and jsdom 31.0.1 (#1025), used only by the
+  frontend's unit tests.
 - **A security fix in a tool the frontend's checks use: cross-spawn
   7.1.2** (for #1032). On 1 December an advisory was published for
   cross-spawn 7.0.0 to 7.0.6 (GHSA-ghv9-86vm-4v8m, critical: a command
