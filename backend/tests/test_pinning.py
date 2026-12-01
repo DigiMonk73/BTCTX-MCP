@@ -38,6 +38,9 @@ UNHASHED = {"-r", "requirements-dev.txt", "./mcp_server"}
 USES = re.compile(r"^\s*-?\s*uses:\s*[\"']?([^\s\"'#]+)")
 # Dependabot's docker parser only reads a FROM at the start of the line.
 FROM = re.compile(r"^FROM\s+(--platform=\S+\s+)?[^\s@:]+:[^\s@]+@sha256:[0-9a-f]{64}(\s|$)")
+# A base image's tag names one upstream release, 3.13.18-slim, never a series
+# (3.13-slim), which moves to the next release by itself (#1008)
+EXACT_RELEASE = re.compile(r"^FROM\s+(?:--platform=\S+\s+)?[^\s@:]+:\d+\.\d+\.\d+(?:-[a-z0-9.-]+)?@")
 REQUIREMENT = re.compile(r"^[A-Za-z0-9_.-]+(\[[^\]]+\])?==[^\s#*;,]+(\s*;[^#]*)?(\s+#.*)?$")
 
 
@@ -63,8 +66,30 @@ def test_docker_base_images_are_pinned_by_digest():
     loose = [line for line in froms if not FROM.match(line)]
     assert froms and loose == [], (
         "each FROM starts the line (Dependabot skips an indented one) and pins "
-        f"tag and digest, python:3.13-slim@sha256:…: {loose}"
+        f"tag and digest, python:3.13.18-slim@sha256:…: {loose}"
     )
+
+
+def test_docker_base_images_name_an_exact_release():
+    """#1008, Start9's packaging guide: the tag beside each digest names the
+    exact release the digest holds (python:3.13.18-slim), so the Dockerfile
+    says which Python and Node the image has. Dependabot moves the two
+    together (.github/dependabot.yml: Python within 3.13, Node within 24)."""
+    froms = [line for line in (ROOT / "Dockerfile").read_text().splitlines() if line.upper().startswith("FROM ")]
+    series = [line for line in froms if not EXACT_RELEASE.match(line)]
+    assert froms and series == [], f"name the release, python:3.13.18-slim@sha256:…, not its series: {series}"
+
+
+@pytest.mark.parametrize("line, exact", [
+    ("FROM python:3.13.18-slim@sha256:" + "0" * 64 + " AS backend", True),
+    ("FROM --platform=$BUILDPLATFORM node:24.22.3-slim@sha256:" + "0" * 64 + " AS frontend-builder", True),
+    ("FROM python:3.13-slim@sha256:" + "0" * 64 + " AS backend", False),
+    ("FROM node:24-slim@sha256:" + "0" * 64, False),
+    ("FROM python:slim@sha256:" + "0" * 64, False),
+    ("FROM python:3.13.18-slim", False),  # no digest: the digest test's, and no "@" here either
+])
+def test_what_counts_as_an_exact_release(line, exact):
+    assert bool(EXACT_RELEASE.match(line)) is exact
 
 
 def test_the_image_runs_the_python_ci_names():
@@ -74,7 +99,7 @@ def test_the_image_runs_the_python_ci_names():
     one place and not the others fails here. One job alone runs another on
     purpose: the AI connector's tests on the oldest Python it accepts (#985),
     which is its requires-python's."""
-    image = re.search(r"^FROM python:(\d+\.\d+)-slim@", (ROOT / "Dockerfile").read_text(), re.M).group(1)
+    image = re.search(r"^FROM python:(\d+\.\d+)\.\d+-slim@", (ROOT / "Dockerfile").read_text(), re.M).group(1)
     ci = (ROOT / ".github/workflows/ci.yml").read_text()
     matrix = re.findall(r'"([\d.]+)"', re.search(r"^\s+python: \[(.*?)\]", ci, re.M).group(1))
     assert image == max(matrix, key=lambda v: tuple(map(int, v.split("."))))

@@ -152,7 +152,9 @@ it changes only by pull request:
   connector under test install without hashes.
 - JavaScript: `frontend/package-lock.json` and `startos/package-lock.json`
   (`npm ci` installs exactly what they hold).
-- Docker base images: tag and digest (`python:3.13-slim@sha256:…`). One
+- Docker base images: an exact release and its digest
+  (`python:3.13.18-slim@sha256:…`, #1008: the tag says which Python and
+  Node the digest holds, as Start9's packaging guide asks). One
   package moves on its own: the final stage upgrades the base's
   `ca-certificates` from Debian's security archive (#638), and the build
   checks the one thing that matters, that neither the system's store nor
@@ -230,8 +232,9 @@ the `make lock` command, or when the Mac lock and the backend's disagree.
 updates (`backend/`, `mcp_server/`, `desktop/`, `.github/release-tools/`, the
 dev tools in `requirements-dev.txt`, `frontend/`, `startos/`), majors one per
 PR, one PR for the GitHub Actions in `.github/workflows/`, and one for the
-Dockerfile's base images when their tags get a new build (Python 3.13 and
-Node 24 themselves change only on purpose). CI runs on each. Treat them like
+Dockerfile's base images when their release gets a new build or their
+series a newer release (3.13.18 to 3.13.19, 24.22 to 24.23: tag and digest
+move together; Python 3.13 and Node 24 themselves change only on purpose). CI runs on each. Treat them like
 a hand update: read the changelogs, follow the steps above for PDF packages,
 merge into `develop` (AGENTS.md, "Branches"; `staging`, their target
 until #901, is retired). While 2.0 is built on `2.0`, they reach it only
@@ -257,7 +260,12 @@ hand, after the review (AGENTS.md, "Pull requests").
   bumped by hand (`docs/STARTOS-PACKAGE.md`, "Bumping the SDK"; the SDK brings
   TypeScript and the other build tools). npm: `@types/node` majors too, since
   it moves with the Node that Docker and CI run. Docker: Python minor and major versions and Node majors, so the
-  base images stay `3.13-slim` and `24-slim` and only their digests move.
+  base images stay within Python 3.13 and Node 24: only the release in the
+  series (a tag like `3.13.18-slim` or `24.22.3-slim`) and its digest move,
+  together.
+  When the tag and the digest of a `FROM` are edited by hand, check that
+  they agree: `docker buildx imagetools inspect python:3.13.18-slim`
+  prints the tag's digest.
 - The locked directories (`backend/`, `desktop/`, `.github/release-tools/`)
   are `uv` entries: Dependabot edits the pin in `requirements.in` and
   recompiles `requirements.txt` with the command in its header (so the

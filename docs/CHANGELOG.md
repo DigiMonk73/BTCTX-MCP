@@ -185,6 +185,14 @@ All notable changes to BitcoinTX are documented in this file.
   time the coins left.
 
 ### Development
+- **The Docker image's base images are named by their exact release**
+  (#1008). The `Dockerfile` pinned each base image by digest, but its tags
+  named only a series, `python:3.13-slim` and `node:24-slim`. They now name
+  the release each digest already held, `python:3.13.18-slim` and
+  `node:24.22.3-slim`, as Start9's packaging guide asks of a package's
+  image: the same two images, byte for byte, so nothing in BitcoinTX
+  changes. Dependabot moves tag and digest together, within Python 3.13
+  and Node 24, and `test_pinning.py` refuses a tag that names a series.
 - **Claude Code's local settings file stays out of a commit and out of the
   image, on any computer.** Claude Code saves every "don't ask again"
   command, whole, in `.claude/settings.local.json`, so a token typed into
