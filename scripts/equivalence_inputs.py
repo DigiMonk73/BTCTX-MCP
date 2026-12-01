@@ -259,6 +259,17 @@ ENTRY_ACQUIRED_ROW = {"date": "2025-07-06T15:00:00Z", "type": "Deposit", "amount
                       "to_account": "Wallet", "source": "MyBTC", "cost_basis_usd": "100"}
 ENTRY_ACQUIRED = ("05/03/2021", "05/13/2021", "2021-05-03", "2021-03-14T02:30:00", "2021-03-14 00:30:00")
 
+# An inheritance left without a value (#1042), previewed as the AI's row, with hourly prices
+# stored first: the hour of noon on 28 February 2025 in each of this check's tax timezones
+# (New York, UTC, Chicago, Tokyo), a different price each, and no hour for 5 March. Before, both
+# took their date of death's 00:00 UTC day price; now the first takes its own timezone's noon,
+# and the second the day's price still.
+INHERITED_ROW = {"date": "2025-07-06T15:00:00Z", "type": "Deposit", "amount": "0.5", "from_account": "External",
+                 "to_account": "Wallet", "source": "Inherited"}
+INHERITED_DEATHS = ("2025-02-28", "2025-03-05")
+INHERITED_NOON_HOURS = {"2025-02-28T17:00:00+00:00": "84000.00", "2025-02-28T12:00:00+00:00": "82000.00",
+                        "2025-02-28T18:00:00+00:00": "85000.00", "2025-02-28T03:00:00+00:00": "81000.00"}
+
 # MCP list_transactions filters.
 MCP_LIST_FILTERS = (
     {},

@@ -16,7 +16,7 @@ import json
 import re
 import shutil
 import time
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import httpx
@@ -285,6 +285,8 @@ def _ledger_snapshot(work: Path, name: str, zone: str, txs) -> dict:
     with instance.trial():
         snap["entries"] = _entry_import(instance.client)
     with instance.trial():
+        snap["inherited"] = _inherited_previews(instance)
+    with instance.trial():
         snap["recalculated"] = _recalculated(instance)
     return snap
 
@@ -398,6 +400,18 @@ def _river_import(client) -> dict:
         if isinstance(preview["body"], dict) else []
     execute = answer(client.post("/api/import/river/execute", json={"rows": ok}))
     return {"preview": preview, "execute": execute, "after": answer(client.get("/api/transactions"))}
+
+
+def _inherited_previews(instance: Instance) -> list:
+    """An inheritance left without a value, previewed for each date of death
+    with the hourly prices of inputs.INHERITED_NOON_HOURS stored (#1042)."""
+    with instance.engine.begin() as con:
+        for hour, usd in inputs.INHERITED_NOON_HOURS.items():
+            con.execute(text("INSERT INTO btc_price_hourly (hour, usd, source) VALUES (:hour, :usd, 'bitstamp')"),
+                        {"hour": int(datetime.fromisoformat(hour).timestamp()), "usd": usd})
+    return [answer(instance.client.post("/api/import/entries/preview",
+                                        json={"rows": [{**inputs.INHERITED_ROW, "acquired_at": death}]}))
+            for death in inputs.INHERITED_DEATHS]
 
 
 def _entry_import(client) -> dict:
