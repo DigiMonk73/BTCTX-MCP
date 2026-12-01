@@ -17,6 +17,7 @@ from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
 from collections import defaultdict
+from typing import NamedTuple
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session, joinedload, selectinload
@@ -153,13 +154,24 @@ def _prices_at_the_day(tx_data: dict) -> bool:
     return tx_data.get("price_moment") == "day" or bool(imported and not tx_data.get("price_moment"))
 
 
-def values_the_save_prices(tx_data: dict, db: Session) -> list[tuple[str, datetime, str]]:
+class PricedValue(NamedTuple):
+    """A value a save fills from the BTC price: its field, the moment it's
+    priced at and whether at the "hour" or the "day". An "hour" falls back
+    to its UTC day's price, as _price_at does, or to `else_day`'s when it
+    names one: an inheritance's date of death, which isn't always noon's UTC
+    day (date_of_death_price)."""
+    field: str
+    when: datetime
+    at: str
+    else_day: date | None = None
+
+
+def values_the_save_prices(tx_data: dict, db: Session) -> list[PricedValue]:
     """
     The values a new transaction's save fills from the BTC price, and won't
-    save without (#125): (the field, the moment it's priced at, "hour" or
-    "day"). An "hour" falls back to that day's price, as _price_at does.
+    save without (#125), each a PricedValue.
     These are a BTC fee's USD value, an income, rebate or inherited
-    deposit's basis (an inheritance's at its date of death), and a Spent's
+    deposit's basis (an inheritance's at noon on its date of death), and a Spent's
     proceeds, each left out (neither proceeds_usd nor gross_proceeds_usd
     given). A gift's value is filled only when there is a price, so it's
     never one. An edit's row whose save leaves the deposit's value as it is
@@ -171,16 +183,24 @@ def values_the_save_prices(tx_data: dict, db: Session) -> list[tuple[str, dateti
     if _valued_at_receipt(tx_data, db) and Decimal(tx_data.get("cost_basis_usd") or 0) <= 0 \
             and Decimal(tx_data.get("amount") or 0) > 0 and not tx_data.get(_BASIS_KEPT):
         if _is_inherited(tx_data):
-            day = date_of_death(tx_data.get("acquired_at") or moment, db)
-            values.append(("cost_basis_usd", datetime(day.year, day.month, day.day, tzinfo=timezone.utc), "day"))
+            values.append(_inheritance_priced(date_of_death(tx_data.get("acquired_at") or moment, db), db))
         else:
-            values.append(("cost_basis_usd", moment, at))
+            values.append(PricedValue("cost_basis_usd", moment, at))
     if _has_btc_fee(tx_data) and tx_data.get("fee_usd") is None:
-        values.append(("fee_usd", moment, at))
+        values.append(PricedValue("fee_usd", moment, at))
     if (_is_spent(tx_data) and account_book(db).is_btc(tx_data.get("from_account_id"))
             and tx_data.get("proceeds_usd") is None and tx_data.get("gross_proceeds_usd") is None):
-        values.append(("proceeds_usd", moment, _spent_proceeds_moment(tx_data, at)))
+        values.append(PricedValue("proceeds_usd", moment, _spent_proceeds_moment(tx_data, at)))
     return values
+
+
+def _inheritance_priced(day: date, db: Session) -> PricedValue:
+    """An inheritance's value, as date_of_death_price prices it: at noon's
+    hour on its date of death, else at that date's day."""
+    noon = noon_on(day, db)
+    if noon is None:
+        return PricedValue("cost_basis_usd", _start_of_day(day), "day")
+    return PricedValue("cost_basis_usd", noon, "hour", day)
 
 
 # An edit's row (edited_inputs) whose save leaves a deposit's value as it is (#653)
@@ -877,7 +897,11 @@ def price_used(tx: Transaction, db: Session, years: dict | None = None) -> dict 
         return None
     when = tx.timestamp
     if _is_inherited({"source": tx.source}) and tx.acquired_at is not None:
-        when = date_of_death(tx.acquired_at, db)  # a date: its day's price (#154, #177)
+        # A date: noon on it in the tax timezone, or its own day's price for
+        # one valued where no hour had one, or before 2.0.4 (#154, #177, #1042)
+        when = date_of_death(tx.acquired_at, db)
+        if tx.price_moment == "hour":
+            when = noon_on(when, db) or when
     found = hourly_prices.stored_price_at(db, when, tx.price_moment, years)
     if found is None or not any(abs(found.usd * btc - usd) <= CENT for _field, usd, btc in values):
         return None
@@ -1236,7 +1260,7 @@ def _moment_the_edit_prices_at(row: dict, keeps_the_day: bool, db: Session, book
     date of death's day."""
     if keeps_the_day:
         return "day"
-    priced = {field for field, _when, _at in values_the_save_prices(row, db)}
+    priced = {value.field for value in values_the_save_prices(row, db)}
     return "hour" if _gift_left_blank(row, book) or priced - {"proceeds_usd"} else row["price_moment"]
 
 
@@ -1269,7 +1293,10 @@ def _moments_priced(db: Session, rows: list[dict]) -> set[tuple[datetime, bool]]
     book = account_book(db)
     moments = set()
     for row in rows:
-        moments |= {(when, at == "day") for _field, when, at in values_the_save_prices(row, db)}
+        for value in values_the_save_prices(row, db):
+            moments.add((value.when, value.at == "day"))
+            if value.else_day is not None:  # the day an inheritance's value falls back to
+                moments.add((_start_of_day(value.else_day), True))
         if _gift_left_blank(row, book):
             moments.add((row.get("timestamp") or datetime.now(timezone.utc), _prices_at_the_day(row)))
     return moments
@@ -2098,12 +2125,37 @@ def original_date(when: date | datetime, tz) -> date:
 
 
 def date_of_death_price(db: Session, when: date | datetime) -> hourly_prices.Priced:
-    """An inheritance's price: the date of death has no hour, so that date's
-    00:00 UTC price (price_history.daily_price), marked "day". 422 when
-    there's none."""
+    """
+    An inheritance's price: the date of death has no hour, so the price of
+    noon on it in the tax timezone (that hour's opening price, marked
+    "hour"), as every date without a time is read. Before 2.0.4 it was the
+    date's 00:00 UTC price, which west of UTC is the evening before the
+    date of death (#1042, IRC §1014(a)(1): the value at the date of death).
+    Where no hour has a price, the date's own 00:00 UTC price still
+    (price_history.daily_price, marked "day"), never the price of noon's UTC
+    day: 13 hours ahead of UTC that is the day before. 422 when there's
+    neither.
+    """
     day = date_of_death(when, db)
-    return hourly_prices.Priced(price_history.daily_price(db, day), "day",
-                                datetime(day.year, day.month, day.day, tzinfo=timezone.utc))
+    noon = noon_on(day, db)
+    at_noon = hourly_prices.hour_price(db, noon) if noon is not None else None
+    if at_noon is not None:
+        return at_noon
+    return hourly_prices.Priced(price_history.daily_price(db, day), "day", _start_of_day(day))
+
+
+def noon_on(day: date, db: Session) -> datetime | None:
+    """Noon on a date of death in the tax timezone, in UTC: the moment an
+    inheritance left without a value is priced at (#1042). None for a date
+    at the edge of the years a date can hold, which no hour has a price for."""
+    try:
+        return local_noon_utc(day, get_tax_timezone(db))
+    except DateOutOfRange:
+        return None
+
+
+def _start_of_day(day: date) -> datetime:
+    return datetime(day.year, day.month, day.day, tzinfo=timezone.utc)
 
 
 def _valued_at_receipt(tx_data: dict, db: Session) -> bool:

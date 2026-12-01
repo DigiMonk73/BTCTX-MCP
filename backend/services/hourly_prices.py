@@ -109,14 +109,21 @@ def price_at(db: Session, when: datetime) -> Priced:
     reads as noon in the tax timezone) takes the day's price, marked as
     such; a later day has none (422).
     """
-    hour = hour_of(when)
-    found = hourly_price(db, when)
-    if found is not None:
-        return Priced(found[0], "hour", _utc(hour), found[1])
+    at_the_hour = hour_price(db, when)
+    if at_the_hour is not None:
+        return at_the_hour
     usd = price_history.daily_price(db, when)
     day = price_history.utc_day(when)
     return Priced(usd, "day", datetime(day.year, day.month, day.day, tzinfo=timezone.utc),
                   price_history.stored_source(db, day) or "")
+
+
+def hour_price(db: Session, when: datetime) -> Priced | None:
+    """The price of `when`'s hour alone, None when there's none: for a caller
+    with a day of its own to fall back on (an inheritance's date of death,
+    which isn't always noon's UTC day, #1042)."""
+    found = hourly_price(db, when)
+    return None if found is None else Priced(found[0], "hour", _utc(hour_of(when)), found[1])
 
 
 def stored_price_at(db: Session, when: date | datetime, moment: str, years: dict | None = None) -> Priced | None:

@@ -40,6 +40,7 @@ from backend.services.transaction import (
     find_prices_first,
     original_date_problem,
     sell_fee_problem,
+    PricedValue,
     values_the_save_prices,
     text_problem,
     timestamp_problem,
@@ -198,11 +199,11 @@ def _unpriced(tx_data: dict[str, Any], db: Session, years: dict) -> tuple[list[s
     to be had, by the first such value's day; None when every one has a
     price, or may get one."""
     missing = []  # (column, day, why): the stored price looked for only when the import couldn't ask for one
-    for column, when, moment in values_the_save_prices(tx_data, db):
-        day = price_history.utc_day(when)
+    for value in values_the_save_prices(tx_data, db):
+        day = value.else_day or price_history.utc_day(value.when)
         why = _why_unpriced(day)
-        if why is not None and not _price_stored(db, when, moment, years):
-            missing.append((column, day, why))
+        if why is not None and not _price_stored(db, value, years):
+            missing.append((value.field, day, why))
     if not missing:
         return None
     _, day, why = missing[0]
@@ -212,11 +213,13 @@ def _unpriced(tx_data: dict[str, Any], db: Session, years: dict) -> tuple[list[s
     return columns, f"Needs the BTC price of {day.isoformat()}{named}, {why[0]}: fill {it}.{why[1]}"
 
 
-def _price_stored(db: Session, when: datetime, moment: str, years: dict) -> bool:
+def _price_stored(db: Session, value: PricedValue, years: dict) -> bool:
     """Whether the price the save would use is here without a request: the
-    hour's (else, as _price_at falls back, the day's), or the day's."""
-    return hourly_prices.stored_price_at(db, when, moment, years) is not None \
-        or (moment == "hour" and hourly_prices.stored_price_at(db, when, "day", years) is not None)
+    hour's (else, as the save falls back, its day's: an inheritance's date of
+    death's), or the day's."""
+    day = value.else_day or value.when
+    return hourly_prices.stored_price_at(db, value.when, value.at, years) is not None \
+        or (value.at == "hour" and hourly_prices.stored_price_at(db, day, "day", years) is not None)
 
 
 def _why_unpriced(day) -> tuple[str, str] | None:

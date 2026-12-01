@@ -94,8 +94,8 @@ def test_noon_is_the_tax_timezones_on_the_date_of_death(ledger, zone, noon, deco
 
 def test_in_summer_noon_follows_the_clocks(ledger):
     # Daylight time: noon in New York on 1 July is 16:00 UTC, an hour earlier than in winter
-    client = ledger("America/New_York", {"2025-07-01T16:00": 84000, "2025-07-01T17:00": 61000})
-    assert priced(inherit(client, death="2025-07-01")) == ("42000.00", True, "hour", "2025-07-01T16:00:00Z")
+    client = ledger("America/New_York", {"2024-07-01T16:00": 84000, "2024-07-01T17:00": 61000})
+    assert priced(inherit(client, death="2024-07-01")) == ("42000.00", True, "hour", "2024-07-01T16:00:00Z")
 
 
 @pytest.mark.parametrize("zone", ["America/New_York", "UTC", "Pacific/Auckland", "Etc/GMT+12"])
