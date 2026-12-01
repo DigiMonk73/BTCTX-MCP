@@ -36,7 +36,6 @@ All notable changes to BitcoinTX are documented in this file.
   the Transfer the guide offered included: delete the sale that belongs to
   the other exchange, move the purchase (or add the Transfer), add the
   sale again there.
-
 - **An inheritance left without a value is valued at noon on the date of
   death, not the evening before** (#1042, `tax-figures`; the owner's "Yes,
   midday", 2026-12-01). **What was wrong:** an inherited deposit whose value
