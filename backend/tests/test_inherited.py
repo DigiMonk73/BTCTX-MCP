@@ -232,7 +232,7 @@ def test_a_csv_row_needs_the_date_of_death_and_says_how_a_blank_value_is_priced(
     assert [(e["column"], e["message"]) for e in missing["errors"]] == [("acquired_at", INHERITED_NEEDS_DATE)]
     blank = csv_preview("2025-06-01T12:00:00Z,Deposit,0.01,External,Wallet,,,,,Inherited,,,,,,,,2025-02-28")
     assert blank["errors"] == []
-    assert "valued at the BTC price on the date of death" in blank["warnings"][0]["message"]
+    assert "valued at the BTC price at noon on the date of death" in blank["warnings"][0]["message"]
 
 
 def test_a_csv_round_trip_keeps_it():

@@ -764,8 +764,9 @@ def _revalue_income_deposit(tx: Transaction, tx_data: dict, db: Session) -> None
     from a source that takes its basis otherwise (a cost, a value when
     received, a value at the date of death: _valued_otherwise), it's valued
     again unless the edit states another value above $0 (#998, #999). One that came from a price, or a blank or $0 one (the form sends 0
-    for a blank), is valued again at the hour's price (an inheritance: its
-    date of death's day price) when the edit changes what it depends on:
+    for a blank), is valued again at the hour's price (an inheritance: the
+    price of noon on its date of death, date_of_death_price) when the edit
+    changes what it depends on:
     the account, amount or hour (date of death), or a source not
     valued at receipt becoming one (_income_inputs_changed). A type change
     makes the row's figure its own, typed.
@@ -1163,8 +1164,11 @@ def find_prices_first(db: Session, rows: list[dict]) -> None:
         return
     db.info[hourly_prices.WARMING] = True
     try:
-        for when, at_the_day in sorted(_moments_priced(db, rows)):
+        for when, at_the_day, death in sorted(_moments_priced(db, rows), key=lambda moment: moment[:2]):
             try:
+                if death is not None:
+                    date_of_death_price(db, death)  # noon's hour, else that date's day: what its save asks
+                    continue
                 with _priced_at_the_day(db, at_the_day):
                     _price_at(when, db)
             except HTTPException:
@@ -1256,8 +1260,8 @@ def _moment_the_edit_prices_at(row: dict, keeps_the_day: bool, db: Session, book
     prices take (_price_for). A Spent's proceeds take their moment from
     _spent_proceeds_moment: the hour without a fee or with a typed one, and
     with a priced fee kept, the fee's moment, which is the one this gives
-    (the day above, or the row's own). An inheritance's value is always its
-    date of death's day."""
+    (the day above, or the row's own). An inheritance's value is priced at
+    noon on its date of death whatever the row keeps (date_of_death_price)."""
     if keeps_the_day:
         return "day"
     priced = {value.field for value in values_the_save_prices(row, db)}
@@ -1286,19 +1290,17 @@ def _blank_what_the_save_prices(row: dict, tx: Transaction, edit: dict, db: Sess
         row["fmv_usd"] = None
 
 
-def _moments_priced(db: Session, rows: list[dict]) -> set[tuple[datetime, bool]]:
+def _moments_priced(db: Session, rows: list[dict]) -> set[tuple[datetime, bool, date | None]]:
     """When the rows' values filled from a price are priced, as (the moment,
-    whether at the day): those a save won't do without
-    (values_the_save_prices), and a gift's blank value (_value_blank_gift)."""
+    whether at the day, an inheritance's date of death): those a save won't
+    do without (values_the_save_prices), and a gift's blank value
+    (_value_blank_gift)."""
     book = account_book(db)
     moments = set()
     for row in rows:
-        for value in values_the_save_prices(row, db):
-            moments.add((value.when, value.at == "day"))
-            if value.else_day is not None:  # the day an inheritance's value falls back to
-                moments.add((_start_of_day(value.else_day), True))
+        moments |= {(value.when, value.at == "day", value.else_day) for value in values_the_save_prices(row, db)}
         if _gift_left_blank(row, book):
-            moments.add((row.get("timestamp") or datetime.now(timezone.utc), _prices_at_the_day(row)))
+            moments.add((row.get("timestamp") or datetime.now(timezone.utc), _prices_at_the_day(row), None))
     return moments
 
 
@@ -2181,8 +2183,9 @@ def _value_at_receipt(tx_data: dict, db: Session) -> bool:
     receipt, which for income is also the income on the tax report (a rebate
     is never income, #98); an inherited one, its value on the date of death
     (IRC §1014; never income, #154). Entered without one (blank, or the
-    form's 0), value it at the hour's BTC price (an inheritance: the date of
-    death's day price; its moment in tx_data["price_moment"]) instead of
+    form's 0), value it at the hour's BTC price (an inheritance: the price
+    of noon on the date of death, date_of_death_price; its moment in
+    tx_data["price_moment"]) instead of
     saving $0; refuse to save when no price is available. Returns True when
     it filled cost_basis_usd.
     """

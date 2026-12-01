@@ -64,7 +64,8 @@ marked "priced") is worked out from the stored-price fixture
 (testdata/reference_prices.json), as the app fills it at save (AGENTS.md,
 "Prices", and the rules for income, rebates, inheritances, gifts, spends and
 fees): the amount at the opening price of its UTC hour, else of its UTC day
-(an inheritance's at its date of death's day), rounded to the cent with an
+(an inheritance's at the hour of noon on its date of death in the tax
+timezone, else at that date's own day), rounded to the cent with an
 exact half cent to the even cent (#556). A value with no price stops the
 replay, as the app refuses the row.
 
@@ -342,9 +343,9 @@ def with_values_from_prices(tx: dict, accounts: dict[int, Account], prices: dict
     into_btc = accounts.get(tx["to_account_id"]) is not None and accounts[tx["to_account_id"]].currency == "BTC"
     if tx["type"] == "Deposit" and tx.get("source") in VALUED_AT_RECEIPT and into_btc \
             and _money(tx.get("cost_basis_usd")) == 0:
-        # An inheritance is valued at the death (IRC §1014): its date of death's price
-        death = _noon_of(tx["acquired_at"], zone).astimezone(zone).date() if tx["source"] == "Inherited" else None
-        filled["cost_basis_usd"] = _priced(btc, tx, prices, day=death)
+        # An inheritance is valued at the death (IRC §1014): noon on its date of death
+        death = _noon_of(tx["acquired_at"], zone) if tx["source"] == "Inherited" else None
+        filled["cost_basis_usd"] = _priced(btc, tx, prices, death=(death, zone) if death else None)
     if tx["type"] == "Withdrawal" and tx.get("purpose") == "Spent" and tx.get("gross_proceeds_usd") in (None, ""):
         filled["gross_proceeds_usd"] = _priced(btc, tx, prices)
     if tx["type"] == "Withdrawal" and tx.get("purpose") in NOT_SALES and tx.get("fmv_usd") in (None, ""):
@@ -354,14 +355,17 @@ def with_values_from_prices(tx: dict, accounts: dict[int, Account], prices: dict
     return filled
 
 
-def _priced(btc: Fraction, tx: dict, prices: dict, day: date | None = None) -> str:
-    """`btc` at the price of the row's UTC hour, else of its UTC day (or of
-    `day`'s, given), to the cent: an exact half cent to the even cent."""
-    when = _moment(tx["timestamp"])
+def _priced(btc: Fraction, tx: dict, prices: dict, death: tuple[datetime, ZoneInfo] | None = None) -> str:
+    """`btc` at the price of the row's UTC hour, else of its UTC day, to the
+    cent: an exact half cent to the even cent. An inheritance (`death`: noon
+    on its date of death, and the tax timezone) at the price of that noon's
+    UTC hour, else of the date of death's own day, which is the date in the
+    tax timezone and not always noon's UTC day (#1042)."""
+    when = _moment(tx["timestamp"]) if death is None else death[0]
+    fallback_day = when.date() if death is None else death[0].astimezone(death[1]).date()
     hours = {_moment(h["hour"]): h["usd"] for h in prices["hours"]}
     days = {date.fromisoformat(d["day"]): d["usd"] for d in prices["days"]}
-    usd = days.get(day) if day is not None else hours.get(when.replace(minute=0, second=0, microsecond=0),
-                                                            days.get(when.date()))
+    usd = hours.get(when.replace(minute=0, second=0, microsecond=0), days.get(fallback_day))
     if usd is None:
         raise ValueError(f"No stored price for the {tx['type']} of {tx['timestamp']}: the app refuses it.")
     value = btc * Fraction(Decimal(usd))

@@ -4,8 +4,9 @@ prices, every value BitcoinTX filled in itself (an income or rebate
 deposit's basis, a Spent's proceeds, a BTC fee's value; from #255 also a
 gift's, donation's or lost coins' value) came from the day's
 00:00 UTC price; those transactions are marked price_moment "day". An
-inheritance is left out: its value is the date of death's day price by rule
-(#173), not one the hour would make closer. hourly_changes() lists the ones the price of their hour would
+inheritance is left out: its value is its date of death's, not its own
+hour's (#173); one valued before 2.0.4 at that date's 00:00 UTC price stays
+as it is until an edit prices it again (#1042). hourly_changes() lists the ones the price of their hour would
 change; nothing changes until the owner applies them (apply_hourly_prices,
 login only): a backup copy first, then each picked transaction's priced
 values at its hour's price, marked "hour", and a recalculation. Typed
@@ -59,7 +60,7 @@ def _changes(db: Session, ids, year: int | None, price_of) -> list[dict[str, Any
     book = account_book(db)
     for t in q.order_by(Transaction.timestamp, Transaction.id).all():
         if normalized(t.source) == INHERITED_SOURCE:
-            continue  # valued at the date of death's day by rule
+            continue  # valued at its date of death, never at its own hour (#173, #1042)
         tax_year = local_date(t.timestamp, tz).year
         if year is not None and tax_year != year:
             continue

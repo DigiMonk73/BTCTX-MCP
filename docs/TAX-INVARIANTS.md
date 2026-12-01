@@ -152,9 +152,16 @@ map.
 - **Inherited** (source Inherited, #154): basis = value on the date of death
   (IRC §1014), the deposit's required `acquired_at`, which also dates its lot;
   valued like income deposits but on that date (`VALUED_AT_RECEIPT`: typed, or
-  that day's price, priced again when the date of death changes; the date is
-  the one entered, stored as a date that no tax timezone change moves,
-  `transaction.date_of_death`, #177, #185), never income. Every disposal of its
+  the price of noon on that date in the tax timezone, the hour's opening
+  price, as every date without a time is read; where no hour has a price,
+  that date's own 00:00 UTC price, never the price of noon's UTC day
+  (`transaction.date_of_death_price`, #1042, the owner's "Yes, midday",
+  2026-12-01). Before 2.0.4 it was always the date's 00:00 UTC price, the
+  evening before west of UTC: a value saved then stays, marked "day", until
+  an edit prices it again (the date of death, the amount or the account
+  changes); a recalculation never does. The date is the one entered, stored
+  as a date that no tax timezone change moves, `transaction.date_of_death`,
+  #177, #185), never income. Every disposal of its
   coins is long-term (§1223(9)) with INHERITED in Form 8949 column (b):
   `bitcoin_lots.inherited`, kept through transfers. Ledger Review doesn't
   compare its value with the day's price (an estate's value can rightly

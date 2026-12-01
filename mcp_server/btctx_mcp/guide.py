@@ -111,7 +111,10 @@ Deposit: External -> any account
     Inherited = inherited from someone who died. acquired_at = the date of
                death (REQUIRED: ask). cost_basis_usd = their value on that
                date, or on the estate's alternate valuation date if it
-               chose one (left out: the date of death's price); if the
+               chose one. If the estate valued the coins (its tax
+               return, an appraisal), send that value: it is the basis.
+               Left out: the price at noon on the date of death in the
+               tax timezone, a stand-in for when there is none. If the
                estate's Form 8971, Schedule A, gives a value marked as
                having increased the estate tax, the basis can't be more:
                use it. Always long-term, with INHERITED in Form 8949's
@@ -371,8 +374,9 @@ none; the IRS asks for one only "if available".
    2024-03-01 (Bitstamp)". Its values name the fields as list_transactions
    shows them: a Spent's gross_proceeds_usd is before its fee (proceeds_usd
    after it), and a fee_usd values fee_amount, not amount. Moment "day"
-   means that day's 00:00 UTC price; an Inherited deposit's is its date of
-   death's. With values but no "at", the stored price no longer gives that
+   means that day's 00:00 UTC price. An Inherited deposit's price is noon's
+   on its date of death in the tax timezone ("hour"), or that date's 00:00
+   UTC price ("day": no hourly price, or valued before 2.0.4). With values but no "at", the stored price no longer gives that
    value (priced elsewhere, e.g. imported): say only that it came from a
    price.
 3. Only after the user confirms, call add_transactions with the same rows

@@ -1166,7 +1166,8 @@ def _fee_currency_rules(row: _Row):
 
 # What a blank value in a deposit valued when acquired becomes, by source
 _VALUED_AS = {
-    INHERITED_SOURCE: "the BTC price on the date of death in acquired_at (its cost basis, not income)",
+    INHERITED_SOURCE: ("the BTC price at noon on the date of death in acquired_at, in the tax timezone (its cost"
+                       " basis, not income; if the estate valued the coins, type that value)"),
     "rebate": "that hour's BTC price (its market value at receipt, a rebate, not income)",
 }
 

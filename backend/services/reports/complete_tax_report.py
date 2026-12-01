@@ -971,7 +971,9 @@ class _TaxReport:
             "hourly opening price, downloaded by BitcoinTX and checked against fingerprints published with it, "
             "or your own Mempool server's record of that hour. Where it had no hourly price (before 2013, or "
             "none on this install), and for a value filled in before hourly prices, it used that day's 00:00 "
-            "UTC price; an inheritance is valued at its date of death's 00:00 UTC price. The values it filled in "
+            "UTC price. An inheritance is valued at the price of noon on its date of death in the tax timezone "
+            "(that date's 00:00 UTC price where there was no hourly price, or when it was valued before "
+            "BitcoinTX 2.0.4). The values it filled in "
             "(income, rebates, inherited coins, spends, gifts, donations, lost coins and network fees), and the "
             "price each used, are listed below.",
             "IRS rules measure fair market value at the date and time of each transaction (Treas. Reg. "

@@ -307,7 +307,7 @@ export function blankPriceSource(st: PriceStatus, ctx: StatusContext): string {
 }
 
 /**
- * The same for a day's price (an inheritance's, on the date of death): what
+ * The same for a day's price (an inheritance's date of death, where no hour has one): what
  * to do where nobody is asked, your Mempool alone hasn't that day, or Tor
  * keeps past prices from downloading; "" where the day's price is found (#208).
  */

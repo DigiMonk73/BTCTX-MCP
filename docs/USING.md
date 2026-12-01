@@ -266,8 +266,15 @@ entries come out right.
     favour. The cautious reading is income: use Reward.
   - **Inherited**: the **Date of death** is required, and the basis is the
     value on it (or on the estate's alternate valuation date, if it chose
-    one; left blank, the date of death's price). Any sale of those coins is
-    long-term.
+    one). If the estate valued the coins (on its tax return, on a Schedule
+    A of Form 8971 it gave you, or for a state's inheritance tax), type
+    that value: under the tax rules it is the basis. Left blank, BitcoinTX
+    uses the price at noon on the date of death in your tax timezone (the
+    price when that hour began; where it has no hourly price, that date's
+    00:00 UTC price). Before 2.0.4 a blank value took the date's 00:00 UTC
+    price, which in the Americas is the evening before; a value saved then
+    stays as it is unless you change the deposit's date of death, amount or
+    account. Any sale of those coins is long-term.
   - Changing a saved deposit's Source between these clears **Cost Basis**
     when the value means something else under the new source: to MyBTC,
     Gift or N/A from a source valued from the price, Save asks for what

@@ -166,3 +166,59 @@ def test_a_csv_row_left_blank_takes_noons_price(ledger):
     assert r.status_code == 200, r.text
     deposit = next(t for t in client.get("/api/transactions").json() if t["type"] == "Deposit")
     assert priced(deposit) == ("42000.00", True, "hour", "2025-02-28T17:00:00Z")
+
+
+def test_the_complete_tax_report_says_which_price_valued_it(ledger, test_engine):
+    from backend.services.reports.reporting_core import generate_report_data
+
+    client = ledger("America/New_York", {"2025-02-28T17:00": 84000})
+    inherit(client)  # noon's hour
+    inherit(client, death="2025-02-27")  # no hour for that noon: the 27th's own day price
+    with sessionmaker(bind=test_engine)() as db:
+        listed = [(row["usd"], row["priced_at"]) for row in generate_report_data(db, 2025)["priced_values"]]
+    assert listed == [
+        (42000.0, "Noon on its date of death (2025-02-28) in the tax timezone: when that hour began "
+                  "(2025-02-28 17:00 UTC), Bitstamp"),
+        (35000.0, "Its date of death's (2025-02-27) 00:00 UTC price"),
+    ]
+
+
+@pytest.mark.parametrize("zone, hours, value", [
+    # Noon in New York on the 28th is 17:00 UTC
+    ("America/New_York", {"2025-02-28T17:00:00Z": "84000", "2025-02-28T00:00:00Z": "61000"}, "42000.00"),
+    # In Auckland it is 23:00 UTC on the 27th
+    ("Pacific/Auckland", {"2025-02-27T23:00:00Z": "84000", "2025-02-28T12:00:00Z": "61000"}, "42000.00"),
+    # No hour for that noon: the 28th's own day, never the 27th's (noon's UTC day in Auckland)
+    ("Pacific/Auckland", {"2025-02-28T12:00:00Z": "61000"}, "40000.00"),
+    ("America/New_York", {}, "40000.00"),
+])
+def test_the_second_calculation_prices_it_by_the_same_rule_in_its_own_code(zone, hours, value):
+    from zoneinfo import ZoneInfo
+
+    from backend.tests.independent_calc import independent_figures
+
+    independent = independent_figures()
+    prices = {"hours": [{"hour": hour, "usd": usd} for hour, usd in hours.items()],
+              "days": [{"day": day.isoformat(), "usd": str(usd)} for day, usd in DAYS.items()]}
+    row = {"type": "Deposit", "timestamp": "2025-06-01T12:00:00Z", "from_account_id": EXTERNAL,
+           "to_account_id": WALLET, "amount": "0.5", "fee_amount": "0", "fee_currency": "BTC",
+           "source": "Inherited", "acquired_at": DEATH}
+    filled = independent.with_values_from_prices(row, independent.read_accounts({}), prices, ZoneInfo(zone))
+    assert filled["cost_basis_usd"] == value
+
+
+def test_a_csv_file_is_told_which_days_price_is_missing_by_the_date_of_death(ledger, monkeypatch):
+    """With nobody to ask and no price stored, the preview names the date of
+    death, not noon's UTC day (in Auckland, the day before)."""
+    from backend.services import outbound
+
+    client = ledger("Pacific/Auckland")
+    monkeypatch.setattr(outbound, "_current", outbound.NetworkSettings(price_source="off"))  # Nobody
+    header = client.get("/api/import/template").text.splitlines()[0]
+    row = dict.fromkeys(header.split(","), "")
+    row.update(date="2025-06-01T12:00:00Z", type="Deposit", amount="0.5", from_account="External",
+               to_account="Wallet", source="Inherited", acquired_at=DEATH)
+    body = header + "\n" + ",".join(row[name] for name in header.split(",")) + "\n"
+    preview = client.post("/api/import/preview", files={"file": ("l.csv", body.encode(), "text/csv")}).json()
+    said = " ".join(item["message"] for item in preview["errors"] + preview["warnings"])
+    assert "Needs the BTC price of 2025-02-28" in said, preview
