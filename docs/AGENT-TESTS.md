@@ -515,7 +515,7 @@ Start from the `clean` snapshot.
     the form to refuse it: "Enter this deposit's cost basis (type 0 if
     unknown)."
   - Sell 5 BTC for `500000`. Expect "Not enough BTC to sell 5.00000000
-    BTC".
+    BTC from Exchange BTC on 2025-07-01".
 - **GLD-5** Edit #3 (the 2023-03-01 Buy). Expect: "Edit Transaction", with
   the Transaction Type select disabled. Change Amount USD to `13000` and
   click **Update transaction**. Expect the past-year dialog "Change an
@@ -1725,7 +1725,8 @@ severity: blocker (wrong tax figure, data loss, security), major, or minor.
 - **END-1** Delete #2 (the 2023-02-01 Buy that #4, #5 and #6 depend on).
   Expect it refused with "Failed to delete transaction: Not deleted: later
   transactions depend on this one. Not enough BTC to transfer 0.60000000
-  (including fee 0.00020000)", and the ledger unchanged: 14 rows and every
+  (including fee 0.00020000) from Exchange BTC on 2023-06-01", and the
+  ledger unchanged: 14 rows and every
   golden figure. Then add a $1 deposit to `Bank` and delete it.
   Expect both to work: a refused delete leaves the ledger usable.
 - **END-2** Log out, then open `$URL/register` (the login page shows no
