@@ -278,6 +278,16 @@ All notable changes to BitcoinTX are documented in this file.
   shows it. Only that server changes (the click-through tests', the smoke
   test's and `make preview`'s, whose terminal now shows the lines too):
   nothing the app runs does.
+- **`test_everything.py`'s tests each seed their own ledger** (#1062). One
+  of them failed in CI by chance ("Deposit transactions exist (0)"). Its
+  tests read the seed's rows from the database a pytest-xdist worker shares
+  among every test it runs, and the worker is handed this file's tests
+  apart from each other: one that arrived without the seeding test read
+  what another file's test had left (one Buy from a CSV import test added
+  in this cycle, in the same CI shard). Each test now empties the ledger,
+  seeds it and empties it again afterwards, so the file passes in any
+  order, and three places that passed without checking anything when the
+  ledger was empty now assert. Tests only: no app code and no figure.
 
 ## [v2.0.3] - 2026-11-28 - A maintenance update: eight tax-figure fixes, and the coins a sale uses shown before you save
 
