@@ -185,6 +185,15 @@ All notable changes to BitcoinTX are documented in this file.
   time the coins left.
 
 ### Development
+- **A security fix in a tool the frontend's checks use: cross-spawn
+  7.1.2** (for #1032). On 1 December an advisory was published for
+  cross-spawn 7.0.0 to 7.0.6 (GHSA-ghv9-86vm-4v8m, critical: a command
+  could be injected on Windows when a batch file is started), and the
+  audit failed on every pull request. cross-spawn is in `frontend/`'s
+  lock only as a tool eslint uses when the frontend is checked: it is not
+  in the app, the Docker image or the Mac app, and nothing here runs it
+  on Windows. The lock takes 7.1.2, the one package moved; `startos/`'s
+  lock still holds 7.0.6, left for #1069.
 - **The Docker image's base images are named by their exact release**
   (#1008). The `Dockerfile` pinned each base image by digest, but its tags
   named only a series, `python:3.13-slim` and `node:24-slim`. They now name
