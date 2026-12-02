@@ -19,9 +19,9 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Fixed
 - **Matching a file's columns: the screen says when the header names a
-  column twice** (#1054). Since 2.0.4 an exchange's file whose header names
-  a column the import reads more than once is refused, naming the column
-  (#1033). But the screen where you match the file's columns to
+  column twice** (#1054). An exchange's file whose header names a column
+  the import reads more than once is refused, naming the column (#1033,
+  below). But the screen where you match the file's columns to
   BitcoinTX's comes first, and it said nothing: it listed the name twice,
   and under it showed the later column's words whichever one you meant.
   It now says "The header has the column Type more than once (columns B
