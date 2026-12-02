@@ -339,7 +339,7 @@ When the month's Dependabot pull requests are taken, look at each "Deferred
 upgrades" row for a newer release or a fix to the problem. (The Monday report
 doesn't: it lists issues, not releases.) A skipped version that
 becomes the only one with a security fix fails the audit on every pull
-request when the audit scans that package (`make audit-deps`: the app's
+request (but one of docs alone) when the audit scans that package (`make audit-deps`: the app's
 Python packages, the dev tools, and high or critical advisories in the
 frontend's and the StartOS package's npm locks);
 for the rest, the Security tab's alerts show it; no workflow reads them, so
@@ -360,9 +360,13 @@ which is what the Docker image installs.
 The two npm locks, `frontend/` and `startos/`, are audited for high and
 critical advisories (`npm audit --audit-level=high`; `startos/` since
 #1069). A lower one doesn't fail the audit: the Security tab's alerts show
-it. Nearly everything in `startos/`'s lock comes with Start9's SDK, so a
-finding there is judged as `docs/STARTOS-PACKAGE.md` says ("Bumping the
-SDK": "When `npm audit` reports something in `startos/`").
+it. npm audits what comes from its registry. The sibling packages
+`startos/` takes from Start9's GitHub repositories have no advisories to
+look up; their code is read when it moves, with the lockfile's diff
+(`docs/STARTOS-PACKAGE.md`, "Bumping the SDK", step 2). Nearly everything
+else in `startos/`'s lock comes with Start9's SDK, so a finding there is
+judged as that section says ("When `npm audit` reports something in
+`startos/`").
 
 ---
 

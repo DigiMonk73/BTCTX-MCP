@@ -204,9 +204,9 @@ All notable changes to BitcoinTX are documented in this file.
   of the lint tool Start9's SDK brings, used only while the package is
   built, on Linux and macOS, and it isn't in the package: the package's
   code came out byte for byte the same, so nothing changes on a server.
-  Two lower advisories in modules Start9's SDK pins (the lint tools'
-  minimatch, and fast-xml-parser, whose code nothing in the package calls)
-  wait for Start9's next SDK; `docs/STARTOS-PACKAGE.md` ("Bumping the SDK")
+  The lower advisories in two other modules that come with Start9's SDK
+  (the lint tools' minimatch, and fast-xml-parser, whose code nothing in
+  the package calls) wait for Start9's next SDK; `docs/STARTOS-PACKAGE.md` ("Bumping the SDK")
   has each, and what to do when the audit is red for a module the SDK
   pins.
 
@@ -216,7 +216,7 @@ All notable changes to BitcoinTX are documented in this file.
   is in the built package, whether anything in it can reach the module,
   how old the releases a fix brings are, and never `--force`. With the two
   findings of 2026-11-29 as examples; neither can be reached, and the
-  package's lockfile is unchanged.
+  package's lockfile was left as it was for them.
 - **The CSV import's Instructions say what 2.0.3's import refuses**
   (#1022). The `amount` and `fee_amount` columns now say a bitcoin amount
   takes a point for decimals and no comma or thousands separator (#953),

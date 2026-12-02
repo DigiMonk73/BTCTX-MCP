@@ -29,12 +29,20 @@ def make_recipe(target: str) -> list[str]:
     return [line.strip() for line in re.match(r"(?:\t.*\n)*", body)[0].splitlines()]
 
 
-def ci_job_runs(job: str) -> list[str]:
-    """The one-line `run:` commands of one of ci.yml's jobs."""
+def ci_job(job: str) -> str:
+    """One of ci.yml's jobs: its block."""
     body = (ROOT / ".github/workflows/ci.yml").read_text().split("\njobs:\n", 1)[1]
     parts = re.split(r"^  ([a-z][a-z0-9-]*):\n", body, flags=re.M)
-    block = dict(zip(parts[1::2], parts[2::2]))[job]
-    return re.findall(r"^      - run: (.+)$", block, flags=re.M)
+    return dict(zip(parts[1::2], parts[2::2]))[job]
+
+
+def ci_job_steps(job: str) -> list[str]:
+    """Each step of one of ci.yml's jobs, whole: a step that is only a
+    command reads `run: <command>`, with no `if:` or `continue-on-error:`
+    beside it."""
+    steps = ci_job(job).split("\n    steps:\n", 1)[1]
+    steps = re.sub(r"^  #.*\n", "", steps, flags=re.M)  # the next job's comment, above its id
+    return [step.strip() for step in re.split(r"^      - ", steps, flags=re.M)[1:]]
 
 
 def test_the_repository_has_the_two_npm_locks():
@@ -49,7 +57,11 @@ def test_make_audit_deps_reads_each_npm_lock(folder):
 
 @pytest.mark.parametrize("folder", ["frontend", "startos"])
 def test_cis_audit_job_reads_each_npm_lock(folder):
-    assert AUDIT.format(folder=folder) in ci_job_runs("audit")
+    assert "run: " + AUDIT.format(folder=folder) in ci_job_steps("audit")
+
+
+def test_cis_audit_job_cannot_pass_with_a_finding():
+    assert "continue-on-error" not in ci_job("audit")
 
 
 def test_the_audit_job_counts_for_ci_passed():
