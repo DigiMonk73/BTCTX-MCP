@@ -96,13 +96,15 @@ def test_before_2025_is_read_in_the_tax_timezone(ledger):  # noqa: F811
     assert asked(client.post("/api/transactions", json=transfer(new_years_night)))["filed_coins"] == LINE
 
 
-def test_past_the_budget_the_question_by_date_says_it_too(ledger, monkeypatch):  # noqa: F811
+def test_past_the_budget_the_question_by_date_says_it_too_and_its_confirm_saves(ledger, monkeypatch):  # noqa: F811
     client, _ = ledger
     monkeypatch.setattr(past_years, "DRY_RUN_SECONDS", 0)
-    body = asked(client.post("/api/transactions", json=transfer(IN_2024)))
-    assert (body["exact"], body["filed_coins"]) == (False, LINE)
     assert "filed_coins" not in asked(client.post("/api/transactions", json=transfer(IN_2025)))
     assert asked(ai_import(client, [row(IN_2024)]))["filed_coins"] == LINE
+    body = asked(client.post("/api/transactions", json=transfer(IN_2024)))
+    assert (body["exact"], body["filed_coins"]) == (False, LINE)
+    r = client.post("/api/transactions", json=transfer(IN_2024), params={"confirm": body["confirm"]})
+    assert r.status_code == 200, r.text  # the save works the sentence out as the question did
 
 
 # The form's edit
@@ -155,11 +157,14 @@ def test_a_transfer_before_2025_deleted_brings_the_sentence_and_its_confirm_dele
     assert client.get(f"/api/transactions/{rows['2024']}").status_code == 404
 
 
-def test_past_the_budget_a_delete_says_it_too(transfers, monkeypatch):
+def test_past_the_budget_a_delete_says_it_too_and_its_confirm_deletes(transfers, monkeypatch):
     client, rows = transfers
     monkeypatch.setattr(past_years, "DRY_RUN_SECONDS", 0)
     body = asked(client.delete(f"/api/transactions/{rows['2024']}"))
     assert (body["exact"], body["filed_coins"]) == (False, LINE)
+    r = client.delete(f"/api/transactions/{rows['2024']}", params={"confirm": body["confirm"]})
+    assert r.status_code == 204, r.text
+    assert client.get(f"/api/transactions/{rows['2024']}").status_code == 404
 
 
 def test_another_delete_brings_none(transfers):

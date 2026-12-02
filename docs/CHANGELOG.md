@@ -17,8 +17,8 @@ All notable changes to BitcoinTX are documented in this file.
   it, and nothing changes on StartOS, which already refuses a name it
   doesn't serve, or in the Mac app, which answers only at this computer.
 - **The question before a change to an earlier tax year says so when you
-  add, edit or delete a Transfer dated before 2025** (#1040). BitcoinTX 1.x
-  figured every wallet's and exchange's coins together, and a return for
+  add, edit or delete a Transfer of bitcoin dated before 2025** (#1040).
+  BitcoinTX 1.x figured every wallet's and exchange's coins together, and a return for
   2024 or earlier may have been filed that way; 2.0 keeps each wallet's and
   each exchange's own coins, so a Transfer of bitcoin dated before 2025 can
   make BitcoinTX work an old sale out from other coins than your return
