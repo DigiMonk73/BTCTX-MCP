@@ -307,13 +307,13 @@ export function blankPriceSource(st: PriceStatus, ctx: StatusContext): string {
 }
 
 /**
- * The same for a day's price (an inheritance's date of death, where no hour has one): what
- * to do where nobody is asked, your Mempool alone hasn't that day, or Tor
- * keeps past prices from downloading; "" where the day's price is found (#208).
+ * The same for an inheritance's price: noon's on the date of death, or that day's where no
+ * hour has one (#1042). What to do where nobody is asked, your Mempool alone hasn't that day,
+ * or Tor keeps past prices from downloading; "" where the price is found (#208).
  */
 export function blankDayPriceSource(st: PriceStatus, ctx: StatusContext): string {
   const stop = cannotAsk(st, ctx);
-  if (stop) return `Unless BitcoinTX already has that day's price, ${stop}.`;
+  if (stop) return `Unless BitcoinTX already has that noon's price or that day's, ${stop}.`;
   if (mempoolOnly(st, ctx)) {
     return "Your Mempool has prices only from when it began recording: for an older date, unless BitcoinTX already has its price, type the value.";
   }

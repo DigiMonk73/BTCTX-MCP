@@ -288,12 +288,12 @@ describe("where a blank value's price comes from (#208, plan 2.5)", () => {
       .toBe("Unless BitcoinTX already has that hour's price, type it: this server's price settings aren't valid.");
   });
 
-  it("a day's price (an inheritance's date of death): only what to do where none is found", () => {
-    expect(blankDayPriceSource(st({ source: "off" }), alone)).toBe("Unless BitcoinTX already has that day's price, type it: you chose Nobody.");
+  it("an inheritance's price (noon's on the date of death, or that day's): only what to do where none is found", () => {
+    expect(blankDayPriceSource(st({ source: "off" }), alone)).toBe("Unless BitcoinTX already has that noon's price or that day's, type it: you chose Nobody.");
     expect(blankDayPriceSource(st({ source: "mempool" }), alone)).toBe("Your Mempool has prices only from when it "
       + "began recording: for an older date, unless BitcoinTX already has its price, type the value.");
     expect(blankDayPriceSource(st({ source: "mempool" }), { ...alone, mempoolMissing: true }))
-      .toBe("Unless BitcoinTX already has that day's price, type it: Mempool isn't installed on this server yet.");
+      .toBe("Unless BitcoinTX already has that noon's price or that day's, type it: Mempool isn't installed on this server yet.");
     // Through Tor, past days don't download either (#241)
     expect(blankDayPriceSource(st({ source: "public" }), { backup: false, tor: true }))
       .toBe("Through Tor, Bitstamp currently refuses BitcoinTX's requests, so an older date may have no price: then type the value, "
