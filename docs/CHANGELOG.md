@@ -268,7 +268,8 @@ All notable changes to BitcoinTX are documented in this file.
   the question adds "A choice of coins counts only if you made it by the
   time they left and your records show it." (since 2.0). A screen reader
   read the question as the dialog opened but not that line; the AI
-  connector's answer left it out, so an AI assistant couldn't show it; and
+  connector's answer to an update left it out, so an AI assistant couldn't
+  show it; and
   after "Don't ask again for adds to YEAR while this page is open", an add
   that chose its coins was saved without the question, so the line was
   never shown. All three now carry it, as they carry the sentence about a

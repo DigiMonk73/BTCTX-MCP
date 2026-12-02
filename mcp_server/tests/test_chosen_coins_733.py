@@ -106,13 +106,15 @@ def test_the_answer_carries_each_sentence_only_when_the_warning_has_it(said, sho
     plain = server._asks({k: v for k, v in warning.items() if k not in said}, "update_transaction")
     assert {k: v for k, v in asked.items() if k not in plain} == {k: v for k, v in said.items() if v}
     assert asked["to_confirm"] == plain["to_confirm"] + shown
-    assert list(asked)[-1] == "to_confirm"
+    assert list(asked) == ["saved", "detail", "years", "changes", "pending", "recalc_error", "exact",
+                           "why_not_exact", "timezone", "confirm",
+                           *(k for k in ("filed_coins", "coins_chosen") if said.get(k)), "to_confirm"]
 
 
 def test_the_guide_says_to_show_the_choices_line():
     from btctx_mcp.guide import LEDGER_GUIDE
 
-    assert "coins_chosen (" in " ".join(LEDGER_GUIDE.split())
+    assert "coins_chosen, about when a choice of coins counts" in " ".join(LEDGER_GUIDE.split())
 
 
 async def test_an_edit_that_changes_what_leaves_says_to_choose_the_coins_again(mcp_client):  # noqa: F811

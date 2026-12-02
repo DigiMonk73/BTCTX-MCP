@@ -414,9 +414,10 @@ none; the IRS asks for one only "if available".
    the user didn't say yes to. The answer may also bring a sentence of
    BitcoinTX's own, to show the user word for word: filed_coins, for a
    Transfer of bitcoin dated before 2025 (the preview's past_years has it
-   too), about the coins their filed returns used; and coins_chosen (when
-   a choice of coins counts), for an update that makes or changes a choice
-   on a transaction dated in an earlier tax year.
+   too), about the coins their filed returns used; and coins_chosen, about
+   when a choice of coins counts, for an update that makes or changes a
+   choice on a transaction dated in an earlier tax year (add_transactions
+   and the preview never have it).
 4. For corrections use list_transactions to find the id, then
    update_transaction or delete_transaction - confirm with the user first.
    A listed Sell's or Spent's proceeds_usd is AFTER its fee; its
