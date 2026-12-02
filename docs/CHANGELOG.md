@@ -32,6 +32,20 @@ All notable changes to BitcoinTX are documented in this file.
   (`docs/USING.md`; Rev. Proc. 2024-28).
 
 ### Fixed
+- **Matching a file's columns: the screen says when the header names a
+  column twice** (#1054). An exchange's file whose header names a column
+  the import reads more than once is refused, naming the column (#1033,
+  below). But the screen where you match the file's columns to
+  BitcoinTX's comes first, and it said nothing: it listed the name twice,
+  and under it showed the later column's words whichever one you meant.
+  It now says "The header has the column Type more than once (columns B
+  and I): BitcoinTX can't tell which one to read. Remove or rename the
+  others. A column you don't match below can stay as it is.", offers the
+  name once (in whatever case the header writes it), and shows under it
+  the words of the first column so named, the one the import would look
+  at. What the screen shows only: such a file is refused once that column
+  is matched, as before, so nothing was or is imported from the wrong
+  column and no figure moves.
 - **A ledger holding a date at the very edge of the calendar refuses a save
   in plain words from every way in** (#1078). BitcoinTX takes dates from
   2009 to today, so only a hand-made or damaged ledger holds a transaction
@@ -94,6 +108,17 @@ All notable changes to BitcoinTX are documented in this file.
   the Transfer the guide offered included: delete the sale that belongs to
   the other exchange, move the purchase (or add the Transfer), add the
   sale again there.
+- **The Complete Tax Report's note on self-employment also prints for a
+  year with mining Rewards** (#1041). Section 3, Income, told you that
+  income paid for work as an independent contractor is self-employment
+  income, and said nothing in a year whose income was a Reward, though
+  what a mining business earns is self-employment income too (IRS Notice
+  2014-21, Q&A 9). A year with a Reward now adds: "If you mine as a
+  business, your mining Rewards are that business's income, at the same
+  value, and what it earns after its deductions is self-employment income
+  (Schedule SE). IRS Notice 2014-21, Q&A 8 and 9." It says "if" because a
+  hobby miner isn't in business, and a Reward is also a sign-up or
+  referral bonus. A sentence on a report: no figure moves.
 - **An inheritance left without a value is valued at noon on the date of
   death, not the evening before** (#1042, `tax-figures`; the owner's "Yes,
   midday", 2026-12-01). **What was wrong:** an inherited deposit whose value
