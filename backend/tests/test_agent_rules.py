@@ -99,7 +99,7 @@ def test_the_maintenance_leads_job_has_its_own_doc():
     text = " ".join((ROOT / LEAD).read_text().split())
     for words in ("## Starting as lead", "## One umbrella issue per release", "its body is the board",
                   "| **Updates** |", "| **StartOS** |", "| **Fix** |", "| **Release** |",
-                  'The owner says "start the cycle"', "### Who gives a \"go\"", "### The lane brief", "### Which model",
+                  'When the owner says "start the cycle"', "### Who gives a \"go\"", "### The lane brief", "### Which model",
                   "The lead runs on Fable 5.2 at high effort", "runs on Opus 5.5 (or a later Opus release) unless there is",
                   "A `tax-figures` review runs on Fable 5.2, or waits for it", "### Usage", "above 85%", "above 92%",
                   "### The lead's own check", "## The Mac mini", "## Same-day security fixes",
@@ -109,7 +109,10 @@ def test_the_maintenance_leads_job_has_its_own_doc():
                   "says why in one line",
                   "Never a Sonnet or a Haiku", "### Who talks to whom", "quoted by the lead", "## Releases",
                   "go out as soon as the IRS publishes", "I don't necessarily want to claim a freeze", "three rounds in a row",
-                  "## What always needs the owner", "## At each release",
+                  "## What always needs the owner", "## At each release", "## The switch after 2.0.4",
+                  "Not in force until 2.0.4 has shipped", "The lead runs them itself, never a lane",
+                  "The last 5%", "never a \"go\" that the usage left can't finish", "**The owner's word**",
+                  "Waiting is the default", "the owner's list wins",
                   "Kickoff prompt for the lead session", '"ready: #N"', 'AGENTS.md`\'s "Reviews"'):
         assert words in text, words
 

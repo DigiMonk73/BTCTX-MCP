@@ -164,8 +164,9 @@ grows too long. Details: `AGENTS.md`, "Big work".
    GitHub shows the README from `main`) and the landing page together. The owner sees the
    landing page before it goes live, since it's public.
 8. Once the release is out and sent to Start9, the maintenance lead
-   brings #41 and its kickoff on #869 up to date and closes the release's
-   umbrella issue (`docs/MAINTENANCE-LEAD.md`, "At each release").
+   brings #41 and its kickoff on #869 up to date, closes the release's
+   umbrella issue and opens the next one (`docs/MAINTENANCE-LEAD.md`, "At
+   each release").
 
 ## 2b. A 2.0 alpha or beta (a pre-release)
 

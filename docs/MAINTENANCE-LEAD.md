@@ -7,21 +7,22 @@ file, #869's kickoff and #41 alone, with no earlier conversation.
 If anything here seems to differ from `AGENTS.md`, `AGENTS.md` wins: fix
 this file by pull request.
 
-**Where it runs, from the cycle after 2.0.4** (the owner, 2026-12-02:
-"this will be the pure maintenance project going forward"): maintenance
-runs in a Claude project on claude.ai, not in sessions started on the
-Mac mini. The project's main conversation is **the lead**, a standing
-one that the project refreshes from its own memory; each lane is a
-**thread** of its own, started by the lead, fresh for each release. The Mac mini stays
-as the machine for what only it can do ("The Mac mini", below), reached
-from a thread by Remote Control.
-
 **Not in force until 2.0.4 has shipped.** The owner, 2026-12-02: the
 Mac mini's lead and lanes finish 2.0.4 under this file as it stood at
 commit 0290c66 (`git show 0290c66:docs/MAINTENANCE-LEAD.md`), and the
-project only follows their work, reading. The project takes over once
-2.0.4 is out and sent to Start9 and the owner has archived the Mac
-mini's sessions. 2.0.4's lead reads this file for its handoff only.
+project only follows their work, reading. If you are 2.0.4's lead or
+one of its lanes, keep working from that version; from this one, read
+only "The switch after 2.0.4".
+
+**Where it runs, from the cycle after 2.0.4** (the owner, 2026-12-02:
+"this will be the pure maintenance project going forward"): maintenance
+runs in a Claude project on claude.ai, not in sessions started on the
+Mac mini. The project's main chat is **the lead**. It is one standing
+conversation: when it grows long, the project condenses it and carries
+on from the project's saved notes, so it isn't replaced at each release.
+Each lane is a **thread** of its own, started by the lead, fresh for
+each release. The Mac mini stays as the machine for what only it can do
+("The Mac mini", below), reached from a thread by Remote Control.
 
 **Why lanes at all** (the owner, 2026-11-09, after 2.0.2 cost 15 sessions
 and about 54,000 words of plans, prompts and reviews for 173 shipped
@@ -143,35 +144,48 @@ it and puts it in the next cycle, unless it is one of those.
 
 ## How the work runs
 
-1. **The owner says "start the cycle"** in the project's chat; the lead
-   then gives the first "go".
-2. **Fresh lane threads for each release.** A lane's thread for this
-   release is started with its first "go", not before, and keeps the
-   lane's later "go"s until the release ships; then it is resolved, and
-   the next release starts fresh ones. Each piece of work is on a branch
-   of its own from `develop`. There is no standby: a lane with nothing in
-   its "go" has no thread yet.
-3. **One at a time.** The lead gives a "go" to one lane at a time. Two
-   run at once only when one is a red check on `develop` or a security
-   update that every other pull request waits on.
+1. **Fresh lane threads for each release, started together** (the
+   owner, 2026-12-02, approving 2.0.4's pattern). When the owner says
+   "start the cycle" in the project's chat, the lead starts one thread
+   for each lane that has rows on the umbrella issue, the Release lane
+   among them. Each posts its checklist and waits: a waiting thread costs
+   nothing. A lane's thread keeps all its "go"s for that release; it is
+   resolved when the release ships, and the next release starts fresh
+   ones. Each piece of work is on a branch of its own from `develop`.
+2. **Waiting is the default.** No lane works before the lead's "go".
+3. **One at a time.** The lead gives a "go" to one lane at a time, and
+   none that the usage left can't finish ("Usage"). Two run at once only
+   when one is a red check on `develop` or a security update that every
+   other pull request waits on, and then only if the two share no file
+   but the CHANGELOG.
 4. **A lane reports "ready: #N"** to the lead and on the umbrella issue,
    and never turns on auto-merge. The lead checks the pull request (a
    thread's report is a claim, "The lead's own check"), that the review
    is posted with nothing open, and that the owner's words are quoted
    where they are needed; then it turns on auto-merge, one pull request
-   at a time, on the head it read (`develop` asks each to be up to date:
-   `docs/BIG-WORK.md`, "The lead runs the merges"). An update to
+   at a time, on the head it read. From a project thread that is
+   GitHub's REST calls: it checks the pull request's head is still the
+   commit it read, then `gh api -X PUT
+   repos/DigiMonk73/BTCTX-MCP/pulls/N/ccr/auto_merge -f
+   merge_method=squash`; a push after its read means a new read.
+   `develop` asks each to be up to date: `gh api -X PUT
+   repos/DigiMonk73/BTCTX-MCP/pulls/N/update-branch -f
+   expected_head_sha=<sha>` (`docs/BIG-WORK.md`, "The lead runs the
+   merges"; `gh pr merge` and `gh pr update-branch` need GitHub's GraphQL,
+   which a project thread can't use). An update to
    `backend/` or `desktop/` requirements, or to the GitHub Actions, only
    once the Mac app's build check is green on that commit
    (`docs/MAINTENANCE.md`, "Before a Dependabot pull request merges").
 5. **About an hour after each "go"** the lead looks at the thread's state
-   and last activity. A thread that has said nothing for an hour may be
+   and last activity: with each "go" it sets itself a reminder for an
+   hour later, since a thread wakes the lead only when it ends a turn. A thread that has said nothing for an hour may be
    waiting on a tool that never returned (2.0.4's Fix lane sat for three
    and a half hours on 2026-12-01, and only the owner noticed): the lead
    asks it, and tells the owner if it doesn't answer.
-6. **The lead closes the cycle**: it resolves each finished thread, runs
-   `make sync-check`, and brings #41 and its kickoff on #869 up to date.
-   What merged waits on `develop` for the next release.
+6. **The lead closes the cycle**: it checks each lane's checklist is
+   current (the threads stay open until the release ships), runs `make
+   sync-check`, and brings #41 and its kickoff on #869 up to date. What
+   merged waits on `develop` for the next release.
 
 ### Who gives a "go"
 
@@ -184,7 +198,9 @@ it and puts it in the next cycle, unless it is one of those.
 
 It tells the owner afterwards. **The owner's word** is needed for
 anything that touches a tax figure, what the app does, the database,
-`startos/` or a release, and for any new batch.
+`startos/`, this file or a release, and for any new batch. Where an item
+fits both lists (docs under `startos/`, a red check whose fix touches
+tax code), the owner's list wins.
 
 ### The lane brief
 
@@ -196,7 +212,7 @@ issue, and nothing else:
    lane's row name for the files you will touch, and no others.
 2. Post one checklist comment on the umbrella issue, with a first line
    you keep current ("Now: …"), so a thread cut off can be carried on
-   from it.
+   from it. Then wait for the lead's "go" before reading code.
 3. `git fetch origin`, and work on a branch of your own from
    `origin/develop` (`git merge origin/develop` to bring it up to date;
    never a rebase).
@@ -254,6 +270,8 @@ hand, the lead asks the owner for it with the "go" it is about to give.
   is less than a day away.
 - Nothing new above 92%.
 - The last 5% is kept for the lead to read and merge what is ready.
+- And never a "go" that the usage left can't finish, whatever the
+  figure.
 
 For scale: two Fix pull requests with their reviews and the lead's own
 check took about 6 points of a week's Fable (2026-12-01).
@@ -281,8 +299,8 @@ time.
 
 **The owner's approval is quoted by the lead**, dated, on the pull
 request, before it turns on auto-merge. If the owner gave it in a lane's
-thread, the lead quotes the owner's own words there, never the lane's
-retelling. A working answer to a lane ("skip the screen look") is noted
+thread, the lead reads the owner's own words in that thread and quotes
+them, never the lane's retelling of them. A working answer to a lane ("skip the screen look") is noted
 by the lane on its pull request.
 
 ## The Mac mini
@@ -294,13 +312,19 @@ session a thread starts there (the owner approves it), in the
 `BTCTX-MCP` folder:
 - the StartOS test VM, start-cli and the release tests
   (`docs/AGENT-TESTS.md`);
-- `scripts/start9-watch.sh --dry-run` and anything else that reads
-  Start9's repositories;
-- downloading the IRS's forms (`scripts/irs_new_year.py`), which irs.gov
-  doesn't serve to the cloud;
+- `scripts/start9-watch.sh --dry-run`, our pull request on Start9's
+  fork, and anything else that reads Start9's repositories;
+- downloading the IRS's forms (`scripts/irs_new_year.py`): irs.gov
+  doesn't answer the cloud;
+- `make prices` (the version pull request's price history): the price
+  sources don't answer the cloud either;
+- the release's pushes: fast-forwarding `main`, the `release/vX.Y.Z`
+  branch, the mirror's sync and the pull request to Start9's fork
+  (`docs/RELEASING.md`, steps 2 to 4), since a project thread pushes
+  only its own branch;
 - same-day security fixes, below;
-- the landing page (DigiMonk73/btctx-site) and the lab
-  (DigiMonk73/mac-mini-setup).
+- the landing page (DigiMonk73/btctx-site), the lab and the mailbox
+  (DigiMonk73/mac-mini-setup), which a project thread can't reach.
 
 The Mac mini's house rules (`~/AGENTS.md`, kept in
 DigiMonk73/mac-mini-setup) bind every session there; read them when one
@@ -320,13 +344,17 @@ points the AI connector at it.
 ## Same-day security fixes
 
 The lead runs them itself, never a lane, since lanes report in public.
-The fix is written in a Remote Control session on the Mac mini, on a
-local branch that is never pushed; it reaches `develop` under a neutral
-name in a pull request that says nothing of what it fixes (as 2.0.3's
-two did, in #1023), with its draft advisory in the Security tab. Until
-the advisory is published, only its neutral name appears in anything
-public. Once the owner has the advisory published, the lead deletes the
-local branch (`make sync-check` names it).
+The fix is written and tested privately in a Remote Control session on
+the Mac mini, on a local branch that is never pushed under its own name
+(or GitHub's temporary private fork: `docs/HOW-CHANGES-FLOW.md`, "Bugs
+and security"), with its draft advisory in the Security tab. It then
+reaches `develop` as a copy on a branch with a neutral name, in a pull
+request with a neutral title that says nothing of what it fixes, so CI
+and the review run: 2.0.3's two went in that way as #1023, from
+`claude/release-2.0.3-fixes`. Until the advisory is published, only the
+fix's neutral name appears in anything public. Once the owner has the
+advisory published, the lead deletes the local branch (`make
+sync-check` names it).
 
 ## Releases
 
@@ -404,15 +432,36 @@ with what it costs, instead of patching on. There it was closing #824
 and #849 with no code change (the owner, 2026-11-04: "Close, no code
 change").
 
+## The switch after 2.0.4
+
+2.0.4 is the last release run by the Mac mini's sessions. Once it is out
+and sent to Start9 (`docs/RELEASING.md`, step 4):
+
+1. **2.0.4's lead** rewrites #41, dated, and rewrites #869's comment
+   "Kickoff prompt for the lead session" in place as the brief for the
+   project's lead: this file, the state as pointers, what's next. It
+   proposes no new lead session. It removes its lanes' clean working
+   folders, runs `make sync-check`, and tells the owner it is done.
+2. **The owner** archives the Mac mini's lead and lanes.
+3. **The project's lead** reads this file, the kickoff and #41, posts on
+   #869 that it has taken over ("Lead · maintenance in the project:
+   started, kickoff read"), closes 2.0.4's umbrella issue and opens the
+   next release's.
+
+The two private fixes' branches stay on the Mac mini until their
+advisories are published; the project's lead then deletes them there, by
+Remote Control.
+
 ## At each release
 
 Each release used to end with a new lead session (the owner,
 2026-11-04), so no lead's conversation grew too long, and each lane got
-a fresh session. In the project the lead is its standing conversation,
-which the project refreshes from its memory, so the lead keeps going;
-the lanes still start fresh, as new threads for the next release. What
-a fresh lead would need is kept current all the same. Once the release is out and sent to Start9
-(`docs/RELEASING.md`, its last step), the lead:
+a fresh session. In the project the lead is its standing chat, which the
+project condenses and carries on by itself, so the lead keeps going; the
+lanes still start fresh, as new threads for the next release. The brief
+a fresh lead would need is kept current all the same. Once the release
+is out and sent to Start9 (`docs/RELEASING.md`, its last step), the
+lead:
 
 1. **Rewrites #41**, dated.
 2. **Edits #869's comment "Kickoff prompt for the lead session"** in

@@ -237,9 +237,9 @@ All notable changes to BitcoinTX are documented in this file.
   forward"; the Mac mini's sessions finish 2.0.4 first).
   `docs/MAINTENANCE-LEAD.md` is rewritten for it, with the owner's
   decisions of that day on 2.0.4's experience: one umbrella issue per
-  release, whose body is the board (no Projects board, #910); a fresh
-  thread for each lane at each release, started with its first "go",
-  one lane at a time; when the lead
+  release, whose body is the board (no Projects board, #910); fresh
+  threads for the lanes at each release, started together and each
+  waiting for its "go", one lane at a time; when the lead
   may give a "go" on its own; the lead on Fable 5.2 and a thread on
   Opus 5.5 unless its work needs more, with a `tax-figures` review on
   Fable 5.2 or waiting for it; usage limits for a "go"; the depth of

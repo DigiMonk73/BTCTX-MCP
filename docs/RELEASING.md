@@ -114,6 +114,8 @@ the rules.
    lead rewrites #41 (dated), edits #869's comment "Kickoff prompt for
    the lead session" in place, closes the release's umbrella issue and
    opens the next one: `docs/MAINTENANCE-LEAD.md`, "At each release".
+   2.0.4, the last release run from the Mac mini, hands over to the
+   project instead: that file's "The switch after 2.0.4".
 
 The mirror (DigiMonk73/BTCTX-StartOS) is the repo Start9 forks into
 Start9-Community; their fork is then the package's upstream for the
