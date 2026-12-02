@@ -69,6 +69,11 @@ const DatesNote: React.FC<{ warning: PastYearWarning }> = ({ warning }) =>
     ? <p className="dialog-note">Dates in {warning.timezone}.</p>
     : null;
 
+/** Beside an added or edited Transfer dated before 2025: the filed returns
+ * may have used other coins, in the server's words (#1040). */
+const FiledCoinsNote: React.FC<{ warning: PastYearWarning }> = ({ warning }) =>
+  warning.filed_coins ? <p className="dialog-note">{warning.filed_coins}</p> : null;
+
 /** Beside a choice of coins on a transaction in an earlier tax year: when
  * a choice counts, in the server's words (#711). */
 const CoinsChosenNote: React.FC<{ warning: PastYearWarning }> = ({ warning }) =>
@@ -118,6 +123,7 @@ const PastYearDialog: React.FC<PastYearDialogProps> = ({
         aria-labelledby="past-year-title" aria-describedby="past-year-detail">
         <h3 id="past-year-title" className="card-title">Change an earlier tax year?</h3>
         <p id="past-year-detail">{warning.detail}</p>
+        <FiledCoinsNote warning={warning} />
         <CoinsChosenNote warning={warning} />
         {changed && (
           // Keyed by the warning, so a second change is announced again
