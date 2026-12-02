@@ -350,6 +350,9 @@ CLOCK_CHANGE = ("Date '{text}' is when the clocks change in {zone}, so its time 
                 "offset ({first} or {second}).")
 TWO_WAYS = ("{what} '{text}' reads two ways, {month_first} or {day_first}: send it year first ({first} or "
             "{second}). If the source doesn't say which it is, ask the user.")
+# And one that leaves the years a date can hold once it is in UTC, a time
+# in year 1 or 9999 (#1056; backend/services/tax_time.py, date_out_of_range)
+OUT_OF_RANGE = "{what} is out of range: BitcoinTX takes dates from 3 January 2009 to the present."
 
 
 def _parse_date_text(raw: str) -> tuple[datetime, bool] | None:
@@ -388,13 +391,17 @@ async def _tax_zone() -> tzinfo:
                         "again in BitcoinTX's Settings.") from exc
 
 
-def _in_utc(parsed: tuple[datetime, bool], zone: tzinfo, bare_date_at: time) -> datetime:
+def _in_utc(parsed: tuple[datetime, bool], zone: tzinfo, bare_date_at: time, what: str = "The date") -> datetime:
     """A parsed date in UTC: without a timezone it is in `zone`, and a date
-    alone is at `bare_date_at` there (midday for a transaction)."""
+    alone is at `bare_date_at` there (midday for a transaction). One that
+    is past year 9999 or before year 1 there is refused (OUT_OF_RANGE)."""
     dt, date_only = parsed
     if dt.tzinfo is None:
         dt = datetime.combine(dt.date(), bare_date_at, tzinfo=zone) if date_only else dt.replace(tzinfo=zone)
-    return dt.astimezone(timezone.utc)
+    try:
+        return dt.astimezone(timezone.utc)
+    except OverflowError:
+        raise ToolError(OUT_OF_RANGE.format(what=what)) from None
 
 
 def _one_reading(what: str, raw: str, parsed: tuple[datetime, bool]) -> None:
@@ -800,14 +807,15 @@ async def _price_query(date: str) -> dict[str, str]:
 
 async def _timestamp_from(date: str, what: str = "Date", days_apart: bool = False) -> str:
     """The date as add_transactions reads it, in whole seconds, and refused
-    as add_transactions refuses it (#1034)."""
+    as add_transactions refuses it (#1034, #1056)."""
     parsed = _parse_date_text(date.strip())
     if parsed is None:
         raise ToolError(f"Invalid date '{date}'.")
     _one_reading(what, date.strip(), parsed)
     zone = await _tax_zone()
     _one_moment(date.strip(), parsed, zone, days_apart)
-    return _in_utc(parsed, zone, time(12)).replace(microsecond=0).isoformat()
+    subject = "The date" if what == "Date" else what  # OUT_OF_RANGE begins "The date is", TWO_WAYS "Date '…'"
+    return _in_utc(parsed, zone, time(12), subject).replace(microsecond=0).isoformat()
 
 
 async def _date_from(date: str) -> str:
