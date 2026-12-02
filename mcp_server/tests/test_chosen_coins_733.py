@@ -68,6 +68,53 @@ async def test_an_edit_changes_the_coins_and_sets_them_back_to_oldest_first(mcp_
     assert "chosen_coins" not in updated and "coins_chosen_at" not in updated
 
 
+# The past-year question's line about a choice (#711, 6.2) reaches the user
+# through the AI too (#1095): the tool's answer carries it, with a word to
+# show it
+
+COINS_CHOSEN = "A choice of coins counts only if you made it by the time they left and your records show it."
+FILED_COINS = "This can change which coins your filed returns used, so check those years against what you filed."
+
+
+async def test_a_choice_made_in_an_earlier_tax_year_brings_bitcointxs_line_to_show(mcp_client, tax_year):  # noqa: F811
+    _, new = await _acquired(mcp_client)
+    spent_id = (await call(mcp_client, "add_transactions", {"transactions": [SPENT]}))["created"][0]["id"]
+    tax_year(2026)
+    change = {"transaction_id": spent_id, "chosen_coins": [{"acquired_txn_id": new, "btc": "0.0101"}]}
+    asked = await call(mcp_client, "update_transaction", change)
+    assert asked["saved"] is False and asked["coins_chosen"] == COINS_CHOSEN
+    assert "filed_coins" not in asked
+    assert asked["to_confirm"].endswith("Show the user coins_chosen too, word for word.")
+    updated = await call(mcp_client, "update_transaction", {**change, "confirm": asked["confirm"]})
+    assert updated["chosen_coins"] == [{"acquired_txn_id": new, "btc": "0.01010000"}]
+
+
+@pytest.mark.parametrize("said, shown", [
+    ({}, ""),
+    ({"filed_coins": FILED_COINS}, " Show the user filed_coins too, word for word."),
+    ({"coins_chosen": COINS_CHOSEN}, " Show the user coins_chosen too, word for word."),
+    ({"coins_chosen": COINS_CHOSEN, "filed_coins": FILED_COINS},
+     " Show the user filed_coins and coins_chosen too, word for word."),
+    ({"coins_chosen": None, "filed_coins": ""}, ""),  # an older BitcoinTX, or a key with nothing in it
+], ids=["neither", "the Transfer's", "the choice's", "both", "empty"])
+def test_the_answer_carries_each_sentence_only_when_the_warning_has_it(said, shown):
+    from btctx_mcp import server
+
+    warning = {"detail": "This changes…", "years": [2025], "changes": [], "pending": [], "recalc_error": None,
+               "exact": True, "why_not_exact": None, "timezone": "UTC", "confirm": "f" * 64, **said}
+    asked = server._asks(warning, "update_transaction")
+    plain = server._asks({k: v for k, v in warning.items() if k not in said}, "update_transaction")
+    assert {k: v for k, v in asked.items() if k not in plain} == {k: v for k, v in said.items() if v}
+    assert asked["to_confirm"] == plain["to_confirm"] + shown
+    assert list(asked)[-1] == "to_confirm"
+
+
+def test_the_guide_says_to_show_the_choices_line():
+    from btctx_mcp.guide import LEDGER_GUIDE
+
+    assert "coins_chosen (" in " ".join(LEDGER_GUIDE.split())
+
+
 async def test_an_edit_that_changes_what_leaves_says_to_choose_the_coins_again(mcp_client):  # noqa: F811
     _, new = await _acquired(mcp_client)
     spent = {**SPENT, "chosen_coins": [{"acquired_txn_id": new, "btc": "0.0101"}]}

@@ -70,11 +70,14 @@ const DatesNote: React.FC<{ warning: PastYearWarning }> = ({ warning }) =>
     : null;
 
 const FILED_COINS_ID = "past-year-filed-coins";
+const COINS_CHOSEN_ID = "past-year-coins-chosen";
 
 /** What a screen reader reads as the dialog opens: the question, and with
- * it the sentence about a Transfer before 2025. */
+ * it the sentence about a Transfer before 2025 and the line about a choice
+ * of coins, each when the warning has it, in the order they are shown. */
 const describedBy = (warning: PastYearWarning): string =>
-  warning.filed_coins ? `past-year-detail ${FILED_COINS_ID}` : "past-year-detail";
+  ["past-year-detail", warning.filed_coins && FILED_COINS_ID, warning.coins_chosen && COINS_CHOSEN_ID]
+    .filter(Boolean).join(" ");
 
 /** Beside an added, edited or deleted Transfer dated before 2025: the filed returns
  * may have used other coins, in the server's words (#1040). */
@@ -84,7 +87,7 @@ const FiledCoinsNote: React.FC<{ warning: PastYearWarning }> = ({ warning }) =>
 /** Beside a choice of coins on a transaction in an earlier tax year: when
  * a choice counts, in the server's words (#711). */
 const CoinsChosenNote: React.FC<{ warning: PastYearWarning }> = ({ warning }) =>
-  warning.coins_chosen ? <p className="dialog-note">{warning.coins_chosen}</p> : null;
+  warning.coins_chosen ? <p id={COINS_CHOSEN_ID} className="dialog-note">{warning.coins_chosen}</p> : null;
 
 const PastYearDialog: React.FC<PastYearDialogProps> = ({
   kind, warning, changed = null, busy, opener, onConfirm, onCancel,

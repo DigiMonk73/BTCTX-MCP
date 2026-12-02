@@ -32,6 +32,28 @@ describe("the past-year question and a choice of coins", () => {
     expect(screen.queryByText(LINE)).toBeNull();
   });
 
+  /** What a screen reader reads as the dialog opens: the texts its description points to (#1095). */
+  const described = () => (screen.getByRole("dialog").getAttribute("aria-describedby") ?? "").split(" ")
+    .map((id) => document.getElementById(id)?.textContent);
+
+  it("a screen reader hears the line with the question as the dialog opens", () => {
+    show(WARNING);
+    expect(described()).toEqual([WARNING.detail, LINE]);
+  });
+
+  it("and after the sentence about a Transfer before 2025 when the write brings both, as they are shown", () => {
+    const filed = "This can change which coins your filed returns used, so check those years against what you filed.";
+    show({ ...WARNING, filed_coins: filed });
+    expect(described()).toEqual([WARNING.detail, filed, LINE]);
+    const notes = [...screen.getByRole("dialog").querySelectorAll("p")].map((p) => p.textContent);
+    expect(notes.slice(0, 3)).toEqual([WARNING.detail, filed, LINE]);
+  });
+
+  it("and only the question when there is none", () => {
+    show({ ...WARNING, coins_chosen: null });
+    expect(described()).toEqual([WARNING.detail]);
+  });
+
   it("reads the line from the 409", () => {
     const err = Object.assign(new Error("409"), {
       isAxiosError: true, response: { status: 409, data: { ...WARNING } } });
