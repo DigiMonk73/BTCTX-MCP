@@ -86,26 +86,33 @@ def test_a_path_scoped_rule_names_the_invariants_for_the_tax_paths():
         assert words in body, words
 
 
-# The maintenance lead (the owner, 2026-11-04, #869): a fresh lead starts from
-# docs/MAINTENANCE-LEAD.md and #869's kickoff, and each release ends with the
-# handoff to the next one. Since 2026-11-09 (the owner) the work runs in a
-# monthly cycle of lanes, a sub-session for each kind of work, the lead on
-# Fable 5.2 and a lane on Opus 5.5 unless its work needs more.
+# The maintenance lead (the owner, 2026-11-04, #869): a lead starts from
+# docs/MAINTENANCE-LEAD.md and #869's kickoff. Since 2026-11-09 the work runs
+# in lanes, and since 2026-12-02 (the owner) in a Claude project: one umbrella
+# issue per release whose body is the board, a thread for each lane on its
+# "go", the lead on Fable 5.2 and a thread on Opus 5.5 unless its work needs
+# more, and the Mac mini for what only it can do.
 LEAD = "docs/MAINTENANCE-LEAD.md"
 
 
 def test_the_maintenance_leads_job_has_its_own_doc():
     text = " ".join((ROOT / LEAD).read_text().split())
-    for words in ("## Starting as lead", "## The cycle: three lanes", "| **Updates** |", "| **StartOS** |", "| **Fix** |",
-                  'The owner says "start the cycle"', "### The lane brief", "### Which model",
-                  "The lead runs on Fable 5.2 at high effort", "runs on Opus 5.5 (or a later Opus release) unless there is a reason",
-                  "In force from 2.0.2's handoff", "Never a lane item", "Waiting is the default", "Between cycles",
-                  "before anything is pushed", "Never turn on auto-merge", "never to more than two at once",
+    for words in ("## Starting as lead", "## One umbrella issue per release", "its body is the board",
+                  "| **Updates** |", "| **StartOS** |", "| **Fix** |", "| **Release** |",
+                  'When the owner says "start the cycle"', "### Who gives a \"go\"", "### The lane brief", "### Which model",
+                  "The lead runs on Fable 5.2 at high effort", "runs on Opus 5.5 (or a later Opus release) unless there is",
+                  "A `tax-figures` review runs on Fable 5.2, or waits for it", "### Usage", "above 85%", "above 92%",
+                  "### The lead's own check", "## The Mac mini", "## Same-day security fixes",
+                  "Never a lane item", "Between cycles", "One at a time",
+                  "before anything is pushed", "Never turn on auto-merge", "About an hour after each",
                   "nothing here loosens them",
-                  "Any session may use Fable 5.2 where its own judgement says", "says why in one line",
-                  "Never a Sonnet or a Haiku", "### Who talks to whom", "### The board", "## Releases",
+                  "says why in one line",
+                  "Never a Sonnet or a Haiku", "### Who talks to whom", "quoted by the lead", "## Releases",
                   "go out as soon as the IRS publishes", "I don't necessarily want to claim a freeze", "three rounds in a row",
-                  "## What always needs the owner", "## The handoff at each release",
+                  "## What always needs the owner", "## At each release", "## The switch after 2.0.4",
+                  "Not in force until 2.0.4 has shipped", "The lead runs them itself, never a lane",
+                  "The last 5%", "never a \"go\" that the usage left can't finish", "**The owner's word**",
+                  "Waiting is the default", "the owner's list wins",
                   "Kickoff prompt for the lead session", '"ready: #N"', 'AGENTS.md`\'s "Reviews"'):
         assert words in text, words
 
@@ -115,12 +122,12 @@ def test_the_map_names_the_maintenance_lead():
     assert f"`{LEAD}`" in table
 
 
-def test_releasing_ends_with_the_lead_handoff():
+def test_releasing_ends_with_the_leads_brief():
     steps = (ROOT / "docs/RELEASING.md").read_text().split("\n## Releasing\n", 1)[1]
     numbered = [line for line in steps.splitlines() if line[:1].isdigit() and ". " in line[:4]]
     last = steps.split(numbered[-1], 1)[1].split("\n\n", 1)[0]
-    assert "Hand over to a new lead" in numbered[-1], numbered[-1]
+    assert "Bring the lead's brief up to date" in numbered[-1], numbered[-1]
     step = " ".join((numbered[-1] + last).split())  # the words, whatever the line breaks
-    for words in ("#41", "Kickoff prompt for the lead session", "session card", f"`{LEAD}`",
-                  '"The handoff at each release"'):
+    for words in ("#41", "Kickoff prompt for the lead session", "umbrella issue", f"`{LEAD}`",
+                  '"At each release"'):
         assert words in step, words

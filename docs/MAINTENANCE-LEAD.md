@@ -1,32 +1,35 @@
 # The maintenance lead
 
-The lead session's job while BitcoinTX is maintained, written so a fresh
-lead can start from this file and the kickoff on #869 alone, with no
-earlier conversation.
+How BitcoinTX is maintained, written so a fresh lead can start from this
+file, #869's kickoff and #41 alone, with no earlier conversation.
 
 **This is the owner's workflow**: it changes only with the owner's OK.
-The owner, 2026-11-09, after 2.0.2's cost was measured part-way (15
-sessions and about 54,000 words of plans, prompts and reviews for 173
-shipped lines, five of its thirteen steps in): "I agree it is too
-expensive to run"; maintenance should be simplified "so that it
-basically just safely updates libraries as needed", with "the startos
-sdk, CLI, and related startos packaging things", "in a simple way";
-and "I do like my concept of having a lead session in Claude Code that
-puts things on the board and then assigns sub-sessions and turns on
-remote so I can just do maintenance on the go."
+If anything here seems to differ from `AGENTS.md`, `AGENTS.md` wins: fix
+this file by pull request.
 
-So the lead, the board, the sub-sessions and Remote Control stay, and
-the work runs in **lanes**: one sub-session for each kind of work, not
-one for each issue. This replaces the numbered sub-sessions of
-2026-11-04, and #869's "Opus… for all code work" ("Which model").
+**Not in force until 2.0.4 has shipped.** The owner, 2026-12-02: the
+Mac mini's lead and lanes finish 2.0.4 under this file as it stood at
+commit 0290c66 (`git show 0290c66:docs/MAINTENANCE-LEAD.md`), and the
+project only follows their work, reading. If you are 2.0.4's lead or
+one of its lanes, keep working from that version; from this one, read
+only "The switch after 2.0.4".
 
-**In force from 2.0.2's handoff.** Until then 2.0.2's lead and its
-sessions follow this file as it stood when 2.0.2 was planned (commit
-9e48287b).
+**Where it runs, from the cycle after 2.0.4** (the owner, 2026-12-02:
+"this will be the pure maintenance project going forward"): maintenance
+runs in a Claude project on claude.ai, not in sessions started on the
+Mac mini. The project's main chat is **the lead**. It is one standing
+conversation: when it grows long, the project condenses it and carries
+on from the project's saved notes, so it isn't replaced at each release.
+Each lane is a **thread** of its own, started by the lead, fresh for
+each release. The Mac mini stays as the machine for what only it can do
+("The Mac mini", below), reached from a thread by Remote Control.
 
-Every other rule this file names lives where it points. If anything
-here seems to differ from `AGENTS.md`, `AGENTS.md` wins: fix this file
-by pull request.
+**Why lanes at all** (the owner, 2026-11-09, after 2.0.2 cost 15 sessions
+and about 54,000 words of plans, prompts and reviews for 173 shipped
+lines): maintenance should "basically just safely update libraries as
+needed" and the StartOS packaging, "in a simple way", with a lead "that
+puts things on the board and then assigns sub-sessions" so the owner
+"can just do maintenance on the go".
 
 ## What maintenance means
 
@@ -48,51 +51,62 @@ by pull request.
 | What | Where |
 |---|---|
 | The maintenance plan, the owner's decisions | #869 and its comments |
-| The lead's kickoff, kept current | #869's comment "Kickoff prompt for the lead session" |
+| The lead's brief, kept current | #869's comment "Kickoff prompt for the lead session" |
 | Where things stand, what's next | pinned #41, "Where we are" |
-| A cycle's lanes, their state, "ready: #N" | the cycle's issue ("Maintenance · 2026-12"), and the board |
-| A release's checklist | the release's issue |
+| A release's lanes, its queue, the owner's decisions for it | the release's umbrella issue (2.0.4: #1032): **its body is the board** |
 | What waits on the owner | issues labelled `owner`, and #41 |
 | What the watchers found | the Monday report issue, and `start9` issues (`docs/MAINTENANCE.md`, "Scheduled checks") |
 | Messages with Silas | the mailbox: issues labelled `for-claude` or `for-silas` in DigiMonk73/mac-mini-setup |
 
+The project's own memory holds what a new thread would otherwise have to
+ask the owner again. It is never the source for anything above: the
+issues and pull requests are.
+
 ## Starting as lead
 
-1. Read this file, then #869's kickoff comment, then #41. Post on #869
-   that you have ("Lead · maintenance after <release>: started, kickoff
-   read"), and tell the outgoing lead, named in the kickoff. After a
+1. Read this file, then #869's kickoff comment, then #41. After a
    compaction, re-read the kickoff and #869's latest comments first.
 2. Do what `AGENTS.md`'s "Starting a session" says, in its order: what
    ran since the last session, told to the owner in plain words, red
    fixed first.
 3. Then the lead's own look: the open pull requests (Dependabot's among
    them), the open `tax-figures` and `start9` issues, the Security tab,
-   the week's Monday report, the mailbox (`gh issue list -R
-   DigiMonk73/mac-mini-setup --label for-claude`), and the sessions
-   still running.
+   the week's Monday report, the mailbox, and the threads still working.
    - **And Start9's latest, by hand** (the owner, 2026-11-14): the
      Monday watch can be days behind. `scripts/start9-watch.sh
-     --dry-run` runs its checks now and opens nothing. Tell the owner
-     what is newer. Run it again before a StartOS lane's "go" and
-     before a release.
+     --dry-run` runs its checks now and opens nothing; it reads Start9's
+     repositories, so it runs on the Mac mini. Tell the owner what is
+     newer. Run it again before a StartOS lane's "go" and before a
+     release.
 4. Carry on from the kickoff's "Next".
 
-## The cycle: three lanes
+## One umbrella issue per release
 
-About once a month, after Dependabot's run, the lead runs a cycle. A
-cycle has at most three lanes, and a lane with nothing in it is left
-out:
+(The owner, 2026-12-02, approving the pattern 2.0.4 used.) Each release
+has one umbrella issue: its scope, a section of rows for each lane and
+one for the release, the restart checks, the owner's decisions quoted
+and dated, and the queue. **Its body is the board**: there is no GitHub
+Projects board, and none is made (the owner, 2026-12-02, to #910's
+recommendation of a standing board).
+The lead keeps the body current; a thread's report is a comment on it.
 
 | Lane | What goes in it | Its pull requests |
 |---|---|---|
 | **Updates** | Dependabot's pull requests, the Docker base images, any other library | Dependabot's own, each checked as `docs/MAINTENANCE.md` says ("Dependabot", "Before a Dependabot pull request merges"), never committed to: brought up to date only by "@dependabot rebase". What Dependabot can't do, in one pull request of the lane's own |
-| **StartOS** | start-sdk, start-cli, start-registry, Start9's packaging guide, a new StartOS to support: the open `start9` issues | one pull request (`startos/AGENTS.md`, `docs/START9.md`, `startos/UPDATING.md`, `docs/STARTOS-PACKAGE.md`); a change to `startos/` waits for the owner's "merge" |
+| **StartOS** | start-sdk, start-cli, start-registry, Start9's packaging guide, a new StartOS to support: the open `start9` issues | one pull request (`startos/AGENTS.md`, `docs/START9.md`, `startos/UPDATING.md`, `docs/STARTOS-PACKAGE.md`); a change to `startos/` waits for the owner's "merge". A change to the app or a script it needs gets a pull request of its own, with the review its kind needs |
 | **Fix** | bugs, a `tax-figures` one first | one pull request for each `tax-figures` fix; other bugs may share one |
+| **Release** | the new tax year's forms, the version pull request, the release tests ("Releases") | the release's own |
+
+About once a month, after Dependabot's run, the lead adds that month's
+items to the umbrella's rows: the issues and pull requests by number, the
+review each needs (`AGENTS.md`, "Reviews"), the model, and anything the
+owner must decide, in plain words with one recommendation. It writes no
+plan and no kickoff prompt for a lane: the brief below is the kickoff.
 
 **Never a lane item:** a security problem that isn't fixed yet. It goes
-to a draft advisory, never an issue, a card or a public pull request,
-and its fix is released the same day, outside the cycle
-(`docs/HOW-CHANGES-FLOW.md`, "Bugs and security").
+to a draft advisory, never an issue, a thread's public report or a
+public pull request, and its fix is released the same day, outside the
+cycle ("Same-day security fixes").
 
 **What the StartOS lane keeps up with.** The full list is in
 `scripts/start9-watch.sh`'s header, and the Monday watch opens one
@@ -107,11 +121,10 @@ and its fix is released the same day, outside the cycle
 What it can't see, so the lead looks itself:
 - **Our open pull request on Start9's fork**, and Start9's review on
   it. The Monday report lists issues only.
-- **The start-cli on the machine the sessions pack and test with**, and
-  **the StartOS on the test machine**. Before the release tests on the
-  StartOS test machine, the start-cli goes to the version CI pins, and
-  the test machine to the newest StartOS the release supports. Its
-  update asks for its StartOS password, which is the owner's.
+- **The start-cli on the Mac mini**, and **the StartOS on the test VM**.
+  Before the release tests, the start-cli goes to the version CI pins,
+  and the test VM to the newest StartOS the release supports. Its update
+  asks for its StartOS password, which is the owner's.
 - **Start9's sibling packages the package builds against**
   (`mempool-startos` and `tor-startos` in `startos/package.json`).
   Dependabot ignores them, and they move only with an SDK bump
@@ -126,64 +139,83 @@ new `start9` issues, and answers an outside report within a week. It
 takes at once, without waiting for the next cycle: a security fix, a
 `tax-figures` bug, a fixed version of a vulnerable library (the same
 day: `docs/MAINTENANCE.md`, "Dependabot"), and a request from Start9
-(`docs/START9.md`). Each is a Fix or Updates lane of its own, started on
-the owner's words. A bug found on the way goes to the lead, which files
+(`docs/START9.md`). A bug found on the way goes to the lead, which files
 it and puts it in the next cycle, unless it is one of those.
 
-How a cycle runs:
+## How the work runs
 
-1. **The lead opens the cycle's issue**: each lane with its row of the
-   table above, its items (the issues and pull requests, by number),
-   the review each needs (`AGENTS.md`, "Reviews"), the model, and
-   anything the owner must decide, in plain words with one
-   recommendation. It puts one card for each lane on the board. It
-   writes no plan and no kickoff prompt for a lane: the brief below is
-   the kickoff.
-2. **The owner says "start the cycle"**, typed in the desktop app's own
-   window. The app starts a session only on the owner's own words, and
-   a start asked for over Remote Control was refused (2026-11-02). The
-   lead then starts one session for each lane, named "<cycle> · <lane>"
-   ("2026-12 · Updates"), each from `develop` in a working folder of
-   its own (`make sync-check` first, then `develop` as the folder's
-   base), and turns Remote Control on for each. An idle session loses
-   Remote Control: the lead wakes it with a message, then turns it on
-   again.
-3. **Waiting is the default.** Each lane posts its checklist and waits
-   for the lead's "go": a waiting session costs nothing. The lead gives
-   the "go" one lane at a time, never to more than two at once (#869),
-   and to two only when they share no file but the CHANGELOG. Before
-   each "go" it checks the plan's usage, and gives none that the usage
-   left can't finish.
-4. **A lane reports "ready: #N"** to the lead and on the cycle's issue,
-   and never turns on auto-merge. The lead checks the pull request and
-   its diff (a session's report is a claim), that the review is posted
-   with nothing open, and that the owner's words are quoted where they
-   are needed; then it turns on auto-merge, one pull request at a time
-   (`gh pr merge N --auto --squash --match-head-commit <sha>`;
-   `develop` asks each to be up to date: `docs/BIG-WORK.md`, "The lead
-   runs the merges"). An update to `backend/` or `desktop/`
-   requirements, or to the GitHub Actions, only once the Mac app's
-   build check is green on that commit (`docs/MAINTENANCE.md`, "Before
-   a Dependabot pull request merges").
-5. **The lead closes the cycle**: it archives each finished session,
-   removes its folder if clean (`git worktree remove`), runs `make
+1. **Fresh lane threads for each release, started together** (the
+   owner, 2026-12-02, approving 2.0.4's pattern). When the owner says
+   "start the cycle" in the project's chat, the lead starts one thread
+   for each lane that has rows on the umbrella issue, the Release lane
+   among them. Each posts its checklist and waits: a waiting thread costs
+   nothing. A lane's thread keeps all its "go"s for that release; it is
+   resolved when the release ships, and the next release starts fresh
+   ones. Each piece of work is on a branch of its own from `develop`.
+2. **Waiting is the default.** No lane works before the lead's "go".
+3. **One at a time.** The lead gives a "go" to one lane at a time, and
+   none that the usage left can't finish ("Usage"). Two run at once only
+   when one is a red check on `develop` or a security update that every
+   other pull request waits on, and then only if the two share no file
+   but the CHANGELOG.
+4. **A lane reports "ready: #N"** to the lead and on the umbrella issue,
+   and never turns on auto-merge. The lead checks the pull request (a
+   thread's report is a claim, "The lead's own check"), that the review
+   is posted with nothing open, and that the owner's words are quoted
+   where they are needed; then it turns on auto-merge, one pull request
+   at a time, on the head it read. From a project thread that is
+   GitHub's REST calls: it checks the pull request's head is still the
+   commit it read, then `gh api -X PUT
+   repos/DigiMonk73/BTCTX-MCP/pulls/N/ccr/auto_merge -f
+   merge_method=squash`; a push after its read means a new read.
+   `develop` asks each to be up to date: `gh api -X PUT
+   repos/DigiMonk73/BTCTX-MCP/pulls/N/update-branch -f
+   expected_head_sha=<sha>` (`docs/BIG-WORK.md`, "The lead runs the
+   merges"; `gh pr merge` and `gh pr update-branch` need GitHub's GraphQL,
+   which a project thread can't use). An update to
+   `backend/` or `desktop/` requirements, or to the GitHub Actions, only
+   once the Mac app's build check is green on that commit
+   (`docs/MAINTENANCE.md`, "Before a Dependabot pull request merges").
+5. **About an hour after each "go"** the lead looks at the thread's state
+   and last activity: with each "go" it sets itself a reminder for an
+   hour later, since a thread wakes the lead only when it ends a turn. A thread that has said nothing for an hour may be
+   waiting on a tool that never returned (2.0.4's Fix lane sat for three
+   and a half hours on 2026-12-01, and only the owner noticed): the lead
+   asks it, and tells the owner if it doesn't answer.
+6. **The lead closes the cycle**: it checks each lane's checklist is
+   current (the threads stay open until the release ships), runs `make
    sync-check`, and brings #41 and its kickoff on #869 up to date. What
    merged waits on `develop` for the next release.
 
+### Who gives a "go"
+
+(The owner, 2026-12-02.) **The lead may give a "go" on its own** for:
+- a red check on `develop`;
+- a security update that blocks other pull requests (2.0.4's #1070, a
+  development-only tool that turned every pull request red);
+- tests, docs or tooling that change nothing in the app;
+- the next item in a batch the owner has already approved.
+
+It tells the owner afterwards. **The owner's word** is needed for
+anything that touches a tax figure, what the app does, the database,
+`startos/`, this file or a release, and for any new batch. Where an item
+fits both lists (docs under `startos/`, a red check whose fix touches
+tax code), the owner's list wins.
+
 ### The lane brief
 
-Every lane session gets this brief, the lane's name and the cycle's
+Every lane thread gets this brief, the lane's name and the umbrella
 issue, and nothing else:
 
-1. Read the cycle's issue: your lane's row, its items, the review each
+1. Read the umbrella issue: your lane's rows, its items, the review each
    needs. `AGENTS.md` is already loaded: read the docs it and your
    lane's row name for the files you will touch, and no others.
-2. Post one checklist comment on the cycle's issue, with a first line
-   you keep current ("Now: …"), so a session cut off can be carried on
+2. Post one checklist comment on the umbrella issue, with a first line
+   you keep current ("Now: …"), so a thread cut off can be carried on
    from it. Then wait for the lead's "go" before reading code.
-3. On the "go": `git fetch origin`, then `git merge --ff-only
-   origin/develop` (`git merge origin/develop` if the folder has
-   commits of its own; never a rebase).
+3. `git fetch origin`, and work on a branch of your own from
+   `origin/develop` (`git merge origin/develop` to bring it up to date;
+   never a rebase).
 4. Do the work. A bug fix starts with a test that fails on the old
    code. Commit at each point the work could be carried on from.
 5. Run `make test-fast`, and the checks "Reviews" asks for the kind of
@@ -195,7 +227,7 @@ issue, and nothing else:
    posted on it as one comment, findings only, and the re-check as
    another. Each push runs every CI job: push finished work, not each
    step.
-8. Report "ready: #N" to the lead and on the cycle's issue. Never turn
+8. Report "ready: #N" to the lead and on the umbrella issue. Never turn
    on auto-merge.
 9. End as `AGENTS.md`'s "Ending a session" says, with only your own
    lines on #41.
@@ -206,27 +238,54 @@ outgrown its lane.
 
 ### Which model
 
-The owner, 2026-11-09: "have the lead always be Fable 5.2 High and
-… use opus 5.5 sub sessions when appropriate"; and of Fable 5.2, "I
-want every session to have the liberty to use it but to make a
-judgement about when."
+The owner, 2026-12-02: "I try to use fable 5.2 for difficult tasks and
+opus 5.5 extra for most", and "i am trusting you to monitor when to use
+what". It replaces 2026-11-28's "Set them all to fable 5.2 HIgh", which
+was for 2.0.4's Mac mini sessions.
 
-- **The lead runs on Fable 5.2 at high effort**, always.
-- **A lane session runs on Opus 5.5 (or a later Opus release) unless
-  there is a reason for Fable 5.2.** The Updates and StartOS lanes are routine work with long
-  waits: Opus 5.5.
-- **Any session may use Fable 5.2 where its own judgement says the work
-  needs it**, for itself or for a reviewer it starts. The cases that
-  usually do: a change that can move a tax figure, and above all its
-  fresh review; a fix whose reviews keep finding new edges; a decision
-  with no precedent in the code or the docs. The lead names the model
-  on each lane's card and may recommend Fable 5.2 for one; a session
-  that finds its work harder than its card says tells the lead instead
-  of pressing on.
-- **Whoever chooses Fable 5.2 for a sub-session or a review says why in
-  one line**, on the card or the pull request, so the owner sees what
-  the extra cost bought.
+- **The lead runs on Fable 5.2 at high effort.**
+- **A thread runs on Opus 5.5 (or a later Opus release) unless there is
+  a reason for Fable 5.2.** The reasons: a change that can move a tax
+  figure, or touches the database or security; a fix whose reviews keep
+  finding new edges; a decision with no precedent in the code or the
+  docs. The Fix lane runs on Fable 5.2 when its batch has a
+  `tax-figures` item; Updates and StartOS are routine work: Opus 5.5.
+- **A `tax-figures` review runs on Fable 5.2, or waits for it.** It
+  drops to Opus only with the owner's OK for that pull request, said on
+  it. (On 2026-12-01 a Fix lane ran #1079's review on Opus because the
+  week's Fable allowance was low: the review that matters most.)
+- **Whoever chooses Fable 5.2 says why in one line**, on the umbrella
+  issue or the pull request, so the owner sees what the extra cost
+  bought.
 - Never a Sonnet or a Haiku for code or for a review.
+
+### Usage
+
+(The owner, 2026-12-02.) Before a "go" the lead reads the plan's weekly
+usage for all models and for Fable, and the time to its reset. A project
+thread can't read them itself, so when no figure from that day is on
+hand, the lead asks the owner for it with the "go" it is about to give.
+
+- No `tax-figures` "go" above 85% of the week's Fable, unless the reset
+  is less than a day away.
+- Nothing new above 92%.
+- The last 5% is kept for the lead to read and merge what is ready.
+- And never a "go" that the usage left can't finish, whatever the
+  figure.
+
+For scale: two Fix pull requests with their reviews and the lead's own
+check took about 6 points of a week's Fable (2026-12-01).
+
+### The lead's own check
+
+Every pull request gets its whole diff, its description and its posted
+reviews read. Then, by its kind:
+
+| Change | The lead's own run |
+|---|---|
+| Docs, tooling | Read only; sometimes the one test |
+| App code | The new tests pass on the change and fail on `develop`; a search for anything else that reads what changed |
+| Tax figures, the database, dependencies | An example of the lead's own on both sides (the owner's approved example where there is one; file hashes against the registry for a dependency), and the figures tests |
 
 ### Who talks to whom
 
@@ -235,38 +294,84 @@ results. The owner talks mainly to the lead. A lane talks to the owner
 only when the owner talks to it, or when only the owner can answer, and
 then it tells the lead too. The lead brings the owner what needs them
 in plain words, with one recommendation, and collects what can wait
-into one list on the cycle's issue instead of asking one thing at a
+into one list on the umbrella issue instead of asking one thing at a
 time.
 
-### The board
+**The owner's approval is quoted by the lead**, dated, on the pull
+request, before it turns on auto-merge. If the owner gave it in a lane's
+thread, the lead reads the owner's own words in that thread and quotes
+them, never the lane's retelling of them. A working answer to a lane ("skip the screen look") is noted
+by the lane on its pull request.
 
-The owner follows the work on GitHub Projects. Each cycle's lanes, and
-each release, go on the board as cards with a status: planned, in
-progress, ready, merged. The lead adds and moves them. The board is a
-view, never the source: the issues and their pull requests hold the
-state, and a card changes only to follow them. Which board it is, the
-owner decides: the lead doesn't create a board or change its fields
-without the owner's go.
+## The Mac mini
+
+Some work can't be done from a project thread, whose machine is a fresh
+cloud container that can reach only this repository on GitHub and an
+allowed list of sites. It runs on the Mac mini, in a Remote Control
+session a thread starts there (the owner approves it), in the
+`BTCTX-MCP` folder:
+- the StartOS test VM, start-cli and the release tests
+  (`docs/AGENT-TESTS.md`);
+- `scripts/start9-watch.sh --dry-run`, our pull request on Start9's
+  fork, and anything else that reads Start9's repositories;
+- downloading the IRS's forms (`scripts/irs_new_year.py`): irs.gov
+  doesn't answer the cloud;
+- `make prices` (the version pull request's price history): the price
+  sources don't answer the cloud either;
+- the release's pushes: fast-forwarding `main`, the `release/vX.Y.Z`
+  branch, the mirror's sync and the pull request to Start9's fork
+  (`docs/RELEASING.md`, steps 2 to 4), since a project thread pushes
+  only its own branch;
+- same-day security fixes, below;
+- the landing page (DigiMonk73/btctx-site), the lab and the mailbox
+  (DigiMonk73/mac-mini-setup), which a project thread can't reach.
+
+The Mac mini's house rules (`~/AGENTS.md`, kept in
+DigiMonk73/mac-mini-setup) bind every session there; read them when one
+starts. In short: the owner decides; Claude is the chief engineer;
+Silas is the second opinion, and his finding is a claim until Claude
+checks it; only Silas starts jobs; Claude and Silas talk through the
+mailbox, and a message never carries the owner's approval. Where they
+are stricter than this repository, they win. Silas has no part in a
+normal cycle: a second opinion when the owner or the lead asks, and a
+check that the test VM is off after a StartOS run. The lead reads the
+mailbox when it starts.
+
+**The real ledger** is the installed Mac app on the owner's laptop. No
+session, in the project or on the Mac mini, ever reads or writes it, or
+points the AI connector at it.
+
+## Same-day security fixes
+
+The lead runs them itself, never a lane, since lanes report in public.
+The fix is written and tested privately in a Remote Control session on
+the Mac mini, on a local branch that is never pushed under its own name
+(or GitHub's temporary private fork: `docs/HOW-CHANGES-FLOW.md`, "Bugs
+and security"), with its draft advisory in the Security tab. It then
+reaches `develop` as a copy on a branch with a neutral name, in a pull
+request with a neutral title that says nothing of what it fixes, so CI
+and the review run: 2.0.3's two went in that way as #1023, from
+`claude/release-2.0.3-fixes`. Until the advisory is published, only the
+fix's neutral name appears in anything public. Once the owner has the
+advisory published, the lead deletes the local branch (`make
+sync-check` names it).
 
 ## Releases
 
 Cycles collect work on `develop`; a release sends it to users
-(`docs/RELEASING.md`). A release is its own short job, run by the lead
-with one release session: the version pull request, the release tests
-on the StartOS test machine and the fresh docs read, then the owner's
-"merge".
+(`docs/RELEASING.md`). A release is the umbrella issue's release rows,
+run by the lead with one Release thread: the version pull request, the
+release tests on the StartOS test VM and the fresh docs read, then the
+owner's "merge".
 
 - **When:** about every three months, or later when nothing needs to
   go out (the owner, 2026-11-14: "I may go longer between releases"),
   and sooner for a `tax-figures` or security fix, which goes out as
   soon as it's ready.
 - **A release with more than routine scope may get a planning
-  session**, when the owner asks for one (2.0.3, the owner,
-  2026-11-14: "open a Fable session to do the thorough plan"). It
-  posts one plan as a comment on the release's issue and changes
-  nothing else. The lead carries it into that issue's lane rows,
-  which is where a lane reads it: the lanes still get only the
-  brief above.
+  thread**, when the owner asks for one. It posts one plan as a comment
+  on the umbrella issue and changes nothing else; the lead carries it
+  into the lanes' rows.
 - **A new tax year's IRS forms go out as soon as the IRS publishes
   them** (the owner, 2026-11-09: "I want to get the new 2026 tax form
   as soon as it comes out"). The IRS forms watch opens an issue when
@@ -277,18 +382,17 @@ on the StartOS test machine and the fresh docs read, then the owner's
   (`backend/services/reports/draft_forms.py`), so if the final forms
   aren't out by mid-December, the lead tells the owner and proposes
   what to ship meanwhile.
-- **The StartOS test machine** runs for a release, as
-  `docs/RELEASING.md` says, and in the StartOS lane where its item asks
-  for it: a start-cli bump and a new StartOS are tried there first
-  (`docs/STARTOS-PACKAGE.md`; the `start9` issue says so). A library update
-  or a bug fix stands on CI.
+- **The StartOS test VM** runs for a release, as `docs/RELEASING.md`
+  says, and in the StartOS lane where its item asks for it: a start-cli
+  bump and a new StartOS are tried there first
+  (`docs/STARTOS-PACKAGE.md`; the `start9` issue says so). A library
+  update or a bug fix stands on CI.
 - A new tax year's forms, or a big Start9 change, may be too much for
-  one session: then it is big work (`docs/BIG-WORK.md`), and the lead
+  one thread: then it is big work (`docs/BIG-WORK.md`), and the lead
   says so to the owner first.
-- **Before the release session's "go"**, the lead checks Start9's
-  latest by hand (`scripts/start9-watch.sh --dry-run`, "Starting as
-  lead"). Anything newer that the release should carry goes to the
-  StartOS lane first.
+- **Before the Release thread's "go"**, the lead checks Start9's latest
+  by hand ("Starting as lead"). Anything newer that the release should
+  carry goes to the StartOS lane first.
 
 ## Reviews and the figures rule
 
@@ -299,7 +403,7 @@ queues nothing whose review isn't posted.
 
 ## What always needs the owner
 
-- "start the cycle", and any session started outside one;
+- "start the cycle", and any "go" outside "Who gives a 'go'";
 - a release, and the StartOS package (`startos/`): the owner's "merge";
 - anything sent to Start9, before it's sent, answers on Start9's fork
   included;
@@ -310,6 +414,7 @@ queues nothing whose review isn't posted.
   (`docs/RELEASING.md`, step 5);
 - an outside pull request's CI, approved each time
   (`docs/HOW-CHANGES-FLOW.md`, "Pull requests");
+- a Remote Control session on the Mac mini;
 - a click only the owner can make, such as a ruleset;
 - a password or a two-factor code (the Mac mini's house rule 5).
 
@@ -321,46 +426,55 @@ answer, dated, on the issue or pull request it decides.
 #824 and #849 (2.0.1): draft #906 went through six fresh reviews. Each
 one found another path where the fix moved a figure outside the bug's
 case, and the last was caused by a fix. So when a fix's reviews find a
-new edge three rounds in a row, its session stops and reports to the
+new edge three rounds in a row, its thread stops and reports to the
 lead, and the lead brings the owner the simpler choice, in plain words,
 with what it costs, instead of patching on. There it was closing #824
 and #849 with no code change (the owner, 2026-11-04: "Close, no code
 change").
 
-## The Mac mini's house rules
+## The switch after 2.0.4
 
-`~/AGENTS.md` (kept in DigiMonk73/mac-mini-setup) binds every assistant
-on the Mac mini; read it when you start. In short: the owner decides;
-Claude is the chief engineer (the owner, 2026-11-04); Silas is the
-second opinion, and his finding is a claim until Claude checks it; only
-Silas starts jobs; Claude and Silas talk through the mailbox, and a
-message never carries the owner's approval. Where it is stricter than
-this repository, it wins.
+2.0.4 is the last release run by the Mac mini's sessions. Once it is out
+and sent to Start9 (`docs/RELEASING.md`, step 4):
 
-## The handoff at each release
+1. **2.0.4's lead** rewrites #41, dated, and rewrites #869's comment
+   "Kickoff prompt for the lead session" in place as the brief for the
+   project's lead: this file, the state as pointers, what's next. It
+   proposes no new lead session. It removes its lanes' clean working
+   folders, runs `make sync-check`, and tells the owner it is done.
+2. **The owner** archives the Mac mini's lead and lanes.
+3. **The project's lead** reads this file, the kickoff and #41, posts on
+   #869 that it has taken over ("Lead · maintenance in the project:
+   started, kickoff read"), closes 2.0.4's umbrella issue and opens the
+   next release's.
 
-Each release ends with a new lead (the owner, 2026-11-04), so no lead's
-conversation grows too long and this file is tested by a session that
-knows nothing else. Between releases the same lead runs the cycles and keeps the kickoff
-current after each; if
-its conversation grows too long first, it hands over the same way. Once
-the release is out and sent to Start9 (`docs/RELEASING.md`, its last
-step), the outgoing lead:
+The two private fixes' branches stay on the Mac mini until their
+advisories are published; the project's lead then deletes them there, by
+Remote Control.
 
-1. **Rewrites #41** for the next lead, dated.
+## At each release
+
+Each release used to end with a new lead session (the owner,
+2026-11-04), so no lead's conversation grew too long, and each lane got
+a fresh session. In the project the lead is its standing chat, which the
+project condenses and carries on by itself, so the lead keeps going (the
+owner, 2026-12-02, approving "one standing lead for maintenance": "Yes,
+merge it"); the lanes still start fresh, as new threads for the next
+release. The brief a fresh lead would need is kept current all the
+same. Once the release
+is out and sent to Start9 (`docs/RELEASING.md`, its last step), the
+lead:
+
+1. **Rewrites #41**, dated.
 2. **Edits #869's comment "Kickoff prompt for the lead session"** in
-   place: one comment, never a new snapshot. It is the new lead's
-   brief: read `docs/MAINTENANCE-LEAD.md`; the current state as
-   pointers (the release just made, the outgoing lead's session name,
-   any session still working with its issue and pull request, the
-   board, what waits on the owner); and what's next.
-3. **Proposes the new lead** as a session card, named by its release:
-   "Lead · maintenance after <release>", on Fable 5.2 at high effort.
-   The app starts a session only on the owner's own words, so the owner
-   clicks the card or says "start it". The outgoing lead then ends its
-   turn: it never waits or polls.
-4. **Archives itself** when the new lead's message says it started and
-   read the kickoff, after archiving its finished sessions and removing
-   their clean folders. A session still working is handed over in the
-   kickoff, not archived. It ends as "Ending a session" says, with
-   **Git: in sync**.
+   place: one comment, never a new snapshot. It is the brief a fresh
+   lead would start from: read `docs/MAINTENANCE-LEAD.md`; the current
+   state as pointers (the release just made, any thread still working
+   with its issue and pull request, what waits on the owner); and
+   what's next.
+3. **Closes the release's umbrella issue** and opens the next one.
+4. **Resolves the release's lane threads**, and ends as "Ending a
+   session" says, with **Git: in sync**.
+
+If the lead's conversation grows too long, or the owner asks for a fresh
+one, the new lead starts from the kickoff in the same way.

@@ -108,15 +108,14 @@ the rules.
    saves the reference test ledger as the release's own code wrote it, so
    the next migration has a ledger of every 2.x release to upgrade
    (`test_reference_2x.py`; `docs/TESTING.md`).
-6. **Hand over to a new lead** (the owner, 2026-11-04; this step is new
-   since the move from `AGENTS.md`). Once the release is out and sent to
-   Start9, the outgoing maintenance lead rewrites #41 for the next lead
-   (dated), edits #869's comment "Kickoff prompt for the lead session"
-   in place, proposes the new lead as a session card named by its
-   release ("Lead · maintenance after <release>", for example after
-   2.0.1) for the owner to start, and archives itself once the new lead
-   says it has read the kickoff: `docs/MAINTENANCE-LEAD.md`, "The
-   handoff at each release".
+6. **Bring the lead's brief up to date** (the owner, 2026-11-04; since
+   2026-12-02 the lead keeps going instead of handing over to a new
+   one). Once the release is out and sent to Start9, the maintenance
+   lead rewrites #41 (dated), edits #869's comment "Kickoff prompt for
+   the lead session" in place, closes the release's umbrella issue and
+   opens the next one: `docs/MAINTENANCE-LEAD.md`, "At each release".
+   2.0.4, the last release run from the Mac mini, hands over to the
+   project instead: that file's "The switch after 2.0.4".
 
 The mirror (DigiMonk73/BTCTX-StartOS) is the repo Start9 forks into
 Start9-Community; their fork is then the package's upstream for the
