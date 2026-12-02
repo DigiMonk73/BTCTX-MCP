@@ -482,6 +482,19 @@ All notable changes to BitcoinTX are documented in this file.
   shows it. Only that server changes (the click-through tests', the smoke
   test's and `make preview`'s, whose terminal now shows the lines too):
   nothing the app runs does.
+- **No test leaves transactions in the test database the others share**
+  (#1074, after #1062). Seven test files did, for whichever test the same
+  pytest-xdist worker ran next: the four the issue names and three more a
+  check of every test found (`test_river_import.py`, `test_price_used.py`,
+  `test_invariants_property.py`). They now take a new fixture,
+  `emptied_ledger`, which empties the ledger before the test and after
+  it. And a test that leaves transactions of its own now fails by name,
+  at once (`_no_rows_left` in `backend/tests/conftest.py`), where before
+  the test that met them failed one day, by chance. No test counted on an
+  empty ledger without emptying it: with a row saved before each of
+  them, every test still passed. `docs/TESTING.md`, "Writing a new test",
+  says which fixture a new test takes. Tests only: no app code and no
+  figure.
 - **`test_everything.py`'s tests each seed their own ledger** (#1062). One
   of them failed in CI by chance ("Deposit transactions exist (0)"). Its
   tests read the seed's rows from the database a pytest-xdist worker shares
