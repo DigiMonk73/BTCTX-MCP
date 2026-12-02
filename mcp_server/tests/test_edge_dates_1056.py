@@ -12,7 +12,7 @@ a transaction's date, so a bound that leaves the calendar is read as the
 calendar's edge: "to 9999-12-31" lists everything in every tax timezone,
 where it listed everything in UTC and Tokyo and failed in Chicago.
 
-And the ISO 8601 forms the connector reads, which Python 3.11, 3.12 and
+And the usual ISO 8601 forms, listed below, which Python 3.11, 3.12 and
 3.13 read alike (CI runs these tests on 3.11 and 3.13). Left out, since a
 newer Python differs on them (seen on 3.15): a time written 24:00, read
 there as the next day's midnight, and a fraction after the minutes

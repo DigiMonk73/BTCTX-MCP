@@ -51,13 +51,14 @@ All notable changes to BitcoinTX are documented in this file.
   did: "The date is out of range: BitcoinTX takes dates from 3 January
   2009 to the present." Changing a date originally acquired says the
   same of it ("acquired_at is out of range: …"). Listing
-  transactions failed the same way for a filter such as "to 9999-12-31",
-  in a tax timezone west of UTC only; a filter isn't a transaction's
-  date, so one that far out now means the calendar's edge and lists the
-  same transactions in every tax timezone. Nothing was saved either way,
-  and no figure moves. Checked on the way: the connector reads the same
-  forms of date on Python 3.11, 3.12 and 3.13. Two differences on a
-  newer one (seen on 3.15) are left as they are: a time written 24:00 is
+  transactions failed the same way for a filter such as "to 9999-12-31"
+  in a tax timezone west of UTC, or "from 0001-01-01" east of it; a
+  filter isn't a transaction's date, so one that far out now means the
+  calendar's edge and lists the same transactions in every tax timezone.
+  Nothing was saved either way, and no figure moves. Checked on the way:
+  the usual ways to write an ISO 8601 date (the tests list them) read the
+  same on Python 3.11, 3.12 and 3.13. Two differences on a newer one
+  (seen on 3.15) are left as they are: a time written 24:00 is
   read there as the next day's midnight, and a fraction written after
   the minutes (`01:30.5`) isn't read there; each is "Invalid date" on
   the other side, never a different reading of the same text.
