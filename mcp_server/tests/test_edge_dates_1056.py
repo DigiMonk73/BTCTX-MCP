@@ -12,8 +12,11 @@ a transaction's date, so a bound that leaves the calendar is read as the
 calendar's edge: "to 9999-12-31" lists everything in every tax timezone,
 where it listed everything in UTC and Tokyo and failed in Chicago.
 
-And the ISO 8601 forms the connector reads are the same on every Python
-it runs on (from 3.11: CI runs these tests on it).
+And the ISO 8601 forms the connector reads, which Python 3.11, 3.12 and
+3.13 read alike (CI runs these tests on 3.11 and 3.13). Left out, since a
+newer Python differs on them (seen on 3.15): a time written 24:00, read
+there as the next day's midnight, and a fraction after the minutes
+(01:30.5), not read there.
 """
 
 import pytest
@@ -145,7 +148,7 @@ async def test_a_filter_that_isnt_a_date_is_still_refused(mcp_client, backend_db
     assert failed and answer.endswith("Invalid date '10000-01-01'. Use YYYY-MM-DD."), answer
 
 
-# The forms of ISO 8601 the connector reads, on every Python it runs on
+# The forms of ISO 8601 the connector reads, on every Python it runs on (the docstring's two apart)
 
 @pytest.mark.parametrize("text, read, date_alone", [
     ("2024-11-03T01:30", "2024-11-03T01:30:00", False),
