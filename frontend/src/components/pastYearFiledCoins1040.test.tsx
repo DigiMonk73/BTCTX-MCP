@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The past-year question's sentence about a Transfer dated before 2025
-// (#1040): a write that adds or edits one reads, as it's confirmed, that
+// (#1040): a write that adds, edits or deletes one reads, as it's confirmed, that
 // the filed returns may have used other coins. The words are the
 // server's, shown only when its 409 brings them.
 import "../test/setup";
@@ -18,14 +18,20 @@ const WARNING: PastYearWarning = {
   filed_coins: LINE, confirm: "f".repeat(64),
 };
 
-const show = (warning: PastYearWarning) => render(<PastYearDialog kind="add" warning={warning} busy={false}
-  changed={null} opener={createRef<HTMLElement>()} onConfirm={vi.fn()} onCancel={vi.fn()} />);
+const show = (warning: PastYearWarning, kind: "add" | "edit" | "delete" = "add") => render(
+  <PastYearDialog kind={kind} warning={warning} busy={false} changed={null} opener={createRef<HTMLElement>()}
+    onConfirm={vi.fn()} onCancel={vi.fn()} />);
 
 describe("the past-year question and a Transfer dated before 2025", () => {
   it("shows the server's sentence right after the question", () => {
     show(WARNING);
     const said = screen.getByText(LINE);
     expect(said.previousElementSibling?.textContent).toBe(WARNING.detail);
+  });
+
+  it.each(["edit", "delete"] as const)("shows it for %s too", (kind) => {
+    show(WARNING, kind);
+    expect(screen.getByText(LINE)).toBeTruthy();
   });
 
   it("shows none otherwise", () => {

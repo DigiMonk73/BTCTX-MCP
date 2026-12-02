@@ -68,8 +68,8 @@ Confirm = Annotated[str | None, Field(
 # A past-year warning as the tool answers it: what the user is asked about
 WARNING_FIELDS = ("detail", "years", "changes", "pending", "recalc_error", "exact", "why_not_exact", "timezone",
                   "confirm")
-# BitcoinTX's sentence beside an added or edited bitcoin Transfer dated before
-# 2025 (#1040): in the answer only when the warning has it, so every other
+# BitcoinTX's sentence beside an added, edited or deleted bitcoin Transfer dated
+# before 2025 (#1040): in the answer only when the warning has it, so every other
 # answer stays as it was
 FILED_COINS = "filed_coins"
 SHOW_FILED_COINS = " Show the user filed_coins too, word for word."

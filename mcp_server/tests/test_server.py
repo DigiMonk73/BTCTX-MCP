@@ -823,9 +823,10 @@ async def test_a_transfer_before_2025_brings_bitcointxs_sentence_to_show(mcp_cli
     assert asked["to_confirm"].endswith("Show the user filed_coins too, word for word.")
     added = await call(mcp_client, "add_transactions", {"transactions": [MOVED_2024], "confirm": asked["confirm"]})
     [moved] = added["created"]
-    asked = await call(mcp_client, "update_transaction", {"transaction_id": moved["id"], "amount": "0.003"})
-    assert asked["filed_coins"] == FILED_COINS
-    assert asked["to_confirm"].endswith("Show the user filed_coins too, word for word.")
+    for tool, change in (("update_transaction", {"amount": "0.003"}), ("delete_transaction", {})):
+        asked = await call(mcp_client, tool, {"transaction_id": moved["id"], **change})
+        assert asked["filed_coins"] == FILED_COINS, tool
+        assert asked["to_confirm"].endswith("Show the user filed_coins too, word for word.")
 
 
 async def test_a_write_without_one_answers_as_before(mcp_client, past_year_ledger):

@@ -69,7 +69,7 @@ const DatesNote: React.FC<{ warning: PastYearWarning }> = ({ warning }) =>
     ? <p className="dialog-note">Dates in {warning.timezone}.</p>
     : null;
 
-/** Beside an added or edited Transfer dated before 2025: the filed returns
+/** Beside an added, edited or deleted Transfer dated before 2025: the filed returns
  * may have used other coins, in the server's words (#1040). */
 const FiledCoinsNote: React.FC<{ warning: PastYearWarning }> = ({ warning }) =>
   warning.filed_coins ? <p className="dialog-note">{warning.filed_coins}</p> : null;

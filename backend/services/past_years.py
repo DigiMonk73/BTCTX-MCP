@@ -81,8 +81,8 @@ TOO_SLOW = ("BitcoinTX couldn't work out exactly what changes quickly enough her
 # dated in an earlier tax year (#711): what counts is when the owner
 # decided, not when it's typed here (Treas. Reg. §1.1012-1(j)(2))
 COINS_CHOSEN = "A choice of coins counts only if you made it by the time they left and your records show it."
-# Beside a write that adds or edits a bitcoin Transfer dated before 2025
-# (#1040; the owner, 2026-12-02). 1.x kept every wallet's and exchange's
+# Beside a write that adds, edits or deletes a bitcoin Transfer dated before
+# 2025 (#1040; the owner, 2026-12-02). 1.x kept every wallet's and exchange's
 # coins in one pool, and a return for a year up to 2024 may have been filed
 # from it; each wallet's and exchange's own coins can give an old sale
 # other coins (Rev. Proc. 2024-28, sections 3.08, 3.09 and 5.02(7)). "Can":
@@ -161,7 +161,8 @@ class PastYearWrite:
 
     def filed_coins(self, db: Session, tz) -> str | None:
         """The warning's sentence about a bitcoin Transfer dated before 2025
-        that it adds or edits (FILED_COINS), or None; asked before it's made."""
+        that it adds, edits or deletes (FILED_COINS), or None; asked before
+        it's made."""
         return None
 
     def check_there(self, db: Session) -> None:
@@ -274,17 +275,15 @@ class Write(PastYearWrite):
     def filed_coins(self, db: Session, tz) -> str | None:
         """FILED_COINS when the row as stored or as the write leaves it is
         a bitcoin Transfer dated before 2025: one added, edited, moved
-        there or out of there. Never for a delete (an added or edited one:
-        the owner, 2026-12-02)."""
-        if self.kind == DELETE:
-            return None
-        stored = db.get(Transaction, self.tx_id) if self.kind == EDIT else None
-
-        def sent(key):
-            return self.data.get(key) or getattr(stored, key, None)
-        rows = [(sent("type"), (sent("from_account_id"), sent("to_account_id")), sent("timestamp"))]
+        there or out of there, or deleted (the owner, 2026-12-02)."""
+        stored = db.get(Transaction, self.tx_id) if self.kind != ADD else None
+        rows = []
         if stored is not None:
             rows.append((stored.type, (stored.from_account_id, stored.to_account_id), stored.timestamp))
+        if self.kind != DELETE:
+            def sent(key):
+                return self.data.get(key) or getattr(stored, key, None)
+            rows.append((sent("type"), (sent("from_account_id"), sent("to_account_id")), sent("timestamp")))
         book = account_book(db)
         moved = any(moves_coins_before_own(kind, sides, when, tz, book) for kind, sides, when in rows)
         return FILED_COINS if moved else None

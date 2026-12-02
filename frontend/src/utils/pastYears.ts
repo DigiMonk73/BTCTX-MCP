@@ -48,7 +48,7 @@ export interface PastYearWarning {
   timezone: string | null;
   /** Beside a write that chooses coins on a transaction dated in an earlier tax year (#711): when a choice counts */
   coins_chosen?: string | null;
-  /** Beside a write that adds or edits a bitcoin Transfer dated before 2025 (#1040): the filed returns may have used other coins */
+  /** Beside a write that adds, edits or deletes a bitcoin Transfer dated before 2025 (#1040): the filed returns may have used other coins */
   filed_coins?: string | null;
   confirm: string;
 }

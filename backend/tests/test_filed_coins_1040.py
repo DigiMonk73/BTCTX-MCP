@@ -1,12 +1,13 @@
 """
 The past-year question says one more sentence for a bitcoin Transfer dated
-before 2025 that a write adds or edits (#1040). 1.x kept every wallet's and
+before 2025 that a write adds, edits or deletes (#1040). 1.x kept every wallet's and
 exchange's coins in one pool, and a return for a tax year up to 2024 may
 have been filed from it; 2.0 keeps each wallet's and each exchange's own
 coins, so a Transfer dated back there can make BitcoinTX work an old sale
 out from other coins than the filed return used (Rev. Proc. 2024-28). The
-409 carries the sentence as `filed_coins`, and only then: the form's add
-and edit, an import's rows and the AI's. Every other 409 stays as it was.
+409 carries the sentence as `filed_coins`, and only then: the form's add,
+edit and delete, an import's rows and the AI's. Every other 409 stays as it
+was.
 
 The ledger is B6c's (test_past_year_other_writes_353: a deposit in 2024,
 sales in 2024 and 2025, a deposit in 2026; this tax year 2026).
@@ -134,12 +135,46 @@ def test_a_row_made_a_transfer_before_2025_brings_the_sentence(ledger):  # noqa:
     assert body["filed_coins"] == LINE
 
 
-def test_other_edits_and_a_delete_bring_none(transfers):
+def test_other_edits_bring_none(transfers):
     client, rows = transfers
     assert "filed_coins" not in asked(client.put(f"/api/transactions/{rows['2025']}", json={"amount": "0.2"}))
     assert "filed_coins" not in asked(client.put(f"/api/transactions/{rows['deposit 2024']}",
                                                  json={"cost_basis_usd": "2000"}))
-    assert "filed_coins" not in asked(client.delete(f"/api/transactions/{rows['2024']}"))
+
+
+# A delete (the owner, 2026-12-02: a deleted one too)
+
+
+def test_a_transfer_before_2025_deleted_brings_the_sentence_and_its_confirm_deletes(transfers):
+    client, rows = transfers
+    body = asked(client.delete(f"/api/transactions/{rows['2024']}"))
+    assert body["filed_coins"] == LINE
+    r = client.delete(f"/api/transactions/{rows['2024']}", params={"confirm": body["confirm"]})
+    assert r.status_code == 204, r.text
+    assert client.get(f"/api/transactions/{rows['2024']}").status_code == 404
+
+
+def test_past_the_budget_a_delete_says_it_too(transfers, monkeypatch):
+    client, rows = transfers
+    monkeypatch.setattr(past_years, "DRY_RUN_SECONDS", 0)
+    body = asked(client.delete(f"/api/transactions/{rows['2024']}"))
+    assert (body["exact"], body["filed_coins"]) == (False, LINE)
+
+
+def test_another_delete_brings_none(transfers):
+    client, rows = transfers
+    assert "filed_coins" not in asked(client.delete(f"/api/transactions/{rows['2025']}"))
+    assert "filed_coins" not in asked(client.delete(f"/api/transactions/{rows['sale 2024']}"))
+
+
+def test_a_dollar_transfer_before_2025_is_deleted_at_once(ledger):  # noqa: F811
+    """No coins move: it saves and goes with no question at all."""
+    client, _ = ledger
+    r = client.post("/api/transactions", json={
+        "type": "Transfer", "timestamp": IN_2024, "from_account_id": BANK, "to_account_id": EXCHANGE_USD,
+        "amount": "500", "fee_amount": "0"})
+    assert r.status_code == 200, r.text
+    assert client.delete(f"/api/transactions/{r.json()['id']}").status_code == 204
 
 
 # An import's rows: the AI's batch, River's file

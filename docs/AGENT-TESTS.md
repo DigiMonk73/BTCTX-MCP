@@ -282,11 +282,11 @@ asks first (#352): a dialog names the years and what changes, with
 add of each year asks "This adds to tax year 2023, which you may already
 have filed…"; tick **Don't ask again for adds to 2023 while this page is
 open** and click **Save anyway**, and that year's next adds save without
-asking. A Transfer dated before 2025 asks all the same (golden #4), and so
-does an edit of one, and the dialog says under its question: "This can
-change which coins your filed returns used, so check those years against
-what you filed." (#1040; an import with one says it too, and the AI's
-answer carries it as `filed_coins`). Edits and deletes always ask; a
+asking. A Transfer dated before 2025 asks all the same (golden #4), and
+for one added, edited or deleted the dialog says under its question: "This
+can change which coins your filed returns used, so check those years
+against what you filed." (#1040; an import with one says it too, and the
+AI's answer carries it as `filed_coins`). Edits and deletes always ask; a
 reload asks again. Each confirmed
 save leaves a copy, `btctx-pre-change-past-year-….db`, in the data folder's
 `backups`. The other writes that can change an earlier year ask the same

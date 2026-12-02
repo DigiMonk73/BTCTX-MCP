@@ -353,8 +353,8 @@ Recalculate Ledger ask too.
 **Change an earlier tax year?** says which years and lists what changes,
 under each tax year: each transaction's date (in your tax timezone, as
 Ledger Review dates it), type and amount, and what moves. Under "These also change, from rules fixed since they were saved"
-come the changes the save also applies. When you add or edit a Transfer
-of bitcoin dated before 2025, it also says "This can change which coins
+come the changes the save also applies. When you add, edit or delete a
+Transfer of bitcoin dated before 2025, it also says "This can change which coins
 your filed returns used, so check those years against what you filed."
 (why: splitting wallets or exchanges, below). **Cancel** saves nothing. **Save
 anyway (a copy is made first)**, for a delete **Delete anyway (a copy is
