@@ -3,8 +3,9 @@ Input that can never be valid is refused with a 422 or a row's error naming
 its field, never a server error (#211). Nothing is stored either way.
 
 - A date at the edge of Python's years (1 to 9999) falls outside them once
-  moved to another timezone: 9999-12-31 west of UTC, 0001-01-01 east of it
-  (tax_time.DateOutOfRange), a date alone too, as noon in the tax timezone
+  moved to another timezone: 9999-12-31 written west of UTC or read east of
+  it, 0001-01-01 the other way round (tax_time.DateOutOfRange), a date
+  alone too, as noon in the tax timezone
   (at year 1, zoneinfo puts Alaska 14 hours ahead). The CSV and JSON entry
   imports, the transaction API's date and date originally acquired, each
   refusal naming its field.

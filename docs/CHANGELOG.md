@@ -18,6 +18,21 @@ All notable changes to BitcoinTX are documented in this file.
   doesn't serve, or in the Mac app, which answers only at this computer.
 
 ### Fixed
+- **A ledger holding a date at the very edge of the calendar refuses a save
+  in plain words from every way in** (#1078). BitcoinTX takes dates from
+  2009 to today, so only a hand-made or damaged ledger holds a transaction
+  dated in year 9999 or year 1. A save on top of one can be refused: where
+  that transaction's day can't be worked out in the tax timezone (a sale at
+  the end of year 9999, in a timezone ahead of UTC). The form and the AI's
+  add already said "The date is out of range: BitcoinTX takes dates from 3
+  January 2009 to the present."; the AI's preview said "Unexpected error:
+  the dry run stopped at this row", and the River import "something
+  unexpected stopped it" (a server error). Both now give the same refusal.
+  Nothing was saved either way, and no figure moves. Also words only: on
+  the form, where BitcoinTX asks nobody for prices, the hint under an
+  inheritance's value now names both prices a blank value can take ("that
+  noon's price or that day's", after #1042), and a comment in the code had
+  east and west of UTC the wrong way round.
 - **A refusal for too little BTC names the transaction left short** (for
   #1044). A save that would leave a sale, a withdrawal or a transfer
   without its coins is refused, and it said only "Not enough BTC to sell

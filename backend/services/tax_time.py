@@ -191,9 +191,12 @@ DATE_OUT_OF_RANGE = date_out_of_range()
 class DateOutOfRange(ValueError):
     """
     A moment that falls outside the years Python's dates hold (1 to 9999)
-    once moved to another timezone: 9999-12-31 west of UTC, 0001-01-01 east
-    of it. Never a transaction's date: refused with DATE_OUT_OF_RANGE, as a
-    422 (main.py) or a row's error, not a server error (#211).
+    once moved to another timezone. The last hours of 9999-12-31 UTC are
+    already year 10000 east of UTC (ahead of it), and a time written there
+    with an offset west of UTC is past the end once in UTC; the first hours
+    of 0001-01-01 the other way round. Never a transaction's date: refused
+    with DATE_OUT_OF_RANGE, as a 422 (main.py) or a row's error, not a
+    server error (#211).
     """
 
     def __init__(self) -> None:
