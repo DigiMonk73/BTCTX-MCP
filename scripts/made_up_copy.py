@@ -23,7 +23,8 @@ the end of the file that each hold a date in the same column are the
 transactions, and the line above them is the header. It must read as
 column names: a name over every column that holds values, none twice,
 none that is a value of its own column, each with a letter, and no digit
-or "@" (so a real "Amount 1" is refused too: the safe side). The script
+or "@" (so a real "Amount 1" is refused too: the safe side), and no
+line of names right above it. The script
 then shows that line and asks whether it is column names before it writes
 anything. A file with no dated rows at its end (no transactions, a line
 of totals after them, dates written a way this doesn't know) is refused,
@@ -90,6 +91,7 @@ DELIMITERS = (",", ";", "\t", "|")
 # a file read byte by byte, and tells as one
 SPACES = " \t\r\n"
 COPY_NAME = "made-up-copy.csv"
+BY_HAND = "Type the file's column names into the issue form by hand instead."
 ROWS_OF_A_KIND, MOST_ROWS_OF_A_KIND = 3, 20
 # A cell of more words than this is a sentence, replaced even when each word is an exchange's
 MOST_WORDS_KEPT = 4
@@ -305,6 +307,7 @@ def _header_agreed(made: Made) -> bool:
     try:
         answer = input("Are these column names, with nothing about you among them? [y/N] ")
     except (EOFError, KeyboardInterrupt):
+        print()  # the question's line is left open
         return False
     return answer.strip().lower() in ("y", "yes")
 
@@ -357,27 +360,26 @@ def _header_index(rows: list[Row]) -> int:
     """Where the header is, or ValueError. The header is written as it is,
     so it is never taken on its looks alone: the transactions are the rows
     at the end of the file that each hold a date in the same column, and
-    the header is the line above them, as wide as they are, reading as
+    the header is the line above them, no wider than they are, reading as
     column names and not as a row. A line higher up shaped like the table
     (a name, an account number) is never the header, whatever it holds."""
     if all(row.blank for row in rows):
         raise ValueError("the file is empty")
     filled = [index for index, row in enumerate(rows) if not row.blank]
-    first, dated = _first_transaction(rows, filled)
+    first = _first_transaction(rows, filled)
     above = [index for index in filled if index < first]
     if not above:
         raise ValueError("the file has no line of column names above its rows")
     index = above[-1]
     table = [rows[place] for place in filled if place >= first]
-    _refuse_a_header_that_tells(rows[index], table, dated, _line_of(rows, index))
+    _refuse_a_header_that_tells(rows[index], table, _line_of(rows, index))
     _refuse_two_lines_of_names(rows[index], rows[index - 1] if index and not rows[index - 1].blank else None)
     _refuse_another_table_above([rows[place] for place in above[:-1]])
     return index
 
 
-def _first_transaction(rows: list[Row], filled: list[int]) -> tuple[int, set[int]]:
-    """The first of the rows at the file's end that each hold a date in one
-    same column, and the columns they all hold one in."""
+def _first_transaction(rows: list[Row], filled: list[int]) -> int:
+    """The first of the rows at the file's end that each hold a date in one same column."""
     dated = set(range(len(rows[filled[-1]].cells)))
     first = None
     for index in reversed(filled):
@@ -389,7 +391,7 @@ def _first_transaction(rows: list[Row], filled: list[int]) -> tuple[int, set[int
         raise ValueError("no rows with a date were found at the end of the file, so its column names can't be told "
                          "from its rows. A file with no transactions, or with dates written a way this doesn't know, "
                          "can't be copied: type its column names into the issue form by hand instead")
-    return first, dated
+    return first
 
 
 def _line_of(rows: list[Row], index: int) -> int:
@@ -398,7 +400,7 @@ def _line_of(rows: list[Row], index: int) -> int:
                    for row in rows[:index] for cell in row.cells) + index
 
 
-def _refuse_a_header_that_tells(header: Row, table: list[Row], dated: set[int], line: int) -> None:
+def _refuse_a_header_that_tells(header: Row, table: list[Row], line: int) -> None:
     """ValueError unless the line reads as column names and not as a row
     whose date is missing or a title: as wide as the rows, a name over
     every column that holds values, no name twice, none that is a value
@@ -418,16 +420,18 @@ def _refuse_a_header_that_tells(header: Row, table: list[Row], dated: set[int], 
     for fault, found in faults.items():
         if found:
             raise ValueError(f"line {line}, above the file's rows, doesn't read as their column names ({fault}), "
-                             "so it isn't taken for them")
+                             f"so it isn't taken for them. {BY_HAND}")
 
 
 def _refuse_two_lines_of_names(header: Row, above: Row | None) -> None:
-    """The line right above the header, as wide as it with a name in every
-    cell, is the likelier header: the line taken for it would be a row
+    """The line right above the header, with a name wherever the header
+    has one, is the likelier header: the line taken for it would be a row
     without a date."""
-    if above and len(above.cells) == len(header.cells) and all(cell.value.strip(SPACES) for cell in above.cells):
+    if not above or len(above.cells) < len(header.cells):
+        return
+    if all(over.value.strip(SPACES) for over, name in zip(above.cells, header.cells) if name.value.strip(SPACES)):
         raise ValueError("two lines above the file's rows could be their column names, so neither is taken "
-                         "for them")
+                         f"for them. {BY_HAND}")
 
 
 def _refuse_another_table_above(above: list[Row]) -> None:

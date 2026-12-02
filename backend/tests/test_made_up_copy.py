@@ -266,6 +266,12 @@ def test_a_row_of_words_right_under_the_real_header_is_not_taken_for_it():
                 "ord-48151624,2024-01-02 03:04:05,Sell,x,0.5\n")
 
 
+def test_a_real_header_with_a_column_unnamed_still_stops_the_row_under_it():
+    """A trailing delimiter leaves the real header one blank cell: it is the likelier header all the same."""
+    with pytest.raises(ValueError, match="two lines above.*by hand"):
+        copy_of("Date,Type,Note,\nPending,Transfer,Zebediah Quux,\n2024-01-02 03:04:05,Buy,x,\n")
+
+
 def test_a_file_of_two_tables_is_refused():
     """Everything above the header is written: an earlier table's rows would all be, however many."""
     first = "Buys\nDate,Type,Amt\n" + "2024-01-02,Buy,6.00\n" * 5

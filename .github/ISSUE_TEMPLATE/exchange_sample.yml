@@ -36,7 +36,7 @@ body:
     id: sample
     attributes:
       label: The sample, with made-up values
-      description: "The first lines exactly as written (anything above the header, then the header row), then a few rows per kind of row the file has (a buy, a sell, a deposit, a withdrawal, a fee, a reward), every value replaced."
+      description: "The header row exactly as written, any lines above it with what is about you replaced (a name, an account number), then a few rows per kind of row the file has (a buy, a sell, a deposit, a withdrawal, a fee, a reward), every value replaced."
       render: text
     validations:
       required: true
