@@ -170,6 +170,23 @@ describe("an add that changes an earlier tax year", () => {
     expect(form.toasts()).toEqual([{ type: "success", message: "Transaction created successfully!" }]);
   });
 
+  it("a quiet year's add that brings the sentence about a Transfer before 2025 is asked all the same (#1040)", async () => {
+    const said = "This can change which coins your filed returns used, so check those years against what you filed.";
+    const asks = warning([2024], "a", { filed_coins: said });
+    const form = await renderForm({
+      book: ONE_OF_EACH, respond: (r) => (!isWrite(r) || confirmOf(r) ? undefined : refused(asks)) });
+    keepAddsQuiet([2024]);
+    await fillDeposit(form, "2024-08-01T12:00:00");
+    await form.save();
+
+    expect(form.writes()).toHaveLength(1); // not confirmed by the page: the sentence is the dialog's to say
+    expect(within(dialog()).getByText(said)).toBeTruthy();
+    expect(within(dialog()).queryByRole("alert")).toBeNull();
+    await click(form, SAVE_ANYWAY);
+    expect(form.writes().map(confirmOf)).toEqual([undefined, asks.confirm]);
+    expect(form.toasts()).toEqual([{ type: "success", message: "Transaction created successfully!" }]);
+  });
+
   it("a confirm the ledger outdated meanwhile is asked again, saying so, with the new confirm", async () => {
     const answers = [refused(warning([2025], "a")), refused(warning([2024, 2025], "b"))];
     const form = await renderForm({ book: ONE_OF_EACH, respond: (r) => (isWrite(r) ? answers.shift() : undefined) });
