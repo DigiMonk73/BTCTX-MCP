@@ -56,7 +56,11 @@ def test_a_names_words_are_the_first_such_columns(client):  # noqa: F811
 def test_each_such_column_is_said_once_in_the_headers_order_whatever_its_case(client):  # noqa: F811
     content = ("When,Dollars,Type,Coins, DOLLARS ,When,Dollars\n"
                "2025-04-01 09:00,100.00,Bought,0.001,200.00,2025-04-02 09:00,300.00\n").encode()
-    assert columns(client, content)["twice"] == [twice("When", "A and F"), twice("Dollars", "B, E and G")]
+    found = columns(client, content)
+    assert found["twice"] == [twice("When", "A and F"), twice("Dollars", "B, E and G")]
+    # The words too: one name, as the header first writes it, with its first column's (the review's finding)
+    assert found["values"] == {"When": ["2025-04-01 09:00"], "Dollars": ["100.00"], "Type": ["Bought"],
+                               "Coins": ["0.001"]}
 
 
 def test_a_file_that_names_each_column_once_says_nothing(client):  # noqa: F811

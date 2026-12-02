@@ -26,11 +26,12 @@ All notable changes to BitcoinTX are documented in this file.
   and under it showed the later column's words whichever one you meant.
   It now says "The header has the column Type more than once (columns B
   and I): BitcoinTX can't tell which one to read. Remove or rename the
-  others. That is only needed for a column you match below.", offers the
-  name once, and shows under it the words of the first column so named,
-  the one the import would look at. What the screen shows only: such a
-  file is refused once that column is matched, as before, so nothing was
-  or is imported from the wrong column and no figure moves.
+  others. A column you don't match below can stay as it is.", offers the
+  name once (in whatever case the header writes it), and shows under it
+  the words of the first column so named, the one the import would look
+  at. What the screen shows only: such a file is refused once that column
+  is matched, as before, so nothing was or is imported from the wrong
+  column and no figure moves.
 - **A ledger holding a date at the very edge of the calendar refuses a save
   in plain words from every way in** (#1078). BitcoinTX takes dates from
   2009 to today, so only a hand-made or damaged ledger holds a transaction

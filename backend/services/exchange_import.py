@@ -527,14 +527,15 @@ def file_columns(content: bytes) -> FileColumns | CSVParseError:
 
 
 def _words_by_name(header: Header, data: list[list[str]]) -> dict[str, list[str]]:
-    """The words in each column, by its name. A name the header has twice
-    keeps the first such column's, the one a mapping's name finds
-    (Header.place): the later one's stood under both (#1054)."""
+    """The words in each column, by its name as the header first writes
+    it. A name the header has twice, in any case, keeps the first such
+    column's, the one a mapping's name finds (Header.place): the later
+    one's stood under both (#1054)."""
     words: dict[str, list[str]] = {}
-    for place, name in enumerate(header.names):
-        if name and name not in words:
+    for name, place in header.places.items():
+        if name:
             found = dict.fromkeys(c[place].strip() for c in data if place < len(c) and c[place].strip())
-            words[name] = list(found)[:MAX_VALUES]
+            words[header.names[place]] = list(found)[:MAX_VALUES]
     return words
 
 

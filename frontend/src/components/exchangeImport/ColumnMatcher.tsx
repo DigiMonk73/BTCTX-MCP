@@ -31,7 +31,7 @@ const ColumnMatcher: React.FC<ColumnMatcherProps> = ({ file, draft, disabled, sa
       {(file.twice ?? []).map((sentence) => (
         // The import refuses the file once such a column is matched (#1033): said here first (#1054)
         <p key={sentence} className="note note-warning" role="status">
-          {sentence} That is only needed for a column you match below.
+          {sentence} A column you don't match below can stay as it is.
         </p>
       ))}
       <MatchColumns columns={file.columns} draft={draft} disabled={disabled} onChange={setColumn} />

@@ -25,10 +25,10 @@ const matcher = (file: FileColumnsResponse) => (
 );
 
 describe("ColumnMatcher, a column named twice", () => {
-  it("says which column, where, and that only a matched column must be named once", () => {
+  it("says which column, where, and that a column nothing is matched to can stay", () => {
     render(matcher(FILE));
     const said = screen.getAllByRole("status").map((note) => note.textContent);
-    expect(said).toContain(`${TWICE} That is only needed for a column you match below.`);
+    expect(said).toContain(`${TWICE} A column you don't match below can stay as it is.`);
   });
 
   it("offers the name once, and still shows each column's own rows", () => {
@@ -37,6 +37,12 @@ describe("ColumnMatcher, a column named twice", () => {
     expect(offered).toEqual(["Choose a column", "When", "Type", "Coins"]);
     const cells = within(screen.getByRole("table", { name: "The file's first rows" })).getAllByRole("cell");
     expect(cells.map((c) => c.textContent)).toEqual(["2025-04-01 09:00", "Bought", "0.01", "trade"]);
+  });
+
+  it("offers once a name the header writes in two cases, as it first writes it", () => {
+    render(matcher({ ...FILE, columns: ["When", "Type", "Coins", "TYPE"] }));
+    const offered = within(screen.getByLabelText("Kind of row")).getAllByRole("option").map((o) => o.textContent);
+    expect(offered.slice(1)).toEqual(["When", "Type", "Coins"]);
   });
 
   it("says nothing for a file that names each column once, or an answer without the list", () => {
