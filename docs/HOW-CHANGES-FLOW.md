@@ -163,10 +163,10 @@ grows too long. Details: `AGENTS.md`, "Big work".
    README's `docs/images/` (then `main` is fast-forwarded, docs only, as
    GitHub shows the README from `main`) and the landing page together. The owner sees the
    landing page before it goes live, since it's public.
-8. Once the release is out and sent to Start9, the maintenance lead hands
-   over to a new lead: it brings #41 and its kickoff on #869 up to date,
-   offers the new lead as a card for the owner to start, and then archives
-   itself (`docs/MAINTENANCE-LEAD.md`, "The handoff at each release").
+8. Once the release is out and sent to Start9, the maintenance lead
+   brings #41 and its kickoff on #869 up to date, closes the release's
+   umbrella issue and opens the next one (`docs/MAINTENANCE-LEAD.md`, "At
+   each release").
 
 ## 2b. A 2.0 alpha or beta (a pre-release)
 
@@ -525,7 +525,7 @@ pull request moved onto `develop` (`gh pr edit N --base develop`, say a
 Dependabot one opened against `staging` before `main` carried the new
 `dependabot.yml`: "Branches") gets a new commit, or is closed and
 reopened, so the full set runs: changing the base starts no run. During
-big work, and in a maintenance cycle's lanes (`docs/MAINTENANCE-LEAD.md`),
+big work, and in maintenance's lanes (`docs/MAINTENANCE-LEAD.md`),
 sessions report "ready: #N" and the lead turns on auto-merge instead
 ("Big work", "The lead runs the merges"). The owner
 allowed `gh pr merge` in this project's local Claude settings for that.
