@@ -353,7 +353,10 @@ Recalculate Ledger ask too.
 **Change an earlier tax year?** says which years and lists what changes,
 under each tax year: each transaction's date (in your tax timezone, as
 Ledger Review dates it), type and amount, and what moves. Under "These also change, from rules fixed since they were saved"
-come the changes the save also applies. **Cancel** saves nothing. **Save
+come the changes the save also applies. When you add, edit or delete a
+Transfer of bitcoin dated before 2025, it also says "This can change which coins
+your filed returns used, so check those years against what you filed."
+(why: splitting wallets or exchanges, below). **Cancel** saves nothing. **Save
 anyway (a copy is made first)**, for a delete **Delete anyway (a copy is
 made first)**, keeps a copy of your ledger in BitcoinTX's data folder
 first, then saves ([Backups and safety
@@ -393,7 +396,8 @@ changes now.
 - Adding to an earlier year (catching up on one, say), you can tick
   **Don't ask again for adds to 2025 while this page is open** (it names
   the years asked about): later adds to those years save without asking
-  until the page is reloaded. Edits and deletes always ask.
+  until the page is reloaded. Edits and deletes always ask, and so does a
+  Transfer of bitcoin dated before 2025.
 - A save dated in this tax year, or one that moves only dollars, saves at
   once.
 - With your login, changes Recalculate Ledger alone would make (rules

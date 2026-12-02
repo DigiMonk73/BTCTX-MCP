@@ -68,6 +68,11 @@ Confirm = Annotated[str | None, Field(
 # A past-year warning as the tool answers it: what the user is asked about
 WARNING_FIELDS = ("detail", "years", "changes", "pending", "recalc_error", "exact", "why_not_exact", "timezone",
                   "confirm")
+# BitcoinTX's sentence beside an added, edited or deleted bitcoin Transfer dated
+# before 2025 (#1040): in the answer only when the warning has it, so every other
+# answer stays as it was
+FILED_COINS = "filed_coins"
+SHOW_FILED_COINS = " Show the user filed_coins too, word for word."
 TO_CHOOSE_AGAIN = ("Nothing was saved: this transaction's coins were chosen, and this changes what leaves. Ask "
                    "the user which coins they sent by the time they left, as their records from then show, and "
                    "call update_transaction again with the same changes and chosen_coins (their choice, adding up "
@@ -270,8 +275,9 @@ async def _write(method: str, path: str, confirm: str | None, **kwargs: Any) -> 
 def _asks(warning: dict[str, Any], tool: str) -> dict[str, Any]:
     """The tool's answer to a past-year warning: saved false, what the user
     is asked about, and how to confirm it."""
-    return {"saved": False, **{key: warning.get(key) for key in WARNING_FIELDS},
-            "to_confirm": TO_CONFIRM.format(tool=tool)}
+    said = {FILED_COINS: warning[FILED_COINS]} if warning.get(FILED_COINS) else {}
+    return {"saved": False, **{key: warning.get(key) for key in WARNING_FIELDS}, **said,
+            "to_confirm": TO_CONFIRM.format(tool=tool) + (SHOW_FILED_COINS if said else "")}
 
 
 async def _rows(transactions: list[TransactionInput]) -> list[dict[str, Any]]:

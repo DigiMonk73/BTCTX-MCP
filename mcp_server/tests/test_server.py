@@ -806,6 +806,42 @@ async def test_update_transaction_still_takes_confirm_move(mcp_client, past_year
     assert Decimal(updated["cost_basis_usd"]) == Decimal("500.00")
 
 
+# A bitcoin Transfer dated before 2025 (#1040): BitcoinTX's sentence about
+# the coins the filed returns used reaches the user through the AI too
+
+FILED_COINS = "This can change which coins your filed returns used, so check those years against what you filed."
+MOVED_2024 = {"date": "2024-03-01T12:00:00Z", "type": "Transfer", "amount": "0.002", "from_account": "Exchange BTC",
+              "to_account": "Wallet", "fee_amount": "0.0001", "fee_currency": "BTC"}
+
+
+async def test_a_transfer_before_2025_brings_bitcointxs_sentence_to_show(mcp_client, past_year_ledger):
+    preview = await call(mcp_client, "preview_transactions", {"transactions": [MOVED_2024]})
+    assert preview["past_years"]["filed_coins"] == FILED_COINS
+    asked = await call(mcp_client, "add_transactions", {"transactions": [MOVED_2024]})
+    assert set(asked) == ASKED | {"filed_coins"} and asked["filed_coins"] == FILED_COINS
+    assert "add_transactions again with the same arguments and confirm" in asked["to_confirm"]
+    assert asked["to_confirm"].endswith("Show the user filed_coins too, word for word.")
+    added = await call(mcp_client, "add_transactions", {"transactions": [MOVED_2024], "confirm": asked["confirm"]})
+    [moved] = added["created"]
+    for tool, change in (("update_transaction", {"amount": "0.003"}), ("delete_transaction", {})):
+        asked = await call(mcp_client, tool, {"transaction_id": moved["id"], **change})
+        assert asked["filed_coins"] == FILED_COINS, tool
+        assert asked["to_confirm"].endswith("Show the user filed_coins too, word for word.")
+
+
+async def test_a_write_without_one_answers_as_before(mcp_client, past_year_ledger):
+    preview = await call(mcp_client, "preview_transactions", {"transactions": [OLD_DEPOSIT]})
+    assert "filed_coins" not in preview["past_years"]
+    asked = await call(mcp_client, "add_transactions", {"transactions": [OLD_DEPOSIT]})
+    assert set(asked) == ASKED and "filed_coins" not in asked["to_confirm"]
+
+
+def test_the_guide_says_to_show_the_sentence():
+    from btctx_mcp.guide import LEDGER_GUIDE
+
+    assert "filed_coins" in LEDGER_GUIDE
+
+
 async def test_delete_transactions_confirm(mcp_client, past_year_ledger):
     asked = await call(mcp_client, "delete_transaction", {"transaction_id": past_year_ledger["sale"]})
     assert set(asked) == ASKED and asked["years"] == [2025]

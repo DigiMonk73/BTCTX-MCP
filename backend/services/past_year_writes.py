@@ -20,7 +20,7 @@ from backend.services import account as account_service
 from backend.services import chosen_coins, hourly_prices, recalculated_by, tax_time
 from backend.services import transaction as tx_service
 from backend.services.account import account_book
-from backend.services.past_years import PastYearWrite
+from backend.services.past_years import FILED_COINS, PastYearWrite, moves_coins_before_own
 from backend.services.year_changes import moves_only_dollars
 
 ROWS_BY_DATE = ("These rows start in {year}, so they can change {year}'s figures and later years you may have "
@@ -87,6 +87,14 @@ class Rows(PastYearWrite):
 
     def priced_rows(self, db: Session) -> list[dict]:
         return [dict(row) for row in self.rows]
+
+    def filed_coins(self, db: Session, tz) -> str | None:
+        """FILED_COINS when a row the duplicate check keeps is a bitcoin
+        Transfer dated before 2025."""
+        book = account_book(db)
+        moved = any(moves_coins_before_own(row.get("type"), (row.get("from_account_id"), row.get("to_account_id")),
+                                           row["timestamp"], tz, book) for row in self.kept(db))
+        return FILED_COINS if moved else None
 
     def parts(self) -> list:
         return [self.kind, list(self.rows), self.named]

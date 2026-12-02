@@ -97,7 +97,9 @@ export function usePastYearWarning() {
       } catch (error) {
         warning = warningIn(error);
       }
-      if (kind !== "add" || !addsQuietFor(warning.years)) return askUntilDone(kind, warning, send, null);
+      // A Transfer dated before 2025 is asked about even in a year kept quiet: only the dialog says its sentence (#1040)
+      const asks = kind !== "add" || warning.filed_coins || !addsQuietFor(warning.years);
+      if (asks) return askUntilDone(kind, warning, send, null);
       try {
         return await send(warning.confirm);
       } catch (error) {

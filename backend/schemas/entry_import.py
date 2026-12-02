@@ -167,7 +167,9 @@ class PastYearWarning(BaseModel):
     `pending`, apart, what a save that recalculates also applies (with the
     AI key); `exact` false when the server ran out of time to work out
     exactly what moves, and names every year the rows can reach instead;
-    `timezone` the one the rows' dates are in.
+    `timezone` the one the rows' dates are in; `filed_coins`, only when a
+    row is a bitcoin Transfer dated before 2025 (#1040), the sentence the
+    question says then.
     """
     detail: str
     years: list[int]
@@ -177,6 +179,8 @@ class PastYearWarning(BaseModel):
     exact: bool
     why_not_exact: str | None = None
     timezone: str
+    # As the execute's 409 gives it: only when it has one, so every other preview stays as it was
+    filed_coins: str | None = Field(default=None, exclude_if=lambda line: line is None)
     confirm: str
 
 

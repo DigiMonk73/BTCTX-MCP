@@ -75,7 +75,9 @@ row's date and tax year: `services/year_changes.py`)
 answers 409 (`detail`, `years`, `changes`, `pending`, `recalc_error`,
 `exact`, `timezone`: the one its rows' dates are in, `confirm`; and
 `coins_chosen` only beside a write that adds or changes a choice of coins
-dated in an earlier tax year, #711) and saves nothing. Sent again with
+dated in an earlier tax year, #711; `filed_coins` only beside one that
+adds, edits or deletes a bitcoin Transfer dated before 2025, #1040: 1.x figured
+those years with every wallet's coins together) and saves nothing. Sent again with
 `?confirm=<fingerprint>`, it's saved under the write lock after a copy (a
 "pre-change" one, the newest 5 and the first of each day for a week; a
 fresh AI copy with the key), the fingerprint checked again before the
