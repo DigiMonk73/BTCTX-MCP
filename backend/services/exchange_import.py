@@ -501,12 +501,16 @@ class FileColumns:
     samples: list[list[str]]
     values: dict[str, list[str]]
     looks_like: str | None
+    twice: list[str]
 
 
 def file_columns(content: bytes) -> FileColumns | CSVParseError:
     """A file's header (the first of its first rows as wide as most of its
     rows), its first rows, the words in each column, for the owner to match;
-    and the ready-made mapping whose columns it has, if one does."""
+    the ready-made mapping whose columns it has, if one does; and each
+    column the header names more than once, in the sentence the import
+    refuses it with once it is matched (#1033), so the screen can say it
+    first (#1054)."""
     rows = records(content)
     if isinstance(rows, CSVParseError):
         return rows
@@ -517,10 +521,22 @@ def file_columns(content: bytes) -> FileColumns | CSVParseError:
     at = next(i for i, width in enumerate(widths) if width >= usual)
     header = Header(*rows[at])
     data = [cells for _number, cells in rows[at + 1:] if not header.repeated_by(cells)]
-    values = {name: list(dict.fromkeys(c[place].strip() for c in data if place < len(c) and c[place].strip()))[:MAX_VALUES]
-              for place, name in enumerate(header.names) if name}
-    return FileColumns(header.number, header.names, [c[:len(header.names)] for c in data[:SAMPLES]], values,
-                       looks_like(rows))
+    twice = [error.message for error in header.twice([name] for name in header.names if name)]
+    return FileColumns(header.number, header.names, [c[:len(header.names)] for c in data[:SAMPLES]],
+                       _words_by_name(header, data), looks_like(rows), twice)
+
+
+def _words_by_name(header: Header, data: list[list[str]]) -> dict[str, list[str]]:
+    """The words in each column, by its name as the header first writes
+    it. A name the header has twice, in any case, keeps the first such
+    column's, the one a mapping's name finds (Header.place): the later
+    one's stood under both (#1054)."""
+    words: dict[str, list[str]] = {}
+    for name, place in header.places.items():
+        if name:
+            found = dict.fromkeys(c[place].strip() for c in data if place < len(c) and c[place].strip())
+            words[header.names[place]] = list(found)[:MAX_VALUES]
+    return words
 
 
 def looks_like(rows) -> str | None:

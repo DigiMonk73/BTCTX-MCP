@@ -28,6 +28,12 @@ const ColumnMatcher: React.FC<ColumnMatcherProps> = ({ file, draft, disabled, sa
   return (
     <div className="column-matcher">
       <SampleRows file={file} />
+      {(file.twice ?? []).map((sentence) => (
+        // The import refuses the file once such a column is matched (#1033): said here first (#1054)
+        <p key={sentence} className="note note-warning" role="status">
+          {sentence} A column you don't match below can stay as it is.
+        </p>
+      ))}
       <MatchColumns columns={file.columns} draft={draft} disabled={disabled} onChange={setColumn} />
       {draft.columns.kind && (
         <MatchKinds words={kindWords} kinds={draft.kinds} disabled={disabled}
