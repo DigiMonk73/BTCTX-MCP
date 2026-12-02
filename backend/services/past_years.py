@@ -281,7 +281,7 @@ class Write(PastYearWrite):
         if stored is not None:
             rows.append((stored.type, (stored.from_account_id, stored.to_account_id), stored.timestamp))
         if self.kind != DELETE:
-            def sent(key):
+            def sent(key):  # a null sent reads as the stored value: the row is asked about either way
                 return self.data.get(key) or getattr(stored, key, None)
             rows.append((sent("type"), (sent("from_account_id"), sent("to_account_id")), sent("timestamp")))
         book = account_book(db)

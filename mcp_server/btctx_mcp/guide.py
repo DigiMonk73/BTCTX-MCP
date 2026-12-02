@@ -411,8 +411,8 @@ none; the IRS asks for one only "if available".
    (preview_transactions shows the same as past_years). Show the user the
    years and the changes and ask; only if they say yes, call the same tool
    again with the same arguments and that confirm. Never send a confirm
-   the user didn't say yes to. For a Transfer dated before 2025 the answer
-   (and the preview's past_years) also has filed_coins, BitcoinTX's
+   the user didn't say yes to. For a Transfer of bitcoin dated before 2025 the
+   answer (and the preview's past_years) also has filed_coins, BitcoinTX's
    sentence about the coins their filed returns used: show them that too,
    word for word.
 4. For corrections use list_transactions to find the id, then

@@ -69,10 +69,17 @@ const DatesNote: React.FC<{ warning: PastYearWarning }> = ({ warning }) =>
     ? <p className="dialog-note">Dates in {warning.timezone}.</p>
     : null;
 
+const FILED_COINS_ID = "past-year-filed-coins";
+
+/** What a screen reader reads as the dialog opens: the question, and with
+ * it the sentence about a Transfer before 2025. */
+const describedBy = (warning: PastYearWarning): string =>
+  warning.filed_coins ? `past-year-detail ${FILED_COINS_ID}` : "past-year-detail";
+
 /** Beside an added, edited or deleted Transfer dated before 2025: the filed returns
  * may have used other coins, in the server's words (#1040). */
 const FiledCoinsNote: React.FC<{ warning: PastYearWarning }> = ({ warning }) =>
-  warning.filed_coins ? <p className="dialog-note">{warning.filed_coins}</p> : null;
+  warning.filed_coins ? <p id={FILED_COINS_ID} className="dialog-note">{warning.filed_coins}</p> : null;
 
 /** Beside a choice of coins on a transaction in an earlier tax year: when
  * a choice counts, in the server's words (#711). */
@@ -120,7 +127,7 @@ const PastYearDialog: React.FC<PastYearDialogProps> = ({
   return (
     <div className="dialog-backdrop">
       <div ref={dialog} tabIndex={-1} className="dialog card" role="dialog" aria-modal="true"
-        aria-labelledby="past-year-title" aria-describedby="past-year-detail">
+        aria-labelledby="past-year-title" aria-describedby={describedBy(warning)}>
         <h3 id="past-year-title" className="card-title">Change an earlier tax year?</h3>
         <p id="past-year-detail">{warning.detail}</p>
         <FiledCoinsNote warning={warning} />

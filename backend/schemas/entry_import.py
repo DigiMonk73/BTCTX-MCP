@@ -13,7 +13,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from pydantic import BaseModel, Field, field_serializer, model_serializer
+from pydantic import BaseModel, Field, field_serializer
 
 from backend.database import RowId
 from backend.schemas.transaction import ChosenCoin, eight_places
@@ -179,17 +179,9 @@ class PastYearWarning(BaseModel):
     exact: bool
     why_not_exact: str | None = None
     timezone: str
-    filed_coins: str | None = None
+    # As the execute's 409 gives it: only when it has one, so every other preview stays as it was
+    filed_coins: str | None = Field(default=None, exclude_if=lambda line: line is None)
     confirm: str
-
-    @model_serializer(mode="wrap")
-    def _without_a_sentence_unsaid(self, handler) -> dict[str, Any]:
-        """As the execute's 409 gives it: `filed_coins` only when it has
-        one, so every other preview stays as it was."""
-        body = handler(self)
-        if body.get("filed_coins") is None:
-            body.pop("filed_coins", None)
-        return body
 
 
 class EntryPreviewResponse(BaseModel):

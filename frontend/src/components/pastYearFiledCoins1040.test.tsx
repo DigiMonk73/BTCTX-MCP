@@ -39,6 +39,20 @@ describe("the past-year question and a Transfer dated before 2025", () => {
     expect(screen.queryByText(LINE)).toBeNull();
   });
 
+  /** What a screen reader reads as the dialog opens: the texts its description points to. */
+  const described = () => (screen.getByRole("dialog").getAttribute("aria-describedby") ?? "").split(" ")
+    .map((id) => document.getElementById(id)?.textContent);
+
+  it("a screen reader hears the sentence with the question as the dialog opens", () => {
+    show(WARNING);
+    expect(described()).toEqual([WARNING.detail, LINE]);
+  });
+
+  it("and only the question when there is none", () => {
+    show({ ...WARNING, filed_coins: null });
+    expect(described()).toEqual([WARNING.detail]);
+  });
+
   it("reads the sentence from the 409", () => {
     const err = Object.assign(new Error("409"), {
       isAxiosError: true, response: { status: 409, data: { ...WARNING } } });

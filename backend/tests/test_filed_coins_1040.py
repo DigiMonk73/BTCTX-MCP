@@ -15,6 +15,7 @@ sales in 2024 and 2025, a deposit in 2026; this tax year 2026).
 
 import pytest
 
+from backend.schemas.entry_import import PastYearWarning
 from backend.services import past_years
 from backend.tests.test_past_year_other_writes_353 import (  # noqa: F401  (ledger: a fixture)
     BANK, EXCHANGE_BTC, EXCHANGE_USD, EXTERNAL, OLD_ROW, RIVER_OLD, WALLET, ai_import, ledger, river, save_timezone,
@@ -188,6 +189,14 @@ def test_an_import_with_a_transfer_before_2025_brings_the_sentence(ledger):  # n
     assert asked(ai_import(client, [OLD_ROW, row(IN_2024), row(IN_2025)]))["filed_coins"] == LINE
     r = ai_import(client, [row(IN_2024)], {"confirm": body["confirm"]})
     assert r.status_code == 200, r.text
+
+
+def test_the_previews_schema_still_names_every_field():
+    """What the API describes of the preview's question (the review's
+    find: a serializer of the model's own emptied it)."""
+    properties = PastYearWarning.model_json_schema(mode="serialization")["properties"]
+    assert {"detail", "years", "changes", "pending", "recalc_error", "exact", "why_not_exact", "timezone",
+            "filed_coins", "confirm"} == set(properties)
 
 
 def test_an_import_without_one_brings_none(ledger):  # noqa: F811
