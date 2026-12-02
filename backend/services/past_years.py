@@ -81,6 +81,14 @@ TOO_SLOW = ("BitcoinTX couldn't work out exactly what changes quickly enough her
 # dated in an earlier tax year (#711): what counts is when the owner
 # decided, not when it's typed here (Treas. Reg. §1.1012-1(j)(2))
 COINS_CHOSEN = "A choice of coins counts only if you made it by the time they left and your records show it."
+# Beside a write that adds or edits a bitcoin Transfer dated before 2025
+# (#1040; the owner, 2026-12-02). 1.x kept every wallet's and exchange's
+# coins in one pool, and a return for a year up to 2024 may have been filed
+# from it; each wallet's and exchange's own coins can give an old sale
+# other coins (Rev. Proc. 2024-28, sections 3.08, 3.09 and 5.02(7)). "Can":
+# moving the oldest coin leaves those years as they were
+FILED_COINS = "This can change which coins your filed returns used, so check those years against what you filed."
+OWN_COINS_FROM = 2025  # the first tax year whose returns took each wallet's and each exchange's own coins
 BUSY = "Not saved: BitcoinTX was busy saving something else. Try again."
 NO_COPY = "Not saved: BitcoinTX couldn't make its copy of the database first."
 # What a session's replay is held by, carried onto the scratch copy its
@@ -149,6 +157,11 @@ class PastYearWrite:
     def coins_chosen(self, db: Session, tz) -> str | None:
         """The warning's line about a choice of coins it makes (COINS_CHOSEN),
         or None; asked before it's made."""
+        return None
+
+    def filed_coins(self, db: Session, tz) -> str | None:
+        """The warning's sentence about a bitcoin Transfer dated before 2025
+        that it adds or edits (FILED_COINS), or None; asked before it's made."""
         return None
 
     def check_there(self, db: Session) -> None:
@@ -258,6 +271,24 @@ class Write(PastYearWrite):
             return None  # the save refuses the date
         return COINS_CHOSEN if earlier else None
 
+    def filed_coins(self, db: Session, tz) -> str | None:
+        """FILED_COINS when the row as stored or as the write leaves it is
+        a bitcoin Transfer dated before 2025: one added, edited, moved
+        there or out of there. Never for a delete (an added or edited one:
+        the owner, 2026-12-02)."""
+        if self.kind == DELETE:
+            return None
+        stored = db.get(Transaction, self.tx_id) if self.kind == EDIT else None
+
+        def sent(key):
+            return self.data.get(key) or getattr(stored, key, None)
+        rows = [(sent("type"), (sent("from_account_id"), sent("to_account_id")), sent("timestamp"))]
+        if stored is not None:
+            rows.append((stored.type, (stored.from_account_id, stored.to_account_id), stored.timestamp))
+        book = account_book(db)
+        moved = any(moves_coins_before_own(kind, sides, when, tz, book) for kind, sides, when in rows)
+        return FILED_COINS if moved else None
+
     def parts(self) -> list:
         return [self.kind, self.tx_id, self.data]
 
@@ -324,6 +355,7 @@ class _Found:
     appended: bool
     tz: Any
     coins_chosen: str | None
+    filed_coins: str | None
     result: Any = None
 
 
@@ -366,7 +398,7 @@ def _compare(write: PastYearWrite, db: Session, tz, needs_without: bool, appende
     """
     stored = year_changes.figures(db, tz)
     gone = write.gone_item(db, tz)
-    coins_line = write.coins_chosen(db, tz)
+    coins_line, filed_line = write.coins_chosen(db, tz), write.filed_coins(db, tz)
     with scratch_copy(db) if needs_without else nullcontext() as without:
         result = write.apply(db)
         db.flush()
@@ -378,7 +410,7 @@ def _compare(write: PastYearWrite, db: Session, tz, needs_without: bool, appende
             without.info.update({key: db.info[key] for key in CARRIED if key in db.info})
             before, pending, recalc_error = _without_pass(without, tz, stored)
     return _Found(year_changes.moved(before, after), pending, recalc_error, {**stored, **before, **after}, gone,
-                  appended, tz_after, coins_line, result)
+                  appended, tz_after, coins_line, filed_line, result)
 
 
 def _without_pass(db: Session, tz, stored: dict) -> tuple[dict, dict, str | None]:
@@ -416,7 +448,7 @@ def _warning(write: PastYearWrite, found: _Found, by_ai: bool, this_year: int, d
         "exact": True,
         "why_not_exact": None,
         "timezone": tz.key,  # the one its rows' dates are in, which no device's clock need match (#737)
-        **_coins_chosen(found.coins_chosen),
+        **_only_said(coins_chosen=found.coins_chosen, filed_coins=found.filed_coins),
     })
 
 
@@ -443,14 +475,27 @@ def _by_date(write: PastYearWrite, db: Session, by_ai: bool, tz, this_year: int)
         "exact": False,
         "why_not_exact": TOO_SLOW,
         "timezone": tz.key,
-        **_coins_chosen(write.coins_chosen(db, tz)),
+        **_only_said(coins_chosen=write.coins_chosen(db, tz), filed_coins=write.filed_coins(db, tz)),
     })
 
 
-def _coins_chosen(line: str | None) -> dict:
-    """The 409's line about a choice of coins, only when it has one: every
-    other 409, and its fingerprint, stays as it was."""
-    return {"coins_chosen": line} if line else {}
+def moves_coins_before_own(kind: Any, sides: tuple, when: datetime | None, tz, book) -> bool:
+    """A row of this type between these accounts on this date is a bitcoin
+    Transfer dated, in the tax timezone, before OWN_COINS_FROM (a write's
+    too, before it's saved: an import's rows, past_year_writes)."""
+    if getattr(kind, "value", kind) != "Transfer" or not any(book.is_btc(account) for account in sides):  # an enum's
+        return False
+    try:
+        return when is not None and tax_time.local_date(when, tz).year < OWN_COINS_FROM
+    except tax_time.DateOutOfRange:
+        return False  # the save refuses the date
+
+
+def _only_said(**lines: str | None) -> dict:
+    """The 409's lines that only some writes bring (a choice of coins, a
+    Transfer before 2025), each only when it has one: every other 409, and
+    its fingerprint, stays as it was."""
+    return {key: line for key, line in lines.items() if line}
 
 
 def _with_fingerprint(write: PastYearWrite, body: dict) -> dict:
