@@ -110,6 +110,32 @@ def test_complete_report_sections():
     assert "which time zone sets your dates" not in text  # box F: no broker's form
 
 
+CONTRACTOR_NOTE = ("Income paid for your work as an independent contractor goes on Schedule C, at the same value, "
+                   "and is self-employment income (Schedule SE).")
+MINING_NOTE = ("If you mine as a business, your mining Rewards are that business's income, at the same value, and "
+               "what it earns after its deductions is self-employment income (Schedule SE). IRS Notice 2014-21, "
+               "Q&A 9.")
+
+
+@pytest.mark.parametrize("sources, contractor, mining", [
+    (["Reward"], False, True),             # #1041: a year whose only income is a Reward had no note
+    (["Income"], True, False),
+    (["Income", "Reward"], True, True),
+    (["Interest"], False, False),
+    ([], False, False),
+], ids=["reward", "income", "both", "interest", "none"])
+def test_the_self_employment_notes_follow_the_years_income(sources, contractor, mining):
+    """Mining as a business is self-employment income as a contractor's pay
+    is (IRS Notice 2014-21, Q&A 9); a Reward is also a sign-up bonus, so
+    its note says "if"."""
+    rows = [{"date": "2024-03-01T12:00:00Z", "asset": "BTC", "amount": 0.01, "value_usd": 600.0, "type": source}
+            for source in sources]
+    text = pdf_text(generate_comprehensive_tax_report({**EMPTY_REPORT, "income_transactions": rows}))
+    assert (CONTRACTOR_NOTE in text, MINING_NOTE in text) == (contractor, mining)
+    if contractor and mining:
+        assert text.index(CONTRACTOR_NOTE) < text.index(MINING_NOTE)
+
+
 def donation(date: str, *parts: tuple[str, float, float], fmv: float | None = 3000.0) -> dict:
     return {"date": date, "asset": "BTC", "amount": sum(p[1] for p in parts), "proceeds_usd": 0.0, "fmv_usd": fmv,
             "type": "Donation", "lots_by_term": [{"term": t, "btc": b, "cost_basis": c} for t, b, c in parts]}
