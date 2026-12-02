@@ -7,15 +7,20 @@ file, #869's kickoff and #41 alone, with no earlier conversation.
 If anything here seems to differ from `AGENTS.md`, `AGENTS.md` wins: fix
 this file by pull request.
 
-**Where it runs, from 2026-12-02** (the owner: "this will be the pure
-maintenance project going forward"): maintenance runs in a Claude project
-on claude.ai, not in sessions started on the Mac mini. The project's main
-conversation is **the lead**; each piece of work is a **thread** of its
-own, started by the lead. The Mac mini stays as the machine for what only
-it can do ("The Mac mini", below), reached from a thread by Remote
-Control. Before then the lead and its lanes were local sessions on the
-Mac mini, each started on the owner's words typed in the desktop app
-(this file as it stood at commit 0290c66 has that version).
+**Where it runs, from the cycle after 2.0.4** (the owner, 2026-12-02:
+"this will be the pure maintenance project going forward"): maintenance
+runs in a Claude project on claude.ai, not in sessions started on the
+Mac mini. The project's main conversation is **the lead**; each piece of
+work is a **thread** of its own, started by the lead. The Mac mini stays
+as the machine for what only it can do ("The Mac mini", below), reached
+from a thread by Remote Control.
+
+**Not in force until 2.0.4 has shipped.** The owner, 2026-12-02: the
+Mac mini's lead and lanes finish 2.0.4 under this file as it stood at
+commit 0290c66 (`git show 0290c66:docs/MAINTENANCE-LEAD.md`), and the
+project only follows their work, reading. The project takes over once
+2.0.4 is out and sent to Start9 and the owner has archived the Mac
+mini's sessions. 2.0.4's lead reads this file for its handoff only.
 
 **Why lanes at all** (the owner, 2026-11-09, after 2.0.2 cost 15 sessions
 and about 54,000 words of plans, prompts and reviews for 173 shipped

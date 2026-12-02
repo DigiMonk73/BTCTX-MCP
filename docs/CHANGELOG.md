@@ -232,8 +232,9 @@ All notable changes to BitcoinTX are documented in this file.
   time the coins left.
 
 ### Development
-- **Maintenance moves to a Claude project** (the owner, 2026-12-02: "this
-  will be the pure maintenance project going forward").
+- **Maintenance moves to a Claude project after 2.0.4** (the owner,
+  2026-12-02: "this will be the pure maintenance project going
+  forward"; the Mac mini's sessions finish 2.0.4 first).
   `docs/MAINTENANCE-LEAD.md` is rewritten for it, with the owner's
   decisions of that day on 2.0.4's experience: one umbrella issue per
   release, whose body is the board (no Projects board, #910); a thread
