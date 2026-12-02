@@ -293,16 +293,26 @@ def remove_temp_db(path: str) -> None:
     shutil.rmtree(os.path.dirname(path), ignore_errors=True)
 
 
+# The session's shared test database, once a test has asked for it: what
+# _no_rows_left looks at after every test, also after one that reaches it
+# through the app without asking for a fixture (auth_client leaves the app
+# on it for the rest of the run)
+_shared_engine = None
+
+
 @pytest.fixture(scope="session")
 def test_engine():
     """Create a temporary SQLite database for the entire test session."""
+    global _shared_engine
     path = temp_db_file()
     engine = create_engine(
         f"sqlite:///{path}",
         connect_args={"check_same_thread": False},
     )
     init_test_db(engine)
+    _shared_engine = engine
     yield engine
+    _shared_engine = None
     engine.dispose()
     remove_temp_db(path)
 
@@ -345,34 +355,33 @@ def emptied_ledger(auth_client):
     empty()
 
 
-def _ledger_rows(engine) -> tuple[int, int]:
-    """How many transactions the shared ledger holds, and the newest one's id."""
-    with engine.connect() as conn:
+def _ledger_rows() -> tuple[int, int]:
+    """How many transactions the shared ledger holds and the newest one's
+    id; none while no test has made the shared database."""
+    if _shared_engine is None:
+        return 0, 0
+    with _shared_engine.connect() as conn:
         count, newest = conn.execute(text("SELECT COUNT(*), COALESCE(MAX(id), 0) FROM transactions")).one()
     return count, newest
 
 
 @pytest.fixture(autouse=True)
-def _no_rows_left(request):
+def _no_rows_left():
     """
     A test that leaves transactions of its own in the shared ledger fails
     here, by name (#1074), where before the test that met them failed
-    one day, by chance (#1062). Only its own: a test that ran among rows
-    a wider fixture keeps for its file changed nothing and passes. A test
-    that never asks for the shared database isn't looked at, so it
-    doesn't make one.
+    one day, by chance (#1062). Only its own, told by how many there are
+    and the newest one's id: a test that ran among rows a wider fixture
+    keeps for its file changed neither and passes.
     """
-    if "test_engine" not in request.fixturenames:
-        yield
-        return
-    engine = request.getfixturevalue("test_engine")
-    before = _ledger_rows(engine)
+    before = _ledger_rows()
     yield
-    after = _ledger_rows(engine)
+    after = _ledger_rows()
     if after[0] and after != before:
         pytest.fail(
-            f"This test left {after[0]} transaction(s) in the test database every test of this run shares: "
-            "take the emptied_ledger fixture, or a database of its own (fresh_app).", pytrace=False)
+            f"The test database every test of this run shares held {before[0]} transaction(s) before this "
+            f"test and {after[0]} after it. A test that saves transactions takes the emptied_ledger fixture, "
+            "or a database of its own (fresh_app).", pytrace=False)
 
 
 @pytest.fixture
