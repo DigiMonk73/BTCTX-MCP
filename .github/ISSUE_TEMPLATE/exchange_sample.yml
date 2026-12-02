@@ -8,6 +8,8 @@ body:
         BitcoinTX's ready-made imports for Coinbase, Kraken, Strike, Swan and Cash App were built from each exchange's published format, not from a real export. A column read wrong is a wrong figure, and only someone who uses the exchange can show what its file really looks like.
 
         **Issues are public: never post your real file.** What helps is the file's *shape*: its first lines exactly as the exchange wrote them (any lines above the header, then the header row), and a few rows whose values you replaced with made-up ones written the same way. Keep how dates, times and numbers are written (`2025-03-01 14:05:09`, `1,234.56`, `0.00123456`), the words in the type or kind column, and blank cells. Replace every amount, price, date, address, transaction id, order id, account number, name and email.
+
+        `python3 scripts/made_up_copy.py your-export.csv` (in this repository) does that for you, on your computer: it writes a made-up copy beside your file and sends nothing anywhere. Read the copy before you paste it here.
   - type: dropdown
     id: exchange
     attributes:

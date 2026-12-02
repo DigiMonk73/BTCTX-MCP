@@ -349,6 +349,18 @@ All notable changes to BitcoinTX are documented in this file.
   migration has a 2.x ledger to prove itself on.
   `make_reference_2x_db.py --release` makes a release's, as
   `docs/RELEASING.md` now says to after each release.
+- **A made-up copy of an exchange's export, to share in place of the real
+  file** (`scripts/made_up_copy.py`, for #1018). The ready-made imports for
+  Coinbase, Kraken, Strike, Swan and Cash App wait for a real export to be
+  checked against, and a real export never leaves its owner's computer.
+  Run where the file is, the script writes a copy with the same layout
+  (the header and the lines above it, the delimiter and quotes, blank
+  cells, signs, decimals, date formats, the exchange's own words) and
+  every amount, date, id, address, name and note replaced, a few rows of
+  each kind, so not even the count of transactions shows. It reads one
+  file, writes one new file and uses no network; it refuses a file whose
+  header it can't find, and writes nothing if a replaced value is still
+  in the copy. The issue form for a sample names it. No app code changes.
 - **An ask for exchange export samples** (#1018). The ready-made imports
   for Coinbase, Kraken, Strike, Swan and Cash App were built from each
   exchange's published format, never checked against a real export. The
