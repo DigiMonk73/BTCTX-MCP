@@ -232,6 +232,21 @@ All notable changes to BitcoinTX are documented in this file.
   time the coins left.
 
 ### Development
+- **Maintenance moves to a Claude project** (the owner, 2026-12-02: "this
+  will be the pure maintenance project going forward").
+  `docs/MAINTENANCE-LEAD.md` is rewritten for it, with the owner's
+  decisions of that day on 2.0.4's experience: one umbrella issue per
+  release, whose body is the board (no Projects board, #910); a thread
+  for each lane, started with its "go" and one at a time; when the lead
+  may give a "go" on its own; the lead on Fable 5.2 and a thread on
+  Opus 5.5 unless its work needs more, with a `tax-figures` review on
+  Fable 5.2 or waiting for it; usage limits for a "go"; the depth of
+  the lead's own check; a look at each thread an hour after its "go";
+  the Mac mini kept, by Remote Control, for the StartOS test VM, the
+  release tests, Start9's checks, the IRS's downloads and same-day
+  security fixes; and the lead's brief brought up to date at each
+  release instead of a new lead. The reviews and the figures rule are
+  unchanged.
 - **December's updates: pypdf 7.1.1, and pypdf 7.2.0 skipped** (for #1065).
   pypdf fills the IRS forms and merges their sheets, and 7 is a major
   version, so it was compared in two environments before it was taken:
