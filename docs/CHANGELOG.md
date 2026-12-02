@@ -357,10 +357,15 @@ All notable changes to BitcoinTX are documented in this file.
   (the header and the lines above it, the delimiter and quotes, blank
   cells, signs, decimals, date formats, the exchange's own words) and
   every amount, date, id, address, name and note replaced, a few rows of
-  each kind, so not even the count of transactions shows. It reads one
-  file, writes one new file and uses no network; it refuses a file whose
-  header it can't find, and writes nothing if a replaced value is still
-  in the copy. The issue form for a sample names it. No app code changes.
+  each kind, so neither the size of an amount nor the count of
+  transactions shows. It reads one file, writes one new file
+  (`made-up-copy.csv`, in the folder it is run from) and uses no
+  network. The header is the one line written as it is, so it is found
+  from the rows (the line above the rows that each hold a date), shown,
+  and written only once the person running it agrees it is column
+  names; a file with no dated rows is refused, and nothing is written
+  if a replaced value is still in the copy. The issue form for a sample
+  names it. No app code changes.
 - **An ask for exchange export samples** (#1018). The ready-made imports
   for Coinbase, Kraken, Strike, Swan and Cash App were built from each
   exchange's published format, never checked against a real export. The

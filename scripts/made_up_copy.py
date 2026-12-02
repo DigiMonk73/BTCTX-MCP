@@ -14,34 +14,52 @@ yet checked" until one has met a real export. A real export never leaves
 its owner's computer (docs/AGENT-TESTS.md, "MAP"), so this writes a copy
 that can: run it where the file is, read the copy, and share the copy
 (the "Exchange export sample" issue form). It reads one file and writes
-one file, and asks nothing of the network.
+one new file, made-up-copy.csv in the folder it is run from, and asks
+nothing of the network.
+
+The one line written as it is in the file is the header, the column
+names. It is found from the rows, never guessed from one line: the rows at
+the end of the file that each hold a date in the same column are the
+transactions, and the line above them is the header. The script shows
+that line and asks whether it is column names before it writes anything;
+a file with no dated rows, or whose header has no name over the dates or
+holds a date, a number, two digits together or an "@", is refused.
 
 What the copy keeps, because the import depends on it: the lines above
-the header and the header itself, the delimiter, quotes, line endings and
-encoding, which cells are blank, a number's sign, currency sign, unit and
-count of decimals, a date's format and time zone and the rows' order in
-time, a zero, and the words this script knows to be an exchange's own
-(Buy, Sell, completed, BTC, USD…).
+the header (their words replaced) and the header, the delimiter, quotes,
+line endings and encoding, which cells are blank, a number's sign,
+currency sign, unit and count of decimals, whether it is written with
+thousands separators, a date's format and time zone and the rows' order
+in time, a zero, a cell of punctuation alone ("-"), and a cell of at most
+four words that are all an exchange's own (Buy, Sell, completed, BTC…).
 
 What it replaces, cell by cell:
-- a number: other digits. Its size is not kept: "1,234,567.89" and "12.50"
-  both become a few digits before the decimals;
-- a date and time: a made-up one written the same way, with day and month
-  both 12 or less, so it reads as a date whichever comes first;
+- a number: other digits, one to three before the decimals whatever it
+  had ("12.50" and "950,000.00" look alike, but for the thousands
+  separator, which says 1,000 or more);
+- a date and time: a made-up one from 2001 on, before any exchange, written
+  the same way, with day and month both 12 or less, so it reads as a date
+  whichever comes first;
 - anything else (an id, an address, a name, a note, a word the script
   doesn't know): each letter another letter, each digit another digit,
-  the same value always the same way within the file.
+  the same value always the same way within the file. Its length and
+  punctuation stay: an id's or an address's shape is layout.
+
+It cannot know that "Cash" is your surname or that "gift for bank" is
+your note: a cell made only of exchanges' words is kept. And a time
+zone's letters (EST) stay, because the import reads them. So read the
+copy yourself before sharing it.
 
 A word it doesn't know may be a kind of row the import should learn, so
-the count is printed; --list-hidden shows them on this computer, and
---keep keeps one that is the exchange's word and not about you.
+the count is printed; --list-hidden shows them on this computer, from
+every row of the file, and --keep keeps one that is the exchange's word
+and not about you.
 
 At most --rows rows (3) of each kind are written, so the copy doesn't say
-how many transactions the file holds. Since its numbers are made up, a
-row's total no longer equals its parts: the copy shows the layout, never
-figures. The script refuses a file whose header it can't find, never
-writes over a file, and checks before writing that no replaced value is
-still in the copy. Read the copy yourself before sharing it.
+how many transactions a file of any size holds. Since its numbers are
+made up, a row's total no longer equals its parts: the copy shows the
+layout, never figures. It never writes over a file, and checks before
+writing that no replaced value is still in the copy.
 """
 
 from __future__ import annotations
@@ -56,15 +74,18 @@ from pathlib import Path
 
 RNG = secrets.SystemRandom()
 DELIMITERS = (",", ";", "\t", "|")
-ROWS_OF_A_KIND = 3
+COPY_NAME = "made-up-copy.csv"
+ROWS_OF_A_KIND, MOST_ROWS_OF_A_KIND = 3, 20
+# A cell of more words than this is a sentence, replaced even when each word is an exchange's
+MOST_WORDS_KEPT = 4
 # A replaced value with this many digits or letters is looked for in the copy before it is written
 LONG_ENOUGH_TO_CHECK = 6
-# The made-up dates start here: before bitcoin, so none can be a date of a real export
-FIRST_YEAR = 2001
-# Digits in a row with no separator, this many or more, are an id, never an amount
-ID_DIGITS = 7
+# A whole number this long is an id, never an amount, and keeps its length
+ID_DIGITS = 12
 # Draws of a replacement before giving up on a value chance keeps handing back
-TRIES = 50
+TRIES = 200
+# The made-up dates start here and stop before bitcoin did, so none can be a date of a real export
+FIRST_YEAR, LAST_YEAR = 2001, 2008
 
 # An exchange's own words: a cell made only of these says nothing about its owner.
 # backend/tests/test_made_up_copy.py fails when a ready-made mapping reads a word missing here.
@@ -92,13 +113,19 @@ _YEAR = r"(?P<y>(?:19|20)\d\d)"
 # How a date is written: the year first, the year last (day and month in either order), or the month by name
 YEAR_FIRST, YEAR_LAST, MONTH_NAMED, DAY_THEN_MONTH_NAMED = "year first", "year last", "month named", "day, month named"
 DATES = {
-    YEAR_FIRST: re.compile(_YEAR + r"(?P<s>[-/.])(?P<a>\d{1,2})(?P=s)(?P<b>\d{1,2})" + _TIME + _ZONE),
-    YEAR_LAST: re.compile(r"(?P<a>\d{1,2})(?P<s>[-/.])(?P<b>\d{1,2})(?P=s)(?P<y>(?:(?:19|20)\d\d|\d\d))" + _TIME + _ZONE),
-    MONTH_NAMED: re.compile(r"(?P<mon>[A-Za-z]{3,9})\.?\s+(?P<b>\d{1,2}),?\s+" + _YEAR + _TIME + _ZONE),
-    DAY_THEN_MONTH_NAMED: re.compile(r"(?P<b>\d{1,2})[\s-](?P<mon>[A-Za-z]{3,9})\.?,?[\s-]" + _YEAR + _TIME + _ZONE),
+    YEAR_FIRST: re.compile(_YEAR + r"(?P<s>[-/.])(?P<a>\d{1,2})(?P=s)(?P<b>\d{1,2})" + _TIME + _ZONE, re.ASCII),
+    YEAR_LAST: re.compile(r"(?P<a>\d{1,2})(?P<s>[-/.])(?P<b>\d{1,2})(?P=s)(?P<y>(?:(?:19|20)\d\d|\d\d))" + _TIME + _ZONE,
+                          re.ASCII),
+    MONTH_NAMED: re.compile(r"(?P<mon>[A-Za-z]{3,9})\.?\s+(?P<b>\d{1,2}),?\s+" + _YEAR + _TIME + _ZONE, re.ASCII),
+    DAY_THEN_MONTH_NAMED: re.compile(r"(?P<b>\d{1,2})[\s-](?P<mon>[A-Za-z]{3,9})\.?,?[\s-]" + _YEAR + _TIME + _ZONE,
+                                     re.ASCII),
 }
-NUMBER = re.compile(r"(?P<lead>[-+(]?\s*[$€£]?\s*[-+]?)(?P<body>\d[\d.,]*|[.,]\d+)(?P<unit>\s*[A-Za-z]{0,5})(?P<tail>\)?%?)")
+# At most one space between a number's sign, its currency sign and its digits: more would let a
+# long run of spaces be tried every way
+NUMBER = re.compile(r"(?P<lead>[-+(]?[ \t]?[$€£]?[ \t]?[-+]?)(?P<body>\d[\d.,]*|[.,]\d+)(?P<unit>[ \t]?[A-Za-z]{0,5})"
+                    r"(?P<tail>\)?%?)")
 DIGITS_IN_TEXT = re.compile(r"\d[\d.,]*\d|\d")
+LETTER = r"[^\W\d_]"
 
 BLANK, KEPT, ZERO, AMOUNT, DATE, TEXT = "blank", "kept", "zero", "number", "date", "text"
 
@@ -135,43 +162,58 @@ class Copy:
     hidden_words: set[str] = field(default_factory=set)
 
 
+@dataclass
+class Made:
+    """The copy, ready to write: its text and encoding, the header as it
+    will be written (for whoever runs this to agree to), and what to tell them."""
+    copy: Copy
+    text: str
+    encoding: str
+    header: list[str]
+    header_line: int
+    said: str
+
+
 def main(argv: list[str] | None = None) -> int:
     options = _options(argv)
-    source = Path(options.file).expanduser()
-    target = Path(options.output).expanduser() if options.output else Path(f"{source.stem}-made-up.csv")
+    target = Path(options.output).expanduser() if options.output else Path(COPY_NAME)
     try:
-        copy, text, encoding, said = made_up_copy(
-            source.read_bytes(), keep=options.keep, rows_of_a_kind=options.rows, header_line=options.header_line)
+        made = made_up_copy(Path(options.file).expanduser().read_bytes(), keep=options.keep,
+                            rows_of_a_kind=options.rows, header_line=options.header_line)
         if options.list_hidden:
-            print("\n".join(sorted(copy.hidden_words)) or "No word was hidden.")
+            print("\n".join(sorted(made.copy.hidden_words)) or "No word was hidden.")
             return 0
-        _write_new(target, text.encode(encoding))
+        if not _header_agreed(made):
+            print("Nothing was written. If another line is the header, give it with --header-line.")
+            return 1
+        _write_new(target, made.text.encode(made.encoding))
     except (OSError, ValueError) as problem:
         print(f"made_up_copy: {problem}", file=sys.stderr)
         return 1
-    print(f"Made-up copy written: {target}\n{said}\nRead it before you share it.")
+    print(f"Made-up copy written: {target}\n{made.said}\nRead it before you share it.")
     return 0
 
 
 def made_up_copy(data: bytes, *, keep: list[str] | tuple[str, ...] = (), rows_of_a_kind: int = ROWS_OF_A_KIND,
-                 header_line: int | None = None) -> tuple[Copy, str, str, str]:
-    """The copy's state, its text, the file's encoding and what to tell
-    whoever ran it. ValueError when the file can't be copied safely."""
+                 header_line: int | None = None) -> Made:
+    """The copy of the export in `data`. ValueError when the file can't be copied safely."""
     text, encoding = _decoded(data)
     delimiter = _delimiter(text)
     rows = rows_of(text, delimiter)
     header = _header_index(rows, header_line)
     copy = Copy(keep=frozenset(word.strip().lower() for word in keep))
-    body = _a_few_of_each_kind(rows[header + 1:], copy, rows_of_a_kind)
+    table = [row for row in rows[header + 1:] if not row.blank]
+    body = _a_few_of_each_kind(table, copy, rows_of_a_kind)
     shown = rows[:header] + body
-    _learn_dates(rows[header + 1:], shown, copy)
+    _learn_dates(table, shown, copy)
+    _note_hidden_words(rows[:header] + table, copy)
     originals = [cell.value for row in shown for cell in row.cells]
     for row in shown:
         for cell in row.cells:
             cell.value = _made_up(cell.value, copy)
-    made = _text_of(rows[:header + 1] + body, delimiter)
-    _refuse_a_value_left_in(originals, rows[:header] + body)
-    return copy, made, encoding, _said(rows, header, body, copy)
+    _refuse_a_value_left_in(originals, shown)
+    return Made(copy, _text_of(rows[:header + 1] + body, delimiter), encoding,
+                [cell.value for cell in rows[header].cells], _line_of(rows, header), _said(rows, header, copy))
 
 
 def rows_of(text: str, delimiter: str) -> list[Row]:
@@ -198,30 +240,45 @@ def kind_of(value: str, copy: Copy) -> str:
     stripped = value.strip()
     if not stripped:
         return BLANK
-    if _is_known(stripped, copy.keep):
-        return KEPT
+    if _is_known(stripped, copy.keep) or not re.search(r"[^\W_]", stripped):
+        return KEPT  # an exchange's words, or punctuation alone ("-"), which has nothing to tell
     if _date(stripped):
         return DATE
     number = NUMBER.fullmatch(stripped)
     if number and _is_known(number["unit"], frozenset(), or_empty=True):
-        return AMOUNT if re.search(r"[1-9]", number["body"]) else ZERO
+        return ZERO if _is_zero(number["body"]) else AMOUNT
     return TEXT
 
 
 def _options(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="A made-up copy of an exchange's CSV export, safe to share.")
     parser.add_argument("file", help="the export, as the exchange wrote it")
-    parser.add_argument("-o", "--output", help="the copy to write (default: <file>-made-up.csv, in this folder)")
-    parser.add_argument("--rows", type=int, default=ROWS_OF_A_KIND, help="rows written of each kind (default 3)")
+    parser.add_argument("-o", "--output", help=f"the copy to write (default: {COPY_NAME}, in this folder)")
+    parser.add_argument("--rows", type=int, default=ROWS_OF_A_KIND,
+                        help=f"rows written of each kind (default {ROWS_OF_A_KIND}, at most {MOST_ROWS_OF_A_KIND})")
     parser.add_argument("--keep", action="append", default=[], metavar="WORDS",
                         help="a cell's words to keep as they are: the exchange's own, never yours (repeatable)")
     parser.add_argument("--list-hidden", action="store_true",
                         help="print the words that would be hidden, on this computer, and write nothing")
-    parser.add_argument("--header-line", type=int, metavar="N", help="the header's line, when it isn't found")
+    parser.add_argument("--header-line", type=int, metavar="N",
+                        help="the line of column names, counted as a text editor counts lines, when it isn't found")
     options = parser.parse_args(argv)
-    if options.rows < 1:
-        parser.error("--rows takes 1 or more")
+    if not 1 <= options.rows <= MOST_ROWS_OF_A_KIND:
+        parser.error(f"--rows takes 1 to {MOST_ROWS_OF_A_KIND}")
     return options
+
+
+def _header_agreed(made: Made) -> bool:
+    """Whether whoever runs this says the header is column names. It is the
+    one line of the file written as it is, so a person looks at it first;
+    no answer (nobody at the keyboard) is a no."""
+    print(f"Line {made.header_line} of your file will be written as it is, as its column names:\n")
+    print("    " + " | ".join(made.header) + "\n")
+    try:
+        answer = input("Are these column names, with nothing about you among them? [y/N] ")
+    except EOFError:
+        return False
+    return answer.strip().lower() in ("y", "yes")
 
 
 def _write_new(target: Path, data: bytes) -> None:
@@ -232,22 +289,31 @@ def _write_new(target: Path, data: bytes) -> None:
 
 def _decoded(data: bytes) -> tuple[str, str]:
     """The file's text and the encoding to write the copy in. An export
-    that isn't UTF-8 is read as Windows' Western European, which can't fail."""
+    that isn't UTF-8 is read as Latin-1, which reads and writes any byte."""
     if data.startswith(b"\xef\xbb\xbf"):
         return data.decode("utf-8-sig"), "utf-8-sig"
     if data.startswith((b"\xff\xfe", b"\xfe\xff")):
         return data.decode("utf-16"), "utf-16"
+    if b"\x00" in data:
+        raise ValueError("the file isn't a CSV this can read (it may be UTF-16 without its mark, or a spreadsheet): "
+                         "export it as CSV again")
     try:
         return data.decode("utf-8"), "utf-8"
     except UnicodeDecodeError:
-        return data.decode("cp1252", errors="replace"), "cp1252"
+        return data.decode("latin-1"), "latin-1"
 
 
 def _delimiter(text: str) -> str:
-    """The delimiter most of the first lines agree on."""
-    lines = [line for line in text.splitlines() if line.strip()][:30]
-    counts = {mark: sum(line.count(mark) for line in lines) for mark in DELIMITERS}
-    return max(DELIMITERS, key=lambda mark: counts[mark])
+    """The delimiter the most lines agree on: the mark found the same
+    number of times on the most of the first lines. A count of marks alone
+    would take the commas of a note for the delimiter of a file of tabs."""
+    lines = [line for line in text.splitlines() if line.strip()][:50]
+
+    def agreement(mark: str) -> tuple[int, int]:
+        counts = Counter(line.count(mark) for line in lines if mark in line)
+        times, lines_agreeing = max(counts.items(), key=lambda pair: pair[1], default=(0, 0))
+        return lines_agreeing, times
+    return max(DELIMITERS, key=agreement)
 
 
 def _cell(raw: str) -> Cell:
@@ -257,23 +323,73 @@ def _cell(raw: str) -> Cell:
 
 
 def _header_index(rows: list[Row], header_line: int | None) -> int:
-    """Where the header is: the first line as wide as most of the file's.
-    The header is the one line written as it is, so a line holding a date
-    or a number is refused: it would be a row of someone's data."""
-    if not any(not row.blank for row in rows):
+    """Where the header is, or ValueError. The header is written as it is,
+    so it is never taken on its looks alone: the transactions are the rows
+    at the end of the file that each hold a date in the same column, and
+    the header is the line above them, as wide as they are, with a name
+    over the dates and no date, number or "@" itself. A line above the
+    header shaped like a table (a name, an account number) is so never
+    mistaken for it."""
+    if all(row.blank for row in rows):
         raise ValueError("the file is empty")
-    if header_line is not None:
-        if not 1 <= header_line <= len(rows):
-            raise ValueError(f"the file has no line {header_line}")
-        index = header_line - 1
-    else:
-        width = Counter(len(row.cells) for row in rows if not row.blank).most_common(1)[0][0]
-        index = next(i for i, row in enumerate(rows) if len(row.cells) == width and not row.blank)
-    looks_like_data = [cell.value for cell in rows[index].cells if kind_of(cell.value, Copy()) in (DATE, AMOUNT, ZERO)]
-    if looks_like_data:
-        raise ValueError(f"line {index + 1} doesn't look like a header (it holds a date or a number); "
-                         "give the header's line with --header-line")
+    filled = [index for index, row in enumerate(rows) if not row.blank]
+    first, dated = _first_transaction(rows, filled)
+    above = [index for index in filled if index < first]
+    if not above:
+        raise ValueError("the file has no line of column names above its rows")
+    index = above[-1]
+    if header_line is not None and _row_at_line(rows, header_line) != index:
+        raise ValueError(f"line {header_line} isn't the line above the file's dated rows, so it can't be its "
+                         "column names")
+    _refuse_a_header_that_tells(rows[index], rows[first], dated, _line_of(rows, index))
     return index
+
+
+def _first_transaction(rows: list[Row], filled: list[int]) -> tuple[int, set[int]]:
+    """The first of the rows at the file's end that each hold a date in one
+    same column, and the columns they all hold one in."""
+    dated = set(range(len(rows[filled[-1]].cells)))
+    first = None
+    for index in reversed(filled):
+        still = dated & {place for place, cell in enumerate(rows[index].cells) if kind_of(cell.value, Copy()) == DATE}
+        if not still:
+            break
+        first, dated = index, still
+    if first is None:
+        raise ValueError("no rows with a date were found at the end of the file, so its column names can't be told "
+                         "from its rows. A file with no transactions, or with dates written a way this doesn't know, "
+                         "can't be copied: type its column names into the issue form by hand instead")
+    return first, dated
+
+
+def _line_of(rows: list[Row], index: int) -> int:
+    """The file's line the row starts on, as an editor counts (a quoted cell may span lines)."""
+    return 1 + sum(cell.value.count("\n") + cell.value.count("\r") - cell.value.count("\r\n")
+                   for row in rows[:index] for cell in row.cells) + index
+
+
+def _row_at_line(rows: list[Row], line: int) -> int:
+    for index in range(len(rows)):
+        if _line_of(rows, index) == line:
+            return index
+    raise ValueError(f"no row of the file starts on line {line}")
+
+
+def _refuse_a_header_that_tells(header: Row, transaction: Row, dated: set[int], line: int) -> None:
+    """ValueError unless the line reads as column names: as wide as the
+    rows, a name over each column of dates (a transaction whose date is
+    blank is a row, never the header), and no date, number or "@"."""
+    cells = [cell.value for cell in header.cells]
+    wider = [cell.value for cell in transaction.cells[len(cells):]]
+    if len(cells) > len(transaction.cells) or any(wider):
+        raise ValueError(f"line {line}, above the file's rows, doesn't have their columns, so it isn't taken "
+                         "for the column names")
+    unnamed = any(not cells[place].strip() for place in dated)
+    tells = any("@" in cell or re.search(r"\d{2}", cell) or kind_of(cell, Copy()) in (DATE, AMOUNT, ZERO)
+                for cell in cells)
+    if unnamed or tells:
+        raise ValueError(f"line {line}, above the file's rows, names no column of dates or holds a date, a number "
+                         "or an @, so it isn't taken for the column names")
 
 
 def _a_few_of_each_kind(rows: list[Row], copy: Copy, rows_of_a_kind: int) -> list[Row]:
@@ -284,8 +400,6 @@ def _a_few_of_each_kind(rows: list[Row], copy: Copy, rows_of_a_kind: int) -> lis
     seen: Counter = Counter()
     few = []
     for row in rows:
-        if row.blank:
-            continue
         kind = tuple(_signature(cell.value, copy) for cell in row.cells)
         seen[kind] += 1
         if seen[kind] <= rows_of_a_kind:
@@ -298,16 +412,16 @@ def _signature(value: str, copy: Copy) -> str:
     if kind == KEPT:
         return value.strip().lower()
     if kind == AMOUNT:
-        return "-" if re.match(r"\s*[-(]", value) or "-" in NUMBER.fullmatch(value.strip())["lead"] else "+"
+        return "-" if re.search(r"[-(]", NUMBER.fullmatch(value.strip())["lead"]) else "+"
     return kind
 
 
-def _learn_dates(every_row: list[Row], shown: list[Row], copy: Copy) -> None:
+def _learn_dates(table: list[Row], shown: list[Row], copy: Copy) -> None:
     """What the dates need the whole file for: whether the day comes
     first (a first number above 12 anywhere says so), whether a day, a
     month or an hour is written without its leading zero, and the order in
     time of the dates that are shown."""
-    found = [_date(cell.value.strip()) for row in every_row for cell in row.cells]
+    found = [_date(cell.value.strip()) for row in table for cell in row.cells]
     dates = [(way, date) for way, date in filter(None, found)]
     copy.day_first = any(way == YEAR_LAST and int(date["a"]) > 12 for way, date in dates)
     for way, date in dates:
@@ -315,7 +429,19 @@ def _learn_dates(every_row: list[Row], shown: list[Row], copy: Copy) -> None:
                              if part in date.re.groupindex and date[part] and len(date[part]) == 1)
     moments = {_moment(way, date, copy.day_first)
                for way, date in filter(None, (_date(cell.value.strip()) for row in shown for cell in row.cells))}
+    if len(moments) > 144 * (LAST_YEAR - FIRST_YEAR + 1):
+        raise ValueError("too many rows to give each a made-up date: ask for fewer with --rows")
     copy.ranks = {moment: rank for rank, moment in enumerate(sorted(moments))}
+
+
+def _note_hidden_words(rows: list[Row], copy: Copy) -> None:
+    """The words hidden anywhere in the file, shown or not: a kind of row
+    the import doesn't know may first come after the rows that are shown."""
+    for row in rows:
+        for cell in row.cells:
+            word = cell.value.strip()
+            if kind_of(word, copy) == TEXT and not re.search(r"\d", word):
+                copy.hidden_words.add(word)
 
 
 def _date(value: str) -> tuple[str, re.Match] | None:
@@ -357,20 +483,20 @@ def _made_up(value: str, copy: Copy) -> str:
         return value
     stripped = value.strip()
     if stripped not in copy.replaced:
-        if kind == TEXT and not re.search(r"\d", stripped):
-            copy.hidden_words.add(stripped)
         makers = {DATE: _made_up_date, AMOUNT: _made_up_number, TEXT: _made_up_text}
         copy.replaced[stripped] = _another(makers[kind], stripped, copy)
     return value.replace(stripped, copy.replaced[stripped], 1)
 
 
 def _another(maker, value: str, copy: Copy) -> str:
-    """The maker's replacement, drawn again while chance gives the value
-    itself back (one digit in ten is its own replacement). A value still
-    itself after that is one the maker can't change, and stops the copy."""
+    """The maker's replacement, drawn again while chance gives back the
+    value itself (one digit in ten is its own replacement) or something of
+    another kind (letters that happen to spell an exchange's word would
+    read as one the file holds). A value no draw changes stops the copy."""
+    kind = kind_of(value, copy)
     for _ in range(TRIES):
         made = maker(value, copy)
-        if made != value:
+        if made != value and kind_of(made, copy) == kind:
             return made
     raise ValueError("a value of the file could not be replaced, so nothing was written; report this (never "
                      "with the file)")
@@ -426,23 +552,29 @@ def _made_up_number(value: str, copy: Copy) -> str:
     return number["lead"] + _made_up_digits(number["body"]) + number["unit"] + number["tail"]
 
 
+def _is_zero(body: str) -> bool:
+    """Whether every digit is 0, in any script's digits: only then is a number kept as it is."""
+    return all(char == "0" for char in body if char.isdigit())
+
+
 def _made_up_digits(body: str) -> str:
     """Other digits, written the same way but for the size: the count of
-    decimals and the separators' style stay, the groups of thousands
-    don't. A zero stays zero (a fee of 0.00 is layout), and a whole part
-    of 0 stays 0, as a bitcoin amount is written."""
-    if not re.search(r"[1-9]", body):
+    decimals and the separators' style stay, the size doesn't. Before the
+    decimals come one to three digits whatever was there, and one group of
+    thousands when the number was written with any. A zero stays zero (a
+    fee of 0.00 is layout), and a whole part of 0 stays 0, as a bitcoin
+    amount is written."""
+    if _is_zero(body):
         return body
     groups = re.split(r"([.,])", body)
     if len(groups) == 1:
-        return _digits(len(body)) if len(body) >= ID_DIGITS else _digits(min(len(body), 3), leading=True)
+        return _digits(len(body)) if len(body) >= ID_DIGITS else _digits(RNG.randint(1, 3), leading=True)
     whole, last = groups[0], groups[-1]
-    if whole.strip("0"):
-        whole = _digits(min(len(whole), 3), leading=True)
-    thousands = groups[1] + _digits(len(groups[2])) if len(groups) > 3 else ""
+    if not _is_zero(whole):
+        whole = _digits(RNG.randint(1, 3), leading=True)
+    thousands = groups[1] + _digits(3) if len(groups) > 3 else ""
     # Not zero by chance: a zero is layout, and this cell wasn't one
-    decimals = _digits(len(last), leading=not whole.strip("0"))
-    return whole + thousands + groups[-2] + decimals
+    return whole + thousands + groups[-2] + _digits(len(last), leading=_is_zero(whole))
 
 
 def _digits(count: int, *, leading: bool = False) -> str:
@@ -463,18 +595,20 @@ def _made_up_text(value: str, copy: Copy) -> str:
     def digits(found: re.Match) -> str:
         run = found.group(0)
         return _digits(len(run)) if run.isdigit() else _made_up_digits(run)
-    return re.sub(r"[^\W\d_]", letter, DIGITS_IN_TEXT.sub(digits, value))
+    return re.sub(LETTER, letter, DIGITS_IN_TEXT.sub(digits, value))
 
 
 def _is_known(value: str, keep: frozenset[str], *, or_empty: bool = False) -> bool:
-    """Whether the cell is only an exchange's own words: no digit, and every word known or kept by name."""
+    """Whether the cell is only an exchange's own words: no digit, a few
+    words at most, and every one known; or kept by name."""
     stripped = value.strip()
     if stripped.lower() in keep:
         return True
-    words = re.findall(r"[^\W\d_]+", stripped)
+    words = re.findall(LETTER + "+", stripped)
     if not words:
         return or_empty and not stripped
-    return not re.search(r"\d", stripped) and all(word.lower() in WORDS for word in words)
+    return (len(words) <= MOST_WORDS_KEPT and not re.search(r"\d", stripped)
+            and all(word.lower() in WORDS for word in words))
 
 
 def _text_of(rows: list[Row], delimiter: str) -> str:
@@ -485,9 +619,10 @@ def _refuse_a_value_left_in(originals: list[str], made: list[Row]) -> None:
     """The last check: a value that was to be replaced and is still in the
     copy means a fault here, and no copy is better than one that tells."""
     written = [cell.value for row in made for cell in row.cells]
+    everything = "\x00".join(written)
     for original, now in zip(originals, written):
         value = original.strip()
-        if now != original and _telling(value) and any(value in cell for cell in written):
+        if now != original and _telling(value) and value in everything:
             raise ValueError("a value of the file is still in the copy, so nothing was written; run it again, and "
                              "report this if it happens twice (never with the file)")
 
@@ -500,10 +635,9 @@ def _telling(value: str) -> bool:
     return len(re.findall(counted, value)) >= LONG_ENOUGH_TO_CHECK
 
 
-def _said(rows: list[Row], header: int, body: list[Row], copy: Copy) -> str:
+def _said(rows: list[Row], header: int, copy: Copy) -> str:
     """What whoever ran it is told: layout only, never a value of the file."""
-    lines = [f"  header: line {header + 1}, {len(rows[header].cells)} columns",
-             f"  rows written: {len(body)} (a few of each kind)"]
+    lines = [f"  columns: {len(rows[header].cells)}", "  rows written: a few of each kind"]
     if any(part.startswith(YEAR_LAST) for part in copy.unpadded) or copy.day_first:
         lines.append("  dates: " + ("the day comes first (a first number above 12 was seen)" if copy.day_first
                                     else "no first number above 12 was seen, so the month is taken to come first"))
