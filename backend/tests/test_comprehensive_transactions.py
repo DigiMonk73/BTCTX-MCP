@@ -31,6 +31,9 @@ from fastapi.testclient import TestClient
 # CONFIGURATION
 # =============================================================================
 
+# Every test here saves into the shared ledger: emptied before and after each (#1074)
+pytestmark = pytest.mark.usefixtures("emptied_ledger")
+
 # Authenticated TestClient (set by autouse fixture from conftest.py)
 CLIENT: TestClient = None
 
