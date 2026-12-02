@@ -457,9 +457,11 @@ Remote Control.
 Each release used to end with a new lead session (the owner,
 2026-11-04), so no lead's conversation grew too long, and each lane got
 a fresh session. In the project the lead is its standing chat, which the
-project condenses and carries on by itself, so the lead keeps going; the
-lanes still start fresh, as new threads for the next release. The brief
-a fresh lead would need is kept current all the same. Once the release
+project condenses and carries on by itself, so the lead keeps going (the
+owner, 2026-12-02, approving "one standing lead for maintenance": "Yes,
+merge it"); the lanes still start fresh, as new threads for the next
+release. The brief a fresh lead would need is kept current all the
+same. Once the release
 is out and sent to Start9 (`docs/RELEASING.md`, its last step), the
 lead:
 
