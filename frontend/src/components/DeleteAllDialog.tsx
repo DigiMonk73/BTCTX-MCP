@@ -3,7 +3,7 @@
 // goes, offers the encrypted backup first, and deletes only once DELETE is
 // typed (the server checks it too), and only what it showed: how many,
 // over which tax years (#377).
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CONFIRMATION, describeExtent, type LedgerExtent } from "../utils/deleteAll";
 import { keepFocusIn } from "../utils/dialogFocus";
@@ -30,8 +30,10 @@ const DeleteAllDialog: React.FC<DeleteAllDialogProps> = ({
 }) => {
   const [typed, setTyped] = useState("");
   const confirmInput = useRef<HTMLInputElement>(null);
-  // A new figure is confirmed anew: DELETE typed again, for what goes now
-  useEffect(() => {
+  // A new figure is confirmed anew: DELETE typed again, for what goes now.
+  // As the figure is drawn, never after it (as PastYearDialog answers a new
+  // warning): later, it also wiped a word typed the moment the dialog appeared (#1083)
+  useLayoutEffect(() => {
     setTyped("");
     confirmInput.current?.focus();
   }, [extent.transactions, extent.first_year, extent.last_year]);
