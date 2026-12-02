@@ -98,12 +98,15 @@ def test_the_report_lists_rebates_on_their_own(auth_client, test_engine):
 
 
 def test_the_reports_mining_note_is_for_a_reward_of_that_year(auth_client, test_engine):
-    """#1041, through the real report: a Rebate and a Reward of another year bring no note."""
+    """#1041, through the real report: a Rebate and a Reward of another year
+    bring no note. The year's Interest makes it a year with income, so the
+    note's own condition is what says no."""
     def text() -> str:
         pdf = generate_comprehensive_tax_report(report(test_engine))
         return " ".join(" ".join(p.extract_text().split()) for p in PdfReader(io.BytesIO(pdf)).pages)
 
     deposit(auth_client)
+    deposit(auth_client, source="Interest")
     deposit(auth_client, source="Reward", timestamp="2025-04-01T12:00:00Z")
     assert "If you mine as a business" not in text()
     deposit(auth_client, source="Reward")
