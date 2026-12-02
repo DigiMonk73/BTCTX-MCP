@@ -1,11 +1,12 @@
 """
 A ledger that holds a transaction dated at the very edge of Python's years
 (#1078). The app never saves one (dates run from 2009 to today), so it is
-hand-made or damaged; in a tax timezone ahead of UTC its day can't be
-worked out, and every save on top of it is refused. The refusal is the
-plain one of a date out of range (#211), from each way in: the AI import's
-preview said "Unexpected error" for the row previewed, and the River
-import answered a server error. Nothing is saved either way.
+hand-made or damaged. Where its day can't be worked out in the tax
+timezone (a sale at the end of year 9999, in a timezone ahead of UTC), a
+save on top of it is refused. The refusal is the plain one of a date out
+of range (#211), from each way in: the AI import's preview said "Unexpected
+error" for the row previewed, and the River import answered a server
+error. Nothing is saved either way.
 """
 
 from datetime import datetime

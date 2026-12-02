@@ -21,9 +21,10 @@ All notable changes to BitcoinTX are documented in this file.
 - **A ledger holding a date at the very edge of the calendar refuses a save
   in plain words from every way in** (#1078). BitcoinTX takes dates from
   2009 to today, so only a hand-made or damaged ledger holds a transaction
-  dated in year 9999 or year 1. Every save on top of one is refused, since
-  its day can't be worked out in the tax timezone. The form and the AI's add
-  already said "The date is out of range: BitcoinTX takes dates from 3
+  dated in year 9999 or year 1. A save on top of one can be refused: where
+  that transaction's day can't be worked out in the tax timezone (a sale at
+  the end of year 9999, in a timezone ahead of UTC). The form and the AI's
+  add already said "The date is out of range: BitcoinTX takes dates from 3
   January 2009 to the present."; the AI's preview said "Unexpected error:
   the dry run stopped at this row", and the River import "something
   unexpected stopped it" (a server error). Both now give the same refusal.
