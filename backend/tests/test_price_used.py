@@ -8,6 +8,7 @@ value has none.
 from datetime import datetime, timezone
 from decimal import Decimal
 
+import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
 
@@ -15,6 +16,9 @@ from backend.models.btc_price import BtcPriceHourly
 from backend.services import hourly_prices, price_history
 from backend.services import price_files as pf
 from backend.tests.conftest import STUB_HISTORICAL_USD
+
+# Every test here saves into the shared ledger: emptied before and after each (#1074)
+pytestmark = pytest.mark.usefixtures("emptied_ledger")
 
 WALLET, EXCHANGE_BTC, EXTERNAL = 2, 4, 99
 HOUR = "2026-04-01T12:00:00Z"

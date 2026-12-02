@@ -110,6 +110,7 @@ def test_a_file_of_blank_rows_has_no_transactions():
     assert said(r.errors) == [(0, None, "No valid transactions found in file.")]
 
 
+@pytest.mark.usefixtures("emptied_ledger")
 def test_the_preview_and_the_import_take_a_file_with_a_blank_row(auth_client):
     auth_client.delete("/api/transactions/delete_all?confirm=DELETE")
     file = csv_file(HEADER, "2024-01-15T10:00:00Z," + BUY, ",,,,,", "2024-01-16T10:00:00Z," + BUY)
@@ -306,6 +307,7 @@ def test_a_date_originally_acquired_that_reads_two_ways_is_named_too():
     assert r.transactions[0]["acquired_at"].isoformat() == "2021-05-03"
 
 
+@pytest.mark.usefixtures("emptied_ledger")
 def test_the_preview_shows_the_warning_and_the_file_still_imports(auth_client):
     auth_client.delete("/api/transactions/delete_all?confirm=DELETE")
     file = csv_file(HEADER, "05/03/2024," + BUY)

@@ -124,10 +124,19 @@ Tests for a bug fix should fail on the old code and pass on the new one. Use
 the shared fixtures in `backend/tests/conftest.py`:
 
 ```python
-def test_my_fix(auth_client):              # logged-in client, temp database
-    r = auth_client.post("/api/transactions", json={...})
+def test_my_fix(emptied_ledger):           # logged-in client, temp database, no transactions
+    r = emptied_ledger.post("/api/transactions", json={...})
     assert r.status_code == 200
 ```
+
+That database is one for every test a pytest-xdist worker runs, and the
+worker is handed tests one by one, not file by file. So a test that saves
+transactions takes `emptied_ledger` (the ledger emptied before it and
+after it; `pytestmark = pytest.mark.usefixtures("emptied_ledger")` for a
+whole file) or a database of its own (`fresh_app`); `auth_client` alone
+is for a test that saves none, or whose file has a fixture of its own
+that empties the ledger afterwards. A test that leaves transactions
+behind fails by name (`_no_rows_left`, #1074).
 
 Mark anything slower than ~5 s with `@pytest.mark.slow`.
 

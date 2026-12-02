@@ -470,12 +470,14 @@ SLOW = settings(max_examples=MANY // PARTS + 2, deadline=None,
                 suppress_health_check=[HealthCheck.too_slow, HealthCheck.data_too_large])
 
 
+@pytest.mark.usefixtures("emptied_ledger")
 @FAST
 @given(data=st.data())
 def test_random_ledgers_keep_the_invariants(ledger, data):
     run_property(ledger, data, max_ops=12, shuffle=True)
 
 
+@pytest.mark.usefixtures("emptied_ledger")
 @pytest.mark.slow
 @pytest.mark.parametrize("part", range(PARTS))
 @SLOW
@@ -555,6 +557,7 @@ def test_random_ledgers_over_multiple_accounts_keep_the_invariants_many(multi_le
     run_property(multi_ledger, data, max_ops=25, shuffle=True, draw=draw_multi_ledger)
 
 
+@pytest.mark.usefixtures("emptied_ledger")
 def test_an_order_no_one_could_enter_is_discarded_not_failed(ledger):
     """Why the slow property test failed now and then (2026-09-29): two
     transfers that feed each other, with a sale relying on the round trip,
