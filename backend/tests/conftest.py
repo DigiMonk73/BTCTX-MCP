@@ -15,7 +15,7 @@ import tempfile
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from decimal import Decimal
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 from fastapi.testclient import TestClient
 
@@ -248,8 +248,6 @@ def _empty_price_history(request):
 def empty_price_history(engine):
     """No stored BTC prices and no full download done, as on a fresh install
     (prices found are kept at once, #364: a rollback doesn't undo them)."""
-    from sqlalchemy import text
-
     from backend.services.price_history import HISTORY_FLAG
 
     with engine.begin() as con:
@@ -327,6 +325,54 @@ def auth_client(test_engine, _stub_price_apis):
     assert r.status_code == 200, f"TestClient login failed: {r.status_code} {r.text}"
     yield client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def emptied_ledger(auth_client):
+    """
+    The session's shared ledger with no transactions, before the test and
+    after it. A pytest-xdist worker is handed tests one by one, not file by
+    file, so rows a test leaves are met by whichever test that worker runs
+    next (#1062, #1074): a test that saves into the shared ledger takes
+    this, or marks its file with it. Yields the logged-in client.
+    """
+    def empty() -> None:
+        r = auth_client.delete("/api/transactions/delete_all?confirm=DELETE")
+        assert r.status_code in (200, 204), r.text
+
+    empty()
+    yield auth_client
+    empty()
+
+
+def _ledger_rows(engine) -> tuple[int, int]:
+    """How many transactions the shared ledger holds, and the newest one's id."""
+    with engine.connect() as conn:
+        count, newest = conn.execute(text("SELECT COUNT(*), COALESCE(MAX(id), 0) FROM transactions")).one()
+    return count, newest
+
+
+@pytest.fixture(autouse=True)
+def _no_rows_left(request):
+    """
+    A test that leaves transactions of its own in the shared ledger fails
+    here, by name (#1074), where before the test that met them failed
+    one day, by chance (#1062). Only its own: a test that ran among rows
+    a wider fixture keeps for its file changed nothing and passes. A test
+    that never asks for the shared database isn't looked at, so it
+    doesn't make one.
+    """
+    if "test_engine" not in request.fixturenames:
+        yield
+        return
+    engine = request.getfixturevalue("test_engine")
+    before = _ledger_rows(engine)
+    yield
+    after = _ledger_rows(engine)
+    if after[0] and after != before:
+        pytest.fail(
+            f"This test left {after[0]} transaction(s) in the test database every test of this run shares: "
+            "take the emptied_ledger fixture, or a database of its own (fresh_app).", pytrace=False)
 
 
 @pytest.fixture

@@ -10,6 +10,7 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
 from pypdf import PdfReader
 
 from backend.services.reports.complete_tax_report import generate_comprehensive_tax_report
@@ -52,6 +53,7 @@ def test_the_disclaimer_is_worded_the_same_everywhere():
         assert DISCLAIMER in flat((ROOT / doc).read_text()), doc
 
 
+@pytest.mark.usefixtures("emptied_ledger")
 def test_the_pdfs_carry_it(auth_client):
     auth_client.post("/api/transactions", json={
         "type": "Deposit", "timestamp": "2024-03-01T12:00:00Z", "from_account_id": 99, "to_account_id": 1,
