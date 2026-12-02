@@ -195,8 +195,8 @@ All notable changes to BitcoinTX are documented in this file.
   doesn't. `scripts/start9-pull.sh` reads Start9's changes without it.
   The first digest comes with 2.0.4. Nothing changes for an installed
   BitcoinTX.
-- **The StartOS package's build tools are in the dependency audit, and one
-  of them is updated** (#1069). `make audit-deps` and CI's audit job now
+- **The StartOS package's npm lock is in the dependency audit, and one of
+  its build tools is updated** (#1069). `make audit-deps` and CI's audit job now
   read `startos/package-lock.json` too, for high and critical advisories,
   as they read the frontend's: until now only someone looking at the
   Security tab would have seen one. The lock moves cross-spawn from 7.0.6

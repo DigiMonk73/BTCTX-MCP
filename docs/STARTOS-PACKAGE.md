@@ -380,10 +380,12 @@ questions:
   lockfile diff as code review", above), a module new to the lockfile first, then
   `git checkout package-lock.json` unless the fix is taken. The build runs
   where the signing key is, ours and Start9's, so a release a few days
-  old waits unless the advisory can be reached, or the advisory is what
-  turns the audit red. Then the mended release is taken, the one module,
-  and only after its difference from the locked release is read as code
-  (`npm pack` both into a scratch folder and compare them).
+  old waits, with two exceptions. An advisory that can be reached doesn't
+  wait (the next point). Nor does one that turns the audit red: its
+  mended release is taken, that one module, and only after its difference
+  from the locked release is read as code (`npm pack` both into a scratch
+  folder and compare them). If mending it moves other modules too, each
+  of them is read the same way before the refresh is taken.
 - **Never `npm audit fix --force`.** For a module the SDK pins, its "fix"
   is another start-sdk, which can be an old one. The fix is Start9's next SDK,
   taken as this section says. A finding that can be reached doesn't wait
@@ -401,14 +403,17 @@ the module outside its mended release), it is decided that day, never
 left red and never made green by lowering the audit's level or taking
 `startos/` out of it:
 
-- Start9's newer SDK, if they have published one, taken as this section
-  says.
-- Else an `overrides` entry in `startos/package.json` for that one module,
-  taken out again at the next SDK bump. It changes what the package runs
-  on a server when the module is in the bundle, so the bundle's diff is
-  read and the package tried on the test VM first.
+- Start9's newer SDK, if they have published one and its four weeks
+  ("When", above) have passed, taken as this section says.
+- Else (no newer SDK, or one still inside its four weeks) an `overrides`
+  entry in `startos/package.json` for that one module, taken out again at
+  the next SDK bump. It changes what the package runs on a server when
+  the module is in the bundle, so the bundle's diff is read and the
+  package tried on the test VM first.
 
 Either is a `startos/` change, put to the owner with the four answers.
+Taking an SDK before its four weeks instead is the owner's to decide, as
+for 4.1.0.
 
 The cases so far, on start-sdk 4.1.0:
 

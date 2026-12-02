@@ -41,7 +41,7 @@ def ci_job_steps(job: str) -> list[str]:
     command reads `run: <command>`, with no `if:` or `continue-on-error:`
     beside it."""
     steps = ci_job(job).split("\n    steps:\n", 1)[1]
-    steps = re.sub(r"^  #.*\n", "", steps, flags=re.M)  # the next job's comment, above its id
+    steps = re.sub(r"^[ \t]*#.*\n?", "", steps, flags=re.M)  # a comment line is no part of a step
     return [step.strip() for step in re.split(r"^      - ", steps, flags=re.M)[1:]]
 
 

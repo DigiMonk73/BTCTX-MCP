@@ -362,8 +362,9 @@ critical advisories (`npm audit --audit-level=high`; `startos/` since
 #1069). A lower one doesn't fail the audit: the Security tab's alerts show
 it. npm audits what comes from its registry. The sibling packages
 `startos/` takes from Start9's GitHub repositories have no advisories to
-look up; their code is read when it moves, with the lockfile's diff
-(`docs/STARTOS-PACKAGE.md`, "Bumping the SDK", step 2). Nearly everything
+look up; what the package's bundle holds of their code is read when the
+lockfile moves one (`docs/STARTOS-PACKAGE.md`, "Bumping the SDK", step
+2). Nearly everything
 else in `startos/`'s lock comes with Start9's SDK, so a finding there is
 judged as that section says ("When `npm audit` reports something in
 `startos/`").
