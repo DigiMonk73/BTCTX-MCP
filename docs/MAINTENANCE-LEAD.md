@@ -10,8 +10,9 @@ this file by pull request.
 **Where it runs, from the cycle after 2.0.4** (the owner, 2026-12-02:
 "this will be the pure maintenance project going forward"): maintenance
 runs in a Claude project on claude.ai, not in sessions started on the
-Mac mini. The project's main conversation is **the lead**; each piece of
-work is a **thread** of its own, started by the lead. The Mac mini stays
+Mac mini. The project's main conversation is **the lead**, a standing
+one that the project refreshes from its own memory; each lane is a
+**thread** of its own, started by the lead, fresh for each release. The Mac mini stays
 as the machine for what only it can do ("The Mac mini", below), reached
 from a thread by Remote Control.
 
@@ -84,7 +85,8 @@ issues and pull requests are.
 has one umbrella issue: its scope, a section of rows for each lane and
 one for the release, the restart checks, the owner's decisions quoted
 and dated, and the queue. **Its body is the board**: there is no GitHub
-Projects board, and none is made (the owner, 2026-12-02; #910 closed).
+Projects board, and none is made (the owner, 2026-12-02, to #910's
+recommendation of a standing board).
 The lead keeps the body current; a thread's report is a comment on it.
 
 | Lane | What goes in it | Its pull requests |
@@ -143,9 +145,12 @@ it and puts it in the next cycle, unless it is one of those.
 
 1. **The owner says "start the cycle"** in the project's chat; the lead
    then gives the first "go".
-2. **A "go" starts a thread.** A lane's thread is started with its "go",
-   not before, and works from `develop` on a branch of its own. There is
-   no standby: a thread waiting on nothing is not kept open.
+2. **Fresh lane threads for each release.** A lane's thread for this
+   release is started with its first "go", not before, and keeps the
+   lane's later "go"s until the release ships; then it is resolved, and
+   the next release starts fresh ones. Each piece of work is on a branch
+   of its own from `develop`. There is no standby: a lane with nothing in
+   its "go" has no thread yet.
 3. **One at a time.** The lead gives a "go" to one lane at a time. Two
    run at once only when one is a red check on `develop` or a security
    update that every other pull request waits on.
@@ -402,9 +407,11 @@ change").
 ## At each release
 
 Each release used to end with a new lead session (the owner,
-2026-11-04), so no lead's conversation grew too long. In the project the
-lead keeps going, and what a fresh lead would need is kept current
-instead. Once the release is out and sent to Start9
+2026-11-04), so no lead's conversation grew too long, and each lane got
+a fresh session. In the project the lead is its standing conversation,
+which the project refreshes from its memory, so the lead keeps going;
+the lanes still start fresh, as new threads for the next release. What
+a fresh lead would need is kept current all the same. Once the release is out and sent to Start9
 (`docs/RELEASING.md`, its last step), the lead:
 
 1. **Rewrites #41**, dated.
@@ -415,8 +422,8 @@ instead. Once the release is out and sent to Start9
    with its issue and pull request, what waits on the owner); and
    what's next.
 3. **Closes the release's umbrella issue** and opens the next one.
-4. **Resolves its finished threads**, and ends as "Ending a session"
-   says, with **Git: in sync**.
+4. **Resolves the release's lane threads**, and ends as "Ending a
+   session" says, with **Git: in sync**.
 
 If the lead's conversation grows too long, or the owner asks for a fresh
 one, the new lead starts from the kickoff in the same way.
