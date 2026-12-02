@@ -195,6 +195,20 @@ All notable changes to BitcoinTX are documented in this file.
   doesn't. `scripts/start9-pull.sh` reads Start9's changes without it.
   The first digest comes with 2.0.4. Nothing changes for an installed
   BitcoinTX.
+- **The StartOS package's npm lock is in the dependency audit, and one of
+  its build tools is updated** (#1069). `make audit-deps` and CI's audit job now
+  read `startos/package-lock.json` too, for high and critical advisories,
+  as they read the frontend's: until now only someone looking at the
+  Security tab would have seen one. The lock moves cross-spawn from 7.0.6
+  to 7.1.2 for GHSA-ghv9-86vm-4v8m, an advisory about Windows. It is a part
+  of the lint tool Start9's SDK brings, used only while the package is
+  built, on Linux and macOS, and it isn't in the package: the package's
+  code came out byte for byte the same, so nothing changes on a server.
+  The lower advisories in two other modules that come with Start9's SDK
+  (the lint tools' minimatch, and fast-xml-parser, whose code nothing in
+  the package calls) wait for Start9's next SDK; `docs/STARTOS-PACKAGE.md` ("Bumping the SDK")
+  has each, and what to do when the audit is red for a module the SDK
+  pins.
 
 ### Documentation
 - **How to judge an `npm audit` finding in the StartOS package** (for
@@ -202,7 +216,7 @@ All notable changes to BitcoinTX are documented in this file.
   is in the built package, whether anything in it can reach the module,
   how old the releases a fix brings are, and never `--force`. With the two
   findings of 2026-11-29 as examples; neither can be reached, and the
-  package's lockfile is unchanged.
+  package's lockfile was left as it was for them.
 - **The CSV import's Instructions say what 2.0.3's import refuses**
   (#1022). The `amount` and `fee_amount` columns now say a bitcoin amount
   takes a point for decimals and no comma or thousands separator (#953),

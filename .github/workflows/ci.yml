@@ -510,8 +510,10 @@ jobs:
 
   # pip-audit reads only the lock entries for the machine it runs on, so the
   # locks are audited here on Linux (the Docker image) and in audit-macos
-  # (the Mac app's pyobjc packages). Not for docs alone, whose change
-  # touches no lock (scripts/ci_changes.py).
+  # (the Mac app's pyobjc packages). Then each npm lock: the frontend's and
+  # the StartOS package's (#1069; nearly all of that one is Start9's SDK's,
+  # docs/STARTOS-PACKAGE.md, "Bumping the SDK"). Not for docs alone, whose
+  # change touches no lock (scripts/ci_changes.py).
   audit:
     name: Dependency vulnerability audit
     needs: changes
@@ -529,6 +531,7 @@ jobs:
         with:
           node-version: 24
       - run: cd frontend && npm audit --audit-level=high
+      - run: cd startos && npm audit --audit-level=high
 
   audit-macos:
     name: Dependency vulnerability audit (macOS)
