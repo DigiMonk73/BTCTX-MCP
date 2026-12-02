@@ -94,6 +94,17 @@ All notable changes to BitcoinTX are documented in this file.
   the Transfer the guide offered included: delete the sale that belongs to
   the other exchange, move the purchase (or add the Transfer), add the
   sale again there.
+- **The Complete Tax Report's note on self-employment also prints for a
+  year with mining Rewards** (#1041). Section 3, Income, told you that
+  income paid for work as an independent contractor is self-employment
+  income, and said nothing in a year whose income was a Reward, though
+  what a mining business earns is self-employment income too (IRS Notice
+  2014-21, Q&A 9). A year with a Reward now adds: "If you mine as a
+  business, your mining Rewards are that business's income, at the same
+  value, and what it earns after its deductions is self-employment income
+  (Schedule SE). IRS Notice 2014-21, Q&A 8 and 9." It says "if" because a
+  hobby miner isn't in business, and a Reward is also a sign-up or
+  referral bonus. A sentence on a report: no figure moves.
 - **An inheritance left without a value is valued at noon on the date of
   death, not the evening before** (#1042, `tax-figures`; the owner's "Yes,
   midday", 2026-12-01). **What was wrong:** an inherited deposit whose value
