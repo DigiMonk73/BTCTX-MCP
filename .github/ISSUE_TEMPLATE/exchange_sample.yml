@@ -7,7 +7,9 @@ body:
       value: |
         BitcoinTX's ready-made imports for Coinbase, Kraken, Strike, Swan and Cash App were built from each exchange's published format, not from a real export. A column read wrong is a wrong figure, and only someone who uses the exchange can show what its file really looks like.
 
-        **Issues are public: never post your real file.** What helps is the file's *shape*: its first lines exactly as the exchange wrote them (any lines above the header, then the header row), and a few rows whose values you replaced with made-up ones written the same way. Keep how dates, times and numbers are written (`2025-03-01 14:05:09`, `1,234.56`, `0.00123456`), the words in the type or kind column, and blank cells. Replace every amount, price, date, address, transaction id, order id, account number, name and email.
+        **Issues are public: never post your real file.** What helps is the file's *shape*: the header row exactly as the exchange wrote it, any lines above it with whatever is about you replaced (a name, an account number), and a few rows whose values you replaced with made-up ones written the same way. Keep how dates, times and numbers are written (`2025-03-01 14:05:09`, `1,234.56`, `0.00123456`), the words in the type or kind column, and blank cells. Replace every amount, price, date, address, transaction id, order id, account number, name and email.
+
+        `python3 scripts/made_up_copy.py your-export.csv` (in this repository) does that for you, on your computer: it shows you the line it takes for the column names, asks you to agree, then writes a made-up copy, `made-up-copy.csv`, in the folder you run it from, and sends nothing anywhere. Read the copy before you paste it here.
   - type: dropdown
     id: exchange
     attributes:
@@ -34,7 +36,7 @@ body:
     id: sample
     attributes:
       label: The sample, with made-up values
-      description: "The first lines exactly as written (anything above the header, then the header row), then a few rows per kind of row the file has (a buy, a sell, a deposit, a withdrawal, a fee, a reward), every value replaced."
+      description: "The header row exactly as written, any lines above it with what is about you replaced (a name, an account number), then a few rows per kind of row the file has (a buy, a sell, a deposit, a withdrawal, a fee, a reward), every value replaced."
       render: text
     validations:
       required: true
@@ -58,5 +60,5 @@ body:
       options:
         - label: Every value in the sample is made up (amounts, prices, dates, addresses, transaction and order ids, account numbers, names, emails).
           required: true
-        - label: The header row and any lines above it are exactly as the exchange wrote them.
+        - label: The header row is exactly as the exchange wrote it, and the lines above it keep their layout with nothing about me in them.
           required: true

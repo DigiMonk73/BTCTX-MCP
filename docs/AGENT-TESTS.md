@@ -2395,6 +2395,12 @@ install only (the Preview app through `desktop/run-test-build.sh`, a
 throwaway Docker container or the VM), never on their own ledger. The
 export stays on their machine: never committed, attached to an issue,
 pasted anywhere or given to an AI, and no figure from it is written down.
+What can be shared is its made-up copy: `python3 scripts/made_up_copy.py
+<the export>`, run by the tester where the file is, writes the same layout
+with every value about them replaced (its docstring says what stays and
+what goes), for the exchange's test file here to be rebuilt from. It asks
+the tester to agree to the one line it writes as it is, the column names,
+and the tester reads the copy before sharing it.
 
 - **MAP-1** For each mapping a tester can check: Settings, open **Import
   from an exchange**, **Exchange file** that exchange, the file,
