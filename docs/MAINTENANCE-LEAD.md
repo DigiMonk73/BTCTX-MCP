@@ -303,6 +303,80 @@ thread, the lead reads the owner's own words in that thread and quotes
 them, never the lane's retelling of them. A working answer to a lane ("skip the screen look") is noted
 by the lane on its pull request.
 
+## How we post on GitHub
+
+Everything goes through GitHub under the owner's account, and the
+repository is public (`AGENTS.md`, "Public, and on GitHub"), so each
+post says who wrote it and holds nothing private.
+
+- **Signatures.** The lead ends with "— Claude (maintenance lead)"; a
+  lane with "— Claude (<release> · <lane>)", as "— Claude (2.0.5 ·
+  Fix)". A fresh reviewer is read-only and posts nothing: the thread
+  that ran it posts its findings under its own signature, adding ",
+  posting the fresh reviewer's findings" (as on #1050).
+- **The comments that gate a merge** have a heading: "## Review (a fresh
+  Claude reviewer, <model>, read-only, <date>)", "## Re-check (…)", and
+  the lead's own: "## The lead's read (<date>)" when the merge doesn't
+  need the owner's word (#1077), or "## The owner's approval, and the
+  lead's read (<date>)" when it does, which quotes the owner's words,
+  dated, with where they were given.
+- **A lane's checklist** is one comment on the umbrella issue, its first
+  line "Now: …" kept current; "ready: #N" is a comment of its own.
+- **Short and plain.** Lead with the result or the ask. Numbers, commits
+  and the owner's words exact; the rest in as few words as it takes. A
+  row on the umbrella issue says where an item stands in a line or two,
+  and links to the pull request or comment that has the detail.
+- **To Start9** (a pull request, a comment or a promotion request on
+  their fork): only with the owner's OK, quoted on our issue it belongs
+  to. Anything Start9 governs is decided by their guide's page, named in
+  what we post (`docs/START9.md`). A release's pull request is titled
+  "BitcoinTX vX.Y.Z", and its description is only the link to the
+  release notes and, on a line of its own, the `model:` line that
+  `scripts/start9-models.sh` prints, as the "Send" issue gives them
+  (`docs/STARTOS-PACKAGE.md`, "After Start9 forks the mirror"): the
+  release notes say what changed. Anything else we write there (a
+  comment, an answer to their review, a promotion request) is for their
+  reviewers: what changes for people who run BitcoinTX, courteous and
+  brief, and nothing of our own process (lanes, sessions, our issue
+  numbers). Take a change they ask for as `docs/STARTOS-PACKAGE.md`
+  says.
+
+## Rollback points
+
+(The owner, 2026-12-02: "making sure we have good roll back points like
+a major release or something on git".)
+
+- **Every release is one.** Its tag `vX.Y.Z`, on `main`, can't be moved
+  or deleted by anyone ("Protect release tags", since 2026-10-18), so its
+  code is always there to go back to. Its GitHub release keeps what it
+  shipped (the Mac app, the StartOS package and `SHA256SUMS`) by
+  practice, not by a lock: the owner's account, which every session
+  posts as, could still delete or replace a file there, so none ever
+  does. Docker's `:vX.Y.Z` is built once and never overwritten
+  (`image.yml`), and PyPI never takes a version twice.
+- **Between releases**, `develop` takes one squash commit for each pull
+  request, so each is a point to go back to: `git revert` it, in a pull
+  request of its own (`docs/MAINTENANCE.md` says how for an update).
+- **Before a risky merge** the lead tags `develop`'s tip just before it:
+  `pin/<next version>-before-<N>` (`pin/2.0.5-before-1100` before #1100
+  merges). Risky means a `tax-figures` change, a database migration, a
+  new major version of a library the app runs on, or a change to the
+  release workflow; the pin is also what `scripts/equivalence_check.py`
+  compares against. A project thread takes it through GitHub, since it
+  pushes only its own branch: `gh api -X POST
+  repos/DigiMonk73/BTCTX-MCP/git/refs -f ref=refs/tags/pin/<name> -f
+  sha=<develop's tip>` (or `git tag` and `git push origin tag` on the Mac
+  mini). Like the 2.0 build's `pin/2.0-*` tags, a pin is never moved or
+  deleted: the pre-push hook refuses it, and GitHub will once the owner
+  widens "Protect 2.0 pins" to `pin/*` (a ruleset: only the owner changes
+  one; "Protect pins" is then the better name).
+- **For people who run BitcoinTX** a release is the only point: it can't
+  be downgraded in place, since an update may upgrade the database. It
+  keeps copies of the database from before its last few upgrades, and
+  StartOS's backups cover the rest (`startos/instructions.md`). So a
+  change to the database gets a backup and restore tried before it ships
+  (`AGENTS.md`, "Reviews").
+
 ## The Mac mini
 
 Some work can't be done from a project thread, whose machine is a fresh
@@ -311,17 +385,22 @@ allowed list of sites. It runs on the Mac mini, in a Remote Control
 session a thread starts there (the owner approves it), in the
 `BTCTX-MCP` folder:
 - the StartOS test VM, start-cli and the release tests
-  (`docs/AGENT-TESTS.md`);
+  (`docs/AGENT-TESTS.md`), the Mac app's among them (its Track C, on a
+  Mac with Apple silicon, only through `desktop/run-test-build.sh`);
 - `scripts/start9-watch.sh --dry-run`, our pull request on Start9's
   fork, and anything else that reads Start9's repositories;
 - downloading the IRS's forms (`scripts/irs_new_year.py`): irs.gov
   doesn't answer the cloud;
 - `make prices` (the version pull request's price history): the price
   sources don't answer the cloud either;
-- the release's pushes: fast-forwarding `main`, the `release/vX.Y.Z`
-  branch, the mirror's sync and the pull request to Start9's fork
-  (`docs/RELEASING.md`, steps 2 to 4), since a project thread pushes
-  only its own branch;
+- every push to `main` (`docs/RELEASING.md`, steps 2 and 5, and before a
+  docs-only sync of the mirror) and the release branch's push and
+  deletion (step 3), since a project thread pushes only its own branch;
+  and opening the pull request to Start9's fork, if the owner asks for
+  that rather than clicking the "Send" issue's link (step 4);
+- a sync of the mirror by hand, for a change to `startos/`'s own `*.md`
+  between releases (`docs/RELEASING.md`, after its steps), since the
+  mirror is a repository of its own;
 - same-day security fixes, below;
 - the landing page (DigiMonk73/btctx-site), the lab and the mailbox
   (DigiMonk73/mac-mini-setup), which a project thread can't reach.
@@ -359,10 +438,39 @@ sync-check` names it).
 ## Releases
 
 Cycles collect work on `develop`; a release sends it to users
-(`docs/RELEASING.md`). A release is the umbrella issue's release rows,
-run by the lead with one Release thread: the version pull request, the
-release tests on the StartOS test VM and the fresh docs read, then the
-owner's "merge".
+(`docs/RELEASING.md`).
+
+**How a release reaches people.** Every form of BitcoinTX is built from
+the same commit, on GitHub's own machines. Fast-forwarding `main` to it
+(`docs/RELEASING.md`, step 2) publishes the Docker image `:vX.Y.Z`
+(`image.yml`). Then one push of `release/vX.Y.Z` from it runs
+`.github/workflows/release.yml`, which publishes the rest:
+- the Mac app, `BitcoinTX-macOS.dmg` and `.zip`, built on GitHub's Apple
+  silicon Mac, unsigned by Apple, with `SHA256SUMS` and GitHub's
+  attestation so a download can be checked
+  (`docs/MACOS_DESKTOP_APP.md`). Every release ships it: BitcoinTX is a
+  Mac app as much as a StartOS service;
+- the StartOS package, `btctx.s9pk`, signed with the `DEV_KEY` secret's key;
+- the AI connector `btctx-mcp==X.Y.Z` on PyPI, except for a
+  package-only revision (`-N`);
+- the GitHub release holding the files, and its tag.
+
+Then it copies `startos/`, and nothing else, to the **mirror**,
+DigiMonk73/BTCTX-StartOS. Start9 forked the mirror, not this
+repository, because they package only the StartOS service: the Mac app,
+the Docker files and the rest stay here. The mirror is generated, never
+edited by hand; their fork, Start9-Community/BTCTX-StartOS, is where
+their registry builds from, and it takes a release only as a pull
+request from the mirror's `main`. The run opens the issue "Send vX.Y.Z
+to Start9" with the one-click link and the `model:` line, and the pull
+request is opened only with the owner's OK ("How we post on GitHub").
+If a pull request of ours is still open on their fork, no "Send" issue
+opens: that pull request now carries the release too, and an issue
+opens only if its `model:` line needs a model added.
+
+A release is the umbrella issue's release rows, run by the lead with one
+Release thread: the version pull request, the release tests on the
+StartOS test VM and the fresh docs read, then the owner's "merge".
 
 - **When:** about every three months, or later when nothing needs to
   go out (the owner, 2026-11-14: "I may go longer between releases"),
