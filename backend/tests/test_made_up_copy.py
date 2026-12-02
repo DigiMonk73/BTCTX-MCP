@@ -241,8 +241,9 @@ def test_rows_wider_than_the_header_are_refused():
     "Pending,Jan 2,Gift,Zebediah Quux,None",
     "Zebediah Quux,Statement,Checking,,",
     "Quux,When,Quux,Zebediah,None",
+    "x,Pending,Send,Zebediah Quux,—",
 ], ids=["no date", "an @", "punctuation alone", "a value of its column", "a digit", "a date this doesn't know",
-        "a title with blanks over values", "a name twice"])
+        "a title with blanks over values", "a name twice", "a dash outside ASCII"])
 def test_a_line_that_reads_as_a_row_is_not_taken_for_the_header(above):
     """A transaction whose date is blank or unreadable, or a title, sits
     right above the dated rows, where the header would: it is refused,
@@ -256,6 +257,13 @@ def test_a_row_without_a_date_in_the_middle_of_the_table_is_not_taken_for_the_he
     rows = "2024-01-02 03:04:05,Buy,x,0.5\n2024-01-03 03:04:05,Sell,y,-0.5\n"
     with pytest.raises(ValueError, match="isn't taken for|above its last table"):
         copy_of("Date,Type,Description,Amount\n" + rows + "Pending,Transfer,Zebediah Quux,-\n" + rows)
+
+
+def test_a_row_of_words_right_under_the_real_header_is_not_taken_for_it():
+    """Nothing in "Pending, Soon, Transfer" says row; the full line of names right above it does."""
+    with pytest.raises(ValueError, match="two lines above"):
+        copy_of("Ref,When,Type,Who,Amt\nPending,Soon,Transfer,Zebediah Quux,Unknown\n"
+                "ord-48151624,2024-01-02 03:04:05,Sell,x,0.5\n")
 
 
 def test_a_file_of_two_tables_is_refused():
@@ -331,6 +339,32 @@ def test_only_a_time_zone_is_kept_after_a_date():
     for zone in ("Z", " UTC", " EST", " PDT", "+00", " +0000 UTC", " GMT+2", "-05:00"):
         cell = rows_of(copy_of(f"When,Type,BTC\n2024-01-02 03:04:05{zone},Buy,0.5\n").text, ",")[1].cells[0].value
         assert kind_of(cell, Copy()) == DATE and cell.endswith(zone), zone
+
+
+@pytest.mark.parametrize("cell", [
+    "2024-01-02-1234-5678", "2024-01-02-1234", "12-34-56-7890", "01.02.2024-99", "2024/01/02+9999",
+    "2024-01-02 03:04:05 -0500 +1234", "2024-01-02 03:04:05 +9999", "2024-01-02 03:04:05 EST PDT",
+])
+def test_digits_after_a_date_are_not_kept_as_an_offset(cell):
+    """An id that starts with a date ("2024-01-02-1234") is text, every digit replaced."""
+    assert kind_of(cell, Copy()) == TEXT
+    for _ in range(20):
+        made = rows_of(copy_of(f"When,Type,Ref\n2024-01-02,Buy,{cell}\n").text, ",")[1].cells[2].value
+        assert made[-4:] != cell[-4:] or made[:4] != cell[:4]
+
+
+@pytest.mark.parametrize(("encoding", "cell"), [("cp932", "きあ"), ("utf-8", "　山田　"), ("utf-8", "Buy\xa0"),
+                                                ("latin-1", "\x85\xa0")])
+def test_a_space_outside_ascii_at_a_cells_end_is_replaced(encoding, cell):
+    """Python's strip takes a no-break space for a space; in a file read byte by byte it is half a letter."""
+    data = f"When,Type,Note\n2024-01-02,Sell,{cell}\n2024-01-03,Sell,x\n".encode(encoding)
+    assert made_up_copy.made_up_copy(data).text.isascii()
+
+
+@pytest.mark.parametrize("cell", ["(0.00%)", "$0.00 / $0.00", "0.00*", "#0.00", "<0.00", "0.00 (0.00%)"])
+def test_zeros_among_punctuation_are_a_zero_and_stop_nothing(cell):
+    assert kind_of(cell, Copy()) == ZERO
+    assert cell in copy_of(f"When,Type,Change\n2024-01-02,Buy,{cell}\n").text
 
 
 def test_utf16_without_its_mark_is_refused():
@@ -422,6 +456,17 @@ def test_the_command_asks_before_it_writes_and_never_writes_over_a_file(tmp_path
     assert "exists" in capsys.readouterr().err
     assert export.read_text() == PRIVATE
     assert sorted(path.name for path in tmp_path.iterdir()) == ["made-up-copy.csv", "zebediah-quux-2024.csv"]
+
+
+def test_leaving_at_the_question_is_a_no(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "export.csv").write_text(PRIVATE)
+
+    def left(_question: str) -> str:
+        raise KeyboardInterrupt
+    monkeypatch.setattr("builtins.input", left)
+    assert made_up_copy.main(["export.csv"]) == 1
+    assert "Nothing was written" in capsys.readouterr().out and len(list(tmp_path.iterdir())) == 1
 
 
 @pytest.mark.parametrize("said", ["n", "", "maybe", None], ids=["no", "enter", "another word", "nobody there"])

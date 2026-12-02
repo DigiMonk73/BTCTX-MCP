@@ -365,7 +365,7 @@ All notable changes to BitcoinTX are documented in this file.
   read as column names and not as a row, is shown, and is written only
   once the person running it agrees it is column names. A file with no
   dated rows at its end or with more than one table is refused, every
-  character outside ASCII is replaced, and nothing is written if a
+  character outside ASCII in a replaced cell is replaced, and nothing is written if a
   replaced value is still in the copy. The issue form for a sample
   names it. No app code changes.
 - **An ask for exchange export samples** (#1018). The ready-made imports
