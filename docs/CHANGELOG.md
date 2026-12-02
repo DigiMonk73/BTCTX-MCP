@@ -361,10 +361,12 @@ All notable changes to BitcoinTX are documented in this file.
   transactions shows. It reads one file, writes one new file
   (`made-up-copy.csv`, in the folder it is run from) and uses no
   network. The header is the one line written as it is, so it is found
-  from the rows (the line above the rows that each hold a date), shown,
-  and written only once the person running it agrees it is column
-  names; a file with no dated rows is refused, and nothing is written
-  if a replaced value is still in the copy. The issue form for a sample
+  from the rows (the line above the rows that each hold a date), must
+  read as column names and not as a row, is shown, and is written only
+  once the person running it agrees it is column names. A file with no
+  dated rows at its end or with more than one table is refused, every
+  character outside ASCII is replaced, and nothing is written if a
+  replaced value is still in the copy. The issue form for a sample
   names it. No app code changes.
 - **An ask for exchange export samples** (#1018). The ready-made imports
   for Coinbase, Kraken, Strike, Swan and Cash App were built from each

@@ -106,7 +106,7 @@ def test_each_sample_file_keeps_its_shape(sample):
     delimiter = made_up_copy._delimiter(text)
     before = rows_of(text, delimiter)
     after = rows_of(made.text, delimiter)
-    header = made_up_copy._header_index(before, None)
+    header = made_up_copy._header_index(before)
     kept = before[:header + 1] + [row for row in before[header + 1:] if not row.blank]
     assert len(after) == len(kept)
     assert made.header == [cell.value for cell in before[header].cells]
@@ -232,27 +232,43 @@ def test_rows_wider_than_the_header_are_refused():
         copy_of("When,Type,BTC\n2024-01-02,Buy,0.5,Zebediah Quux\n2024-01-03,Sell,-0.5\n")
 
 
-@pytest.mark.parametrize("first_row", [
-    "ord-48151623,,Buy,Zebediah Quux",
-    "pending,soon,Buy,zebediah@quux.example",
-    "ref 42,Zebediah,Buy,Quux",
-    "Zebediah,7,Buy,Quux",
-], ids=["no date", "an @", "two digits", "a number"])
-def test_a_transaction_above_the_dated_rows_is_not_taken_for_the_header(first_row):
-    """A row whose date is blank or unreadable sits right above the dated
-    rows, where the header would: it is refused, never written as it is."""
-    with pytest.raises(ValueError, match="isn't taken for the column names"):
-        copy_of(f"{first_row}\nord-48151624,2024-01-02 03:04:05,Sell,x\n")
+@pytest.mark.parametrize("above", [
+    "ord-48151623,,Buy,Zebediah Quux,0.5",
+    "pending,soon,Buy,zebediah@quux.example,0.5",
+    "Pending,Soon,Transfer,Zebediah Quux,-",
+    "Pending,Soon,Sell,Zebediah Quux,None",
+    "Pending,Soon,Gift,Zebediah Quux,5 ETH",
+    "Pending,Jan 2,Gift,Zebediah Quux,None",
+    "Zebediah Quux,Statement,Checking,,",
+    "Quux,When,Quux,Zebediah,None",
+], ids=["no date", "an @", "punctuation alone", "a value of its column", "a digit", "a date this doesn't know",
+        "a title with blanks over values", "a name twice"])
+def test_a_line_that_reads_as_a_row_is_not_taken_for_the_header(above):
+    """A transaction whose date is blank or unreadable, or a title, sits
+    right above the dated rows, where the header would: it is refused,
+    never written as it is."""
+    with pytest.raises(ValueError, match="isn't taken for"):
+        copy_of(f"{above}\nord-48151624,2024-01-02 03:04:05,Sell,x,0.5\nord-48151625,2024-01-03 03:04:05,Buy,y,0.1\n")
 
 
-def test_the_header_line_given_must_be_the_line_above_the_rows():
-    text = "Zebediah Quux,Statement,Checking\nWhen,Type,BTC\n" + ROW
-    assert copy_of(text, header_line=2).text.split("\n")[1] == "When,Type,BTC"
-    for line in (1, 3):
-        with pytest.raises(ValueError, match="isn't the line above"):
-            copy_of(text, header_line=line)
-    with pytest.raises(ValueError, match="no row of the file starts on line 9"):
-        copy_of(text, header_line=9)
+def test_a_row_without_a_date_in_the_middle_of_the_table_is_not_taken_for_the_header():
+    """The rows above it would all be written, and it would be written as it is."""
+    rows = "2024-01-02 03:04:05,Buy,x,0.5\n2024-01-03 03:04:05,Sell,y,-0.5\n"
+    with pytest.raises(ValueError, match="isn't taken for|above its last table"):
+        copy_of("Date,Type,Description,Amount\n" + rows + "Pending,Transfer,Zebediah Quux,-\n" + rows)
+
+
+def test_a_file_of_two_tables_is_refused():
+    """Everything above the header is written: an earlier table's rows would all be, however many."""
+    first = "Buys\nDate,Type,Amt\n" + "2024-01-02,Buy,6.00\n" * 5
+    with pytest.raises(ValueError, match="one table only"):
+        copy_of(first + "\nSells\nDate,Kind,Amt,Who\n2024-01-02,Sell,5.00,Zebediah\n")
+    with pytest.raises(ValueError, match="one table only"):
+        copy_of("".join(f"line {chr(97 + n)}\n" for n in range(14)) + "When,Type,BTC\n" + ROW)
+
+
+def test_a_last_line_of_spaces_is_no_row():
+    assert copy_of("When,Type,BTC\n" + ROW + "   \n").header == ["When", "Type", "BTC"]
 
 
 def test_an_empty_file_is_refused():
@@ -263,7 +279,7 @@ def test_an_empty_file_is_refused():
 def test_a_file_of_tabs_with_commas_in_its_notes_is_read_by_its_tabs():
     """Counting marks would take the commas: the first row would then be the "header"."""
     text = ("Date\tType\tNote\n"
-            "2024-01-02 10:00\tBuy\tpaid Zebediah, Quuxley, Bartholomew, and Wilhelmina\n"
+            "2024-01-02 10:00\tBuy\tpaid Zebediah, Quuxley, Bartholomew, and Wilhelmina, a, b, c, d, e\n"
             "2024-01-03 10:00\tSell\t\n")
     made = copy_of(text)
     assert made.text.startswith("Date\tType\tNote\n") and made.header == ["Date", "Type", "Note"]
@@ -280,12 +296,41 @@ def test_semicolons_a_byte_order_mark_and_windows_line_endings_are_kept():
                         made.text.split("\r\n")[1])
 
 
-def test_a_file_that_is_not_utf8_is_written_back_byte_for_byte_readable():
-    """Windows-1252 with a byte that encoding leaves undefined (0x81) still makes a copy."""
-    data = b"When,Type,Note\n2024-01-02,Buy,caf\xe9 \x81 Zebediah\n"
+@pytest.mark.parametrize(("encoding", "name"), [
+    ("cp932", "田中あきこ"), ("cp1251", "Чечёткин Чук"), ("cp1252", "Šárka Žák “Œuvre” Ÿ"),
+    ("utf-8", "ज़ेबेदिया की दुकान"), ("utf-8", "สมชาย ใจดี น้ำ"), ("utf-8", "🎂 for Mum ❤️ 生日"), ("utf-8", "あきこ"),
+])
+def test_no_character_outside_ascii_is_left(encoding, name):
+    """An accented capital, a vowel sign, a kana or an emoji tells as a
+    letter does, whatever encoding the exchange wrote: none is kept."""
+    data = f"Date,Type,Name,Amount\n2024-01-02,Buy,{name},0.5\n2024-01-03,Sell,x,0.5\n".encode(encoding)
     made = made_up_copy.made_up_copy(data)
-    written = made.text.encode(made.encoding)
-    assert written.startswith(b"When,Type,Note\n") and b"Zebediah" not in written and b"\x81" in written
+    assert made.text.isascii(), made.text
+
+
+def test_a_byte_no_encoding_defines_still_makes_a_copy_and_is_not_kept():
+    """Windows-1252 leaves 0x81 undefined: the file is read byte by byte, and the byte replaced."""
+    made = made_up_copy.made_up_copy(b"When,Type,Note\n2024-01-02,Buy,caf\xe9 \x81 Zebediah\n")
+    assert made.text.startswith("When,Type,Note\n") and "Zebediah" not in made.text and made.text.isascii()
+
+
+def test_a_word_of_an_exchange_beside_a_character_outside_ascii_is_not_kept():
+    assert kind_of("Buy", Copy()) == KEPT and kind_of("Buy 🎂", Copy()) == TEXT and kind_of("—", Copy()) == TEXT
+
+
+def test_a_mark_followed_by_another_encoding_is_refused_in_plain_words():
+    with pytest.raises(ValueError, match="export it as CSV again"):
+        made_up_copy.made_up_copy(b"\xef\xbb\xbfWhen,Type,Note\n2024-01-02,Buy,caf\xe9\n")
+
+
+def test_only_a_time_zone_is_kept_after_a_date():
+    """Any capitals after a date are not a zone: a surname written there must go."""
+    text = "Date,Type,Note,Amount\n2024-01-02,Buy,2024-03-25 SMITH,0.5\n2024-01-03,Buy,25.12.2023 XMAS,1\n"
+    made = copy_of(text)
+    assert "SMITH" not in made.text and "XMAS" not in made.text
+    for zone in ("Z", " UTC", " EST", " PDT", "+00", " +0000 UTC", " GMT+2", "-05:00"):
+        cell = rows_of(copy_of(f"When,Type,BTC\n2024-01-02 03:04:05{zone},Buy,0.5\n").text, ",")[1].cells[0].value
+        assert kind_of(cell, Copy()) == DATE and cell.endswith(zone), zone
 
 
 def test_utf16_without_its_mark_is_refused():
@@ -297,7 +342,7 @@ def test_an_unknown_word_is_hidden_until_it_is_kept_by_name():
     text = "When,Type,BTC\n2024-01-02 03:04:05,Quuxish Thing,0.5\n"
     made = copy_of(text)
     assert "Quuxish" not in made.text and "Quuxish" not in made.said
-    assert made.copy.hidden_words == {"Quuxish Thing"} and "words hidden: 1" in made.said
+    assert made.copy.hidden_words == {"Quuxish Thing"} and "words were hidden" in made.said
     assert "Quuxish Thing" in copy_of(text, keep=["quuxish thing"]).text
 
 
@@ -307,7 +352,8 @@ def test_the_hidden_words_of_rows_that_are_not_written_are_listed_too():
     text = "When,Type,BTC\n" + "".join(f"2024-01-0{day} 03:04:05,{word},0.5\n" for day, word in enumerate(words, 1))
     made = copy_of(text)
     assert len(rows_of(made.text, ",")) == 4, "three rows of the kind are written"
-    assert made.copy.hidden_words == set(words) and "words hidden: 5" in made.said
+    assert made.copy.hidden_words == set(words)
+    assert "words were hidden" in made.said and "5" not in made.said, "a note in every row would count the rows"
 
 
 def test_a_cell_is_text_unless_it_is_recognised():
@@ -328,7 +374,7 @@ def test_a_sentence_of_an_exchanges_words_is_still_replaced():
 
 
 def test_a_cell_of_punctuation_alone_is_kept_and_stops_nothing():
-    """ "-" for "none" has nothing to replace: it once could not be changed, and the file was refused."""
+    """ "-" for "none" has nothing to replace, and that must not read as a value no draw could change."""
     made = copy_of("When,Type,BTC,Fee\n2024-01-02,Buy,0.5,-\n2024-01-03,Sell,-0.5,--\n")
     assert [row.cells[3].value for row in rows_of(made.text, ",")[1:]] == ["-", "--"]
 
@@ -345,6 +391,12 @@ def test_a_replacement_is_drawn_again_when_chance_spells_the_value_or_an_exchang
     assert made_up_copy._another(lambda value, copy: next(draws), "QXJ", Copy()) == "ZKV"
     with pytest.raises(ValueError, match="could not be replaced"):
         made_up_copy._another(lambda value, copy: value, "QXJ", Copy())
+
+
+def test_a_kept_cell_that_holds_a_replaced_value_stops_nothing():
+    """The last check looks among the replaced cells: what was kept by name was the user's to keep."""
+    text = "When,Type,BTC\n2024-01-02,Lightning Network Payment,0.5\n2024-01-03,Network Payment,0.5\n"
+    assert "Lightning Network Payment" in copy_of(text, keep=["Lightning Network Payment"]).text
 
 
 def test_a_value_left_in_the_copy_stops_it(monkeypatch):
@@ -392,6 +444,16 @@ def test_a_file_that_is_refused_writes_nothing_and_asks_nothing(tmp_path, monkey
     printed = capsys.readouterr()
     assert "no rows with a date" in printed.err and "Zebediah" not in printed.out + printed.err
     assert list(tmp_path.iterdir()) == [export]
+
+
+def test_a_copy_that_is_there_is_said_before_anything_is_asked(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "export.csv").write_text(PRIVATE)
+    (tmp_path / "made-up-copy.csv").write_text("an earlier copy")
+    monkeypatch.setattr("builtins.input", lambda _question: pytest.fail("asked before saying the file exists"))
+    assert made_up_copy.main(["export.csv"]) == 1
+    assert "exists" in capsys.readouterr().err
+    assert (tmp_path / "made-up-copy.csv").read_text() == "an earlier copy"
 
 
 def test_listing_the_hidden_words_writes_nothing(tmp_path, monkeypatch, capsys):
