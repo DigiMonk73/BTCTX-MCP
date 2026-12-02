@@ -142,6 +142,8 @@ declare global {
     samples: string[][];
     values: Record<string, string[]>;
     looks_like?: string | null;
+    /** A sentence for each column the header names more than once (#1054). */
+    twice?: string[];
   }
 }
 
