@@ -262,15 +262,18 @@ All notable changes to BitcoinTX are documented in this file.
   app's own mono font** (#1030), not the browser's Courier-like default:
   every inline `code` now takes it.
 - **The question before a change to an earlier tax year: its line about a
-  choice of coins reaches a screen reader and the AI connector** (for
-  #1095). When a save makes or changes a choice of coins on a transaction
-  dated in an earlier tax year, the question adds "A choice of coins counts
-  only if you made it by the time they left and your records show it."
-  (since 2.0). A screen reader read the question as the dialog opened but
-  not that line, and the AI connector's answer left it out, so an AI
-  assistant couldn't show it. Both now carry it, as they carry the sentence
-  about a Transfer dated before 2025 (#1040). Wording and where it is read
-  only: no figure.
+  choice of coins reaches a screen reader, the AI connector, and an add in
+  a year you ticked "Don't ask again" for** (#1095). When a save makes or
+  changes a choice of coins on a transaction dated in an earlier tax year,
+  the question adds "A choice of coins counts only if you made it by the
+  time they left and your records show it." (since 2.0). A screen reader
+  read the question as the dialog opened but not that line; the AI
+  connector's answer left it out, so an AI assistant couldn't show it; and
+  after "Don't ask again for adds to YEAR while this page is open", an add
+  that chose its coins was saved without the question, so the line was
+  never shown. All three now carry it, as they carry the sentence about a
+  Transfer dated before 2025 (#1040). When it is shown or read only: no
+  figure.
 
 ### StartOS package
 
