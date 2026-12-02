@@ -391,17 +391,35 @@ async def _tax_zone() -> tzinfo:
                         "again in BitcoinTX's Settings.") from exc
 
 
-def _in_utc(parsed: tuple[datetime, bool], zone: tzinfo, bare_date_at: time, what: str = "The date") -> datetime:
-    """A parsed date in UTC: without a timezone it is in `zone`, and a date
-    alone is at `bare_date_at` there (midday for a transaction). One that
-    is past year 9999 or before year 1 there is refused (OUT_OF_RANGE)."""
+def _with_its_zone(parsed: tuple[datetime, bool], zone: tzinfo, bare_date_at: time) -> datetime:
+    """A parsed date with a timezone: without one it is in `zone`, and a
+    date alone is at `bare_date_at` there (midday for a transaction)."""
     dt, date_only = parsed
     if dt.tzinfo is None:
         dt = datetime.combine(dt.date(), bare_date_at, tzinfo=zone) if date_only else dt.replace(tzinfo=zone)
+    return dt
+
+
+def _in_utc(parsed: tuple[datetime, bool], zone: tzinfo, bare_date_at: time, what: str = "The date") -> datetime:
+    """A parsed date in UTC (_with_its_zone). One that is past year 9999
+    or before year 1 there is refused (OUT_OF_RANGE)."""
     try:
-        return dt.astimezone(timezone.utc)
+        return _with_its_zone(parsed, zone, bare_date_at).astimezone(timezone.utc)
     except OverflowError:
         raise ToolError(OUT_OF_RANGE.format(what=what)) from None
+
+
+def _filter_bound(parsed: tuple[datetime, bool], zone: tzinfo, bare_date_at: time) -> datetime:
+    """A date list_transactions filters by, in UTC. One that leaves the
+    calendar on the way is read as the calendar's edge on that side, not
+    refused: no transaction is dated past it, so it filters as the moment
+    itself would, and "to 9999-12-31" lists the same rows in every tax
+    timezone (#1056: west of UTC that day's end is year 10000)."""
+    local = _with_its_zone(parsed, zone, bare_date_at)
+    try:
+        return local.astimezone(timezone.utc)
+    except OverflowError:
+        return (datetime.min if local.year == 1 else datetime.max).replace(tzinfo=timezone.utc)
 
 
 def _one_reading(what: str, raw: str, parsed: tuple[datetime, bool]) -> None:
@@ -553,8 +571,8 @@ async def list_transactions(
     has from_price: which values, and that price's hour (or day) in UTC, source and USD per BTC."""
     first, last = _parse_filter_date(start_date), _parse_filter_date(end_date)
     zone = await _tax_zone() if first or last else timezone.utc
-    start = _in_utc(first, zone, time.min) if first else None  # a date alone: the whole day
-    end = _in_utc(last, zone, time.max) if last else None
+    start = _filter_bound(first, zone, time.min) if first else None  # a date alone: the whole day
+    end = _filter_bound(last, zone, time.max) if last else None
     acct_id = (await _account(account, fresh=True))[0] if account else None
     txs = await _call("GET", "/api/transactions")
     names = await _account_names()

@@ -7,6 +7,11 @@ executing tool update_transaction" with no reason. It is now refused in
 the words BitcoinTX refuses the same text in when add_transactions sends
 it in a row.
 
+list_transactions' start_date and end_date raised it too. A filter isn't
+a transaction's date, so a bound that leaves the calendar is read as the
+calendar's edge: "to 9999-12-31" lists everything in every tax timezone,
+where it listed everything in UTC and Tokyo and failed in Chicago.
+
 And the ISO 8601 forms the connector reads are the same on every Python
 it runs on (from 3.11: CI runs these tests on it).
 """
@@ -82,6 +87,62 @@ async def test_a_date_inside_the_calendar_still_gets_bitcointxs_own_answer(mcp_c
     answer, failed = await call(mcp_client, "update_transaction",
                                 {"transaction_id": tx_id, "date": "9999-12-31T10:00:00"})
     assert failed and answer.endswith("The date is in the future."), answer
+
+
+# list_transactions' filter dates
+
+ZONES = ["UTC", "Asia/Tokyo", "America/Chicago"]  # the tax timezone: UTC, east of it, west of it
+BOTH = ["2024-02-01T14:00:00Z", "2024-01-15T14:00:00Z"]  # OWN_COINS' date and BUY's, newest first
+
+
+async def listed(mcp_client, **dates) -> list[str]:  # noqa: F811
+    answer, failed = await call(mcp_client, "list_transactions", dates)
+    assert not failed, answer
+    return [tx["date"] for tx in answer["transactions"]]
+
+
+@pytest.mark.parametrize("zone", ZONES)
+@pytest.mark.parametrize("dates", [
+    {"start_date": "0001-01-01"},                             # its start is before year 1 in UTC, east of UTC
+    {"end_date": "9999-12-31"},                               # its end is year 10000 in UTC, west of UTC
+    {"start_date": "0001-01-01", "end_date": "9999-12-31"},
+    {"start_date": "0001-01-01T00:00:00+09:00"},              # by its own offset, whatever the tax timezone
+    {"end_date": "9999-12-31T23:59:59-05:00"},
+], ids=["start", "end", "both", "start-with-offset", "end-with-offset"])
+async def test_a_filter_from_the_first_day_or_to_the_last_lists_everything_in_every_zone(mcp_client, backend_db, zone, dates):  # noqa: F811
+    """On the old code: an error with no reason for the start east of UTC,
+    the end west of it and the two with offsets; everything elsewhere."""
+    tax_timezone(backend_db, zone)
+    await added(mcp_client, BUY)
+    await added(mcp_client, OWN_COINS)
+    assert await listed(mcp_client, **dates) == BOTH
+
+
+@pytest.mark.parametrize("zone", ZONES)
+@pytest.mark.parametrize("dates", [
+    {"start_date": "9999-12-31T23:59:59-05:00"},   # from past the calendar's end
+    {"end_date": "0001-01-01T00:00:00+09:00"},     # to before its beginning
+], ids=["from-past-the-end", "to-before-the-beginning"])
+async def test_a_filter_from_past_the_end_or_to_before_the_beginning_lists_nothing(mcp_client, backend_db, zone, dates):  # noqa: F811
+    tax_timezone(backend_db, zone)
+    await added(mcp_client, BUY)
+    assert await listed(mcp_client, **dates) == []
+
+
+async def test_a_filter_inside_the_calendar_filters_as_before(mcp_client, backend_db):  # noqa: F811
+    tax_timezone(backend_db, "America/Chicago")
+    await added(mcp_client, BUY)
+    await added(mcp_client, OWN_COINS)
+    assert await listed(mcp_client, start_date="2024-02-01") == BOTH[:1]
+    assert await listed(mcp_client, end_date="2024-01-31") == BOTH[1:]
+    assert await listed(mcp_client, start_date="2024-01-15", end_date="2024-01-15") == BOTH[1:]
+
+
+@pytest.mark.parametrize("field", ["start_date", "end_date"])
+async def test_a_filter_that_isnt_a_date_is_still_refused(mcp_client, backend_db, field):  # noqa: F811
+    tax_timezone(backend_db, "America/Chicago")
+    answer, failed = await call(mcp_client, "list_transactions", {field: "10000-01-01"})
+    assert failed and answer.endswith("Invalid date '10000-01-01'. Use YYYY-MM-DD."), answer
 
 
 # The forms of ISO 8601 the connector reads, on every Python it runs on

@@ -41,6 +41,23 @@ All notable changes to BitcoinTX are documented in this file.
   typing fell into it once, on WebKit, and timed out. Nothing else about
   the dialog changes: it still deletes only once DELETE is typed, and only
   what it shows.
+- **The AI connector answers a date at the very edge of the calendar in
+  plain words** (#1056). Where the connector reads a date itself, a time
+  in year 1 or year 9999 that falls outside the calendar once it is in UTC
+  (`9999-12-31T23:59:59` in a tax timezone west of UTC, or with an offset
+  of its own) stopped the tool, and the AI was shown only "Error executing
+  tool update_transaction", with no reason. Changing a transaction's date
+  or its date originally acquired, and asking for a price, now refuse it
+  as adding a transaction always did: "The date is out of range:
+  BitcoinTX takes dates from 3 January 2009 to the present." Listing
+  transactions failed the same way for a filter such as "to 9999-12-31",
+  in a tax timezone west of UTC only; a filter isn't a transaction's
+  date, so one that far out now means the calendar's edge and lists the
+  same transactions in every tax timezone. Nothing was saved either way,
+  and no figure moves. Checked on the way: the connector reads the same
+  forms of date on every Python it runs on (3.11 and later), with one
+  exception left as it is: from Python 3.14 a time written 24:00 is read
+  as the next day's midnight, where earlier ones say "Invalid date".
 - **A refusal for too little BTC names the transaction left short** (for
   #1044). A save that would leave a sale, a withdrawal or a transfer
   without its coins is refused, and it said only "Not enough BTC to sell
