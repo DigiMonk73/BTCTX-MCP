@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from backend.database import get_db, is_busy
 from backend.services.account import account_book
-from backend.services.tax_time import get_tax_timezone
+from backend.services.tax_time import DateOutOfRange, get_tax_timezone
 from backend.schemas.csv_import import (
     CSVPreviewResponse,
     CSVImportResponse,
@@ -49,9 +49,13 @@ IMPORT_BUSY = "Import failed: BitcoinTX was busy saving something else, and no t
 def import_failure(what: str, error: Exception) -> HTTPException:
     """The answer to an import that `error` stopped (not a row the ledger
     refused): busy (503) when SQLite's write lock was held past its 5 s
-    wait, as other saves answer it, else the fixed sentence (500)."""
+    wait, as other saves answer it; a date at the edge of Python's years,
+    which only a hand-made ledger holds, the refusal a save gives it (422:
+    #211, #1078); else the fixed sentence (500)."""
     if is_busy(error) or isinstance(error, ImportBusy):
         return HTTPException(status_code=503, detail=IMPORT_BUSY)
+    if isinstance(error, DateOutOfRange):
+        return HTTPException(status_code=422, detail=f"Import failed: {error} No transactions were saved.")
     log_unexpected(what, error, logger)
     return HTTPException(status_code=500, detail=IMPORT_FAILED)
 

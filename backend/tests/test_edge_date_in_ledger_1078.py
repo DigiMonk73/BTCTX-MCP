@@ -61,5 +61,5 @@ def test_as_the_add_and_the_form_do(edge):
 
 def test_the_river_import_refuses_it_too(edge):
     r = edge.post("/api/import/river/execute", json={"rows": [RIVER_ROW]})
-    assert (r.status_code, r.json()) == REFUSED
+    assert (r.status_code, r.json()) == (422, {"detail": f"Import failed: {DATE_OUT_OF_RANGE} No transactions were saved."})
     assert _saved(edge) == 2

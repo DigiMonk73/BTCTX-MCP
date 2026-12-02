@@ -812,6 +812,11 @@ def _create_until_refused(
             return created, pos
         except price_history.PriceNeeded:  # the dry run is made again once it's found (simulate)
             raise
+        except DateOutOfRange as exc:
+            # A date at the edge of Python's years, the row's or one the ledger
+            # already holds (hand-made: the app saves none): the add's refusal (#211, #1078)
+            _reject(p, str(exc))
+            return created, pos
         except Exception as exc:  # defensive: surface, never write
             if not is_busy(exc):
                 log_unexpected(f"Entry simulation of row {p.row}", exc, logger)
