@@ -198,6 +198,31 @@ test("delete all: the same count over other tax years is a change too (#390's re
   expect(await listTx(page.request)).toHaveLength(6);
 });
 
+test("delete all: DELETE typed the instant the dialog's field appears stays typed (#1083)", async ({
+  authedPage: page,
+}) => {
+  // The dialog cleared its field once it was on screen, so a word that
+  // landed in between was lost and the button stayed off: a click-through
+  // test's fill did, once, on WebKit
+  await seedKnownLedger(page.request);
+  await openSettings(page, "Data Management");
+  await page.evaluate(() => {
+    // What a fill does (the field's own setter, then an input event), as soon as the field is in the page
+    new MutationObserver((_records, observer) => {
+      const field = document.getElementById("delete-all-confirm") as HTMLInputElement | null;
+      if (!field) return;
+      observer.disconnect();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "DELETE");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Delete all transactions?" });
+  await expect(dialog.getByRole("button", { name: "Delete 6 transactions" })).toBeEnabled();
+  await expect(dialog.getByLabel("Type DELETE to confirm")).toHaveValue("DELETE");
+  await expect(dialog.getByLabel("Type DELETE to confirm")).toBeFocused();
+});
+
 test("delete all: the dialog downloads the encrypted backup first (#256)", async ({ authedPage: page }) => {
   await seedKnownLedger(page.request);
   await openSettings(page, "Data Management");

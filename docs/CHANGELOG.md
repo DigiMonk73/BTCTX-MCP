@@ -33,6 +33,14 @@ All notable changes to BitcoinTX are documented in this file.
   inheritance's value now names both prices a blank value can take ("that
   noon's price or that day's", after #1042), and a comment in the code had
   east and west of UTC the wrong way round.
+- **The dialog before every transaction is deleted keeps a word typed the
+  moment it appears** (#1083). The dialog cleared its "Type DELETE to
+  confirm" field an instant after it was on screen, where it should clear
+  it as it is drawn. A word that landed in that instant was lost and the
+  button stayed off: too short for a hand, but a click-through test's
+  typing fell into it once, on WebKit, and timed out. Nothing else about
+  the dialog changes: it still deletes only once DELETE is typed, and only
+  what it shows.
 - **A refusal for too little BTC names the transaction left short** (for
   #1044). A save that would leave a sale, a withdrawal or a transfer
   without its coins is refused, and it said only "Not enough BTC to sell
