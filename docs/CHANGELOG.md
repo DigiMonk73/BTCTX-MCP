@@ -18,6 +18,20 @@ All notable changes to BitcoinTX are documented in this file.
   doesn't serve, or in the Mac app, which answers only at this computer.
 
 ### Fixed
+- **Matching a file's columns: the screen says when the header names a
+  column twice** (#1054). An exchange's file whose header names a column
+  the import reads more than once is refused, naming the column (#1033,
+  below). But the screen where you match the file's columns to
+  BitcoinTX's comes first, and it said nothing: it listed the name twice,
+  and under it showed the later column's words whichever one you meant.
+  It now says "The header has the column Type more than once (columns B
+  and I): BitcoinTX can't tell which one to read. Remove or rename the
+  others. A column you don't match below can stay as it is.", offers the
+  name once (in whatever case the header writes it), and shows under it
+  the words of the first column so named, the one the import would look
+  at. What the screen shows only: such a file is refused once that column
+  is matched, as before, so nothing was or is imported from the wrong
+  column and no figure moves.
 - **A ledger holding a date at the very edge of the calendar refuses a save
   in plain words from every way in** (#1078). BitcoinTX takes dates from
   2009 to today, so only a hand-made or damaged ledger holds a transaction
@@ -41,6 +55,27 @@ All notable changes to BitcoinTX are documented in this file.
   typing fell into it once, on WebKit, and timed out. Nothing else about
   the dialog changes: it still deletes only once DELETE is typed, and only
   what it shows.
+- **The AI connector answers a date at the very edge of the calendar in
+  plain words** (#1056). Where the connector reads a date itself, a time
+  in year 1 or year 9999 that falls outside the calendar once it is in UTC
+  (`9999-12-31T23:59:59` in a tax timezone west of UTC, or with an offset
+  of its own) stopped the tool, and the AI was shown only "Error executing
+  tool update_transaction", with no reason. Changing a transaction's date
+  and asking for a price now refuse it as adding a transaction always
+  did: "The date is out of range: BitcoinTX takes dates from 3 January
+  2009 to the present." Changing a date originally acquired says the
+  same of it ("acquired_at is out of range: …"). Listing
+  transactions failed the same way for a filter such as "to 9999-12-31"
+  in a tax timezone west of UTC, or "from 0001-01-01" east of it; a
+  filter isn't a transaction's date, so one that far out now means the
+  calendar's edge and lists the same transactions in every tax timezone.
+  Nothing was saved either way, and no figure moves. Checked on the way:
+  the usual ways to write an ISO 8601 date (the tests list them) read the
+  same on Python 3.11, 3.12 and 3.13. Two differences on a newer one
+  (seen on 3.15) are left as they are: a time written 24:00 is
+  read there as the next day's midnight, and a fraction written after
+  the minutes (`01:30.5`) isn't read there; each is "Invalid date" on
+  the other side, never a different reading of the same text.
 - **A refusal for too little BTC names the transaction left short** (for
   #1044). A save that would leave a sale, a withdrawal or a transfer
   without its coins is refused, and it said only "Not enough BTC to sell
@@ -59,6 +94,17 @@ All notable changes to BitcoinTX are documented in this file.
   the Transfer the guide offered included: delete the sale that belongs to
   the other exchange, move the purchase (or add the Transfer), add the
   sale again there.
+- **The Complete Tax Report's note on self-employment also prints for a
+  year with mining Rewards** (#1041). Section 3, Income, told you that
+  income paid for work as an independent contractor is self-employment
+  income, and said nothing in a year whose income was a Reward, though
+  what a mining business earns is self-employment income too (IRS Notice
+  2014-21, Q&A 9). A year with a Reward now adds: "If you mine as a
+  business, your mining Rewards are that business's income, at the same
+  value, and what it earns after its deductions is self-employment income
+  (Schedule SE). IRS Notice 2014-21, Q&A 8 and 9." It says "if" because a
+  hobby miner isn't in business, and a Reward is also a sign-up or
+  referral bonus. A sentence on a report: no figure moves.
 - **An inheritance left without a value is valued at noon on the date of
   death, not the evening before** (#1042, `tax-figures`; the owner's "Yes,
   midday", 2026-12-01). **What was wrong:** an inherited deposit whose value

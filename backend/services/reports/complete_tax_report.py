@@ -599,6 +599,15 @@ class _TaxReport:
             story.append(self.text("Income paid for your work as an independent contractor goes on Schedule C, "
                                    "at the same value, and is self-employment income (Schedule SE).",
                                    self.styles.note))
+        if any(t.get("type") == "Reward" for t in self.income):
+            # IRS Notice 2014-21, Q&A 8 and 9: what is mined is income at its
+            # value when received, and mining as a trade or business, not as
+            # an employee, makes its net earnings (income less deductions)
+            # self-employment income. "If": a Reward is also a sign-up or
+            # referral bonus, and a hobby miner's isn't a business's (#1041)
+            story.append(self.text("If you mine as a business, your mining Rewards are that business's income, at "
+                                   "the same value, and what it earns after its deductions is self-employment "
+                                   "income (Schedule SE). IRS Notice 2014-21, Q&A 8 and 9.", self.styles.note))
         return story + self.rebates_detail()
 
     def rebates_detail(self) -> list:
