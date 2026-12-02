@@ -397,7 +397,7 @@ changes now.
   **Don't ask again for adds to 2025 while this page is open** (it names
   the years asked about): later adds to those years save without asking
   until the page is reloaded. Edits and deletes always ask, and so do a
-  Transfer of bitcoin dated before 2025 and an add that chooses its coins.
+  Transfer of bitcoin dated before 2025 and an add that chooses particular coins.
 - A save dated in this tax year, or one that moves only dollars, saves at
   once.
 - With your login, changes Recalculate Ledger alone would make (rules

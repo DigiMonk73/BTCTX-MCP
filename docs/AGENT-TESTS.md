@@ -286,7 +286,7 @@ asking. A Transfer of bitcoin dated before 2025 asks all the same (golden #4), a
 for one added, edited or deleted the dialog says under its question: "This
 can change which coins your filed returns used, so check those years
 against what you filed." (#1040; an import with one says it too, and the
-AI's answer carries it as `filed_coins`). An add that chooses its coins in
+AI's answer carries it as `filed_coins`). An add that chooses particular coins in
 an earlier tax year asks all the same too, with its line "A choice of coins
 counts only if you made it by the time they left and your records show it."
 (#1095; the AI's answer: `coins_chosen`). Edits and deletes always ask; a

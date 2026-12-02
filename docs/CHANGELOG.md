@@ -271,7 +271,7 @@ All notable changes to BitcoinTX are documented in this file.
   connector's answer to an update left it out, so an AI assistant couldn't
   show it; and
   after "Don't ask again for adds to YEAR while this page is open", an add
-  that chose its coins was saved without the question, so the line was
+  that chose particular coins was saved without the question, so the line was
   never shown. All three now carry it, as they carry the sentence about a
   Transfer dated before 2025 (#1040). When it is shown or read only: no
   figure.
