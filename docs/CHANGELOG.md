@@ -235,12 +235,13 @@ All notable changes to BitcoinTX are documented in this file.
 - **How we post on GitHub, rollback points, and how a release reaches
   people, written down** (the owner, 2026-12-02). `docs/MAINTENANCE-LEAD.md`
   now says how each session signs and heads what it posts, how a pull
-  request to Start9 is worded, that every release is a rollback point
-  nobody can move or delete, with a `pin/` tag on `develop` before a
-  risky merge, and how one release builds the Mac app, the StartOS
-  package, the image and the connector, with only `startos/` copied to
-  the mirror Start9 forked. It also corrects the Mac mini's part: the
-  release itself syncs the mirror.
+  request to Start9 is worded, that every release's tag is a rollback
+  point nobody can move or delete, with a `pin/` tag on `develop` before
+  a risky merge (the pre-push hook now guards every `pin/*` tag, not
+  only 2.0's), and how a release builds the Mac app, the StartOS
+  package, the image and the connector from one commit, with only
+  `startos/` copied to the mirror Start9 forked. It also corrects the
+  Mac mini's part: the release itself syncs the mirror.
 - **Maintenance moves to a Claude project after 2.0.4** (the owner,
   2026-12-02: "this will be the pure maintenance project going
   forward"; the Mac mini's sessions finish 2.0.4 first).

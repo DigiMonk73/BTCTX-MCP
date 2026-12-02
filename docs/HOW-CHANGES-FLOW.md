@@ -460,7 +460,7 @@ pre-releases, are history, kept here for now:
 
 The pre-push hook refuses a push to `main` of anything not already on
 GitHub's `develop` (and one that deletes, rewinds or force-pushes `2.0`,
-moves or deletes a `pin/2.0-*` tag, or pushes to the retired `staging`),
+moves or deletes a `pin/*` tag, or pushes to the retired `staging`),
 and `release.yml` refuses a release commit that isn't on `main` and a
 pre-release commit that isn't on `2.0`. GitHub's rulesets (Settings → Rules; only the owner changes them)
 add: `main` can't be deleted or force-pushed ("Protect main", also on the
@@ -480,7 +480,9 @@ guards `2.0`: pull requests only (squash, or a merge commit for a
 `develop` merge), "CI passed" required, no up-to-date rule, and no
 deletion or force push; "Protect staging", the same for the retired
 `staging`, is the owner's to delete (#901). And "Protect 2.0 pins" keeps
-each `pin/2.0-*` tag where it was made: created, never moved or deleted.
+each `pin/2.0-*` tag where it was made: created, never moved or deleted;
+maintenance's `pin/<version>-before-<N>` tags come under it once the
+owner widens it to `pin/*` (`docs/MAINTENANCE-LEAD.md`, "Rollback points").
 A job is required by being in "CI passed"'s `needs` (`ci.yml`), so renaming,
 splitting or adding one changes no ruleset; only a rename of "CI passed"
 itself would. A release tag (`v*`) can't

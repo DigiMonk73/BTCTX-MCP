@@ -4,8 +4,9 @@
 # commits already on GitHub's develop (origin/develop: develop takes changes
 # only by pull request, so a commit on a local develop never gets there); it
 # is never deleted, rewound or force-pushed. 2.0, the 2.0 build's branch, is
-# never deleted, rewound or force-pushed either, and a pin/2.0-* tag is never
-# moved or deleted (its ruleset is the real guard; this stops it here first).
+# never deleted, rewound or force-pushed either, and a pin/* tag (the 2.0
+# build's pin/2.0-*, maintenance's pin/<version>-before-<N>) is never moved or
+# deleted (its ruleset is the real guard; this stops it here first).
 # staging is retired (#901): nothing is pushed to it again; deleting it is
 # fine.
 # Tested by backend/tests/test_branch_rules.py.
@@ -37,7 +38,7 @@ while read -r _ local_sha remote_ref remote_sha; do
       zero "$local_sha" \
         || fail "staging is retired: open your pull request into develop (AGENTS.md, Branches)"
       ;;
-    refs/tags/pin/2.0-*)
+    refs/tags/pin/*)
       zero "$remote_sha" || [ "$local_sha" = "$remote_sha" ] \
         || fail "${remote_ref#refs/tags/} can't be moved or deleted: a pin stays where it was tagged (AGENTS.md, Branches)"
       ;;
