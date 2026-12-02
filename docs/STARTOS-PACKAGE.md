@@ -348,9 +348,12 @@ BTCTX-MCP's `scripts/start9-watch.sh` opens an issue when npm has a newer
    version"), unless Start9's review asks for it (the paragraph after that
    one).
 
-**When `npm audit` reports something in `startos/`.** `make audit-deps`
-doesn't scan it, and nearly all of it comes with the SDK. Before changing
-the lockfile, answer four questions:
+**When `npm audit` reports something in `startos/`.** `make audit-deps` and
+CI's audit job scan its lockfile for high and critical advisories (#1069),
+so one of those fails every pull request until it is dealt with. A lower
+one shows in `npm audit` there and in the Security tab's alerts. Nearly all
+of the lockfile comes with the SDK. Before changing it, answer four
+questions:
 
 - **Is the module in the built package?** After
   `rm -rf javascript && make javascript/index.js`,
@@ -389,7 +392,21 @@ bundle is byte-identical (`shasum -a 256 javascript/index.js` before and
 after). After any other, one that moved what builds the bundle
 (`@vercel/ncc`, `typescript`) or a module in it, read the bundle's diff.
 
-The two cases of 2026-11-29, on start-sdk 4.1.0:
+**When the audit is red and no lockfile refresh mends it** (the SDK pins
+the module outside its mended release), it is decided that day, never
+left red and never made green by lowering the audit's level or taking
+`startos/` out of it:
+
+- Start9's newer SDK, if they have published one, taken as this section
+  says.
+- Else an `overrides` entry in `startos/package.json` for that one module,
+  taken out again at the next SDK bump. It changes what the package runs
+  on a server when the module is in the bundle, so the bundle's diff is
+  read and the package tried on the test VM first.
+
+Either is a `startos/` change, put to the owner with the four answers.
+
+The cases so far, on start-sdk 4.1.0:
 
 - **minimatch, under the SDK's lint tools** (GHSA-g3hv-75wg-m249, a
   slowdown on crafted patterns). Not in the bundle: `npm ls minimatch`
@@ -408,6 +425,19 @@ The two cases of 2026-11-29, on start-sdk 4.1.0:
   files are JSON. The only "fix" offered is start-sdk 1.2.0. Start9's
   source already asks for a fixed fast-xml-parser, so it comes with their
   next SDK.
+- **cross-spawn 7.0.6, under eslint** (GHSA-ghv9-86vm-4v8m, critical, about
+  Windows; 2026-12-01, #1069). Not in the bundle, and only eslint's command
+  line loads it, which the SDK's lint step never runs. eslint's range took
+  the mended 7.1.2, the one module: read against 7.0.6 as code, the same
+  release `frontend/`'s lockfile holds, and the bundle came out byte for
+  byte the same. Taken although it can't be reached, because it is what
+  turns the audit red.
+- **The same day, a second advisory each** for minimatch
+  (GHSA-c859-jr93-m5j4) and fast-xml-parser (GHSA-7cfw-w2rf-f3jc), both
+  below the audit's level. The answers above hold: the lint tools' fix now
+  needs minimatch 11.0.8 or later and would bring two releases a day old;
+  fast-xml-parser's mended release (5.12.1) is outside the SDK's range.
+  Both still wait for Start9's next SDK.
 
 ## Building locally
 

@@ -340,7 +340,8 @@ upgrades" row for a newer release or a fix to the problem. (The Monday report
 doesn't: it lists issues, not releases.) A skipped version that
 becomes the only one with a security fix fails the audit on every pull
 request when the audit scans that package (`make audit-deps`: the app's
-Python packages, the dev tools, and high or critical frontend advisories);
+Python packages, the dev tools, and high or critical advisories in the
+frontend's and the StartOS package's npm locks);
 for the rest, the Security tab's alerts show it; no workflow reads them, so
 look there too. Once the "Unblock when" condition is met,
 take the update in a normal pull request with all the checks, remove its
@@ -355,6 +356,13 @@ exceptions. pip-audit reads only the lock entries for the machine it runs on,
 so CI audits on Linux and on macOS (the Mac app's pyobjc packages). Test-only
 packages belong in `requirements-dev.txt`, never in `backend/requirements.in`,
 which is what the Docker image installs.
+
+The two npm locks, `frontend/` and `startos/`, are audited for high and
+critical advisories (`npm audit --audit-level=high`; `startos/` since
+#1069). A lower one doesn't fail the audit: the Security tab's alerts show
+it. Nearly everything in `startos/`'s lock comes with Start9's SDK, so a
+finding there is judged as `docs/STARTOS-PACKAGE.md` says ("Bumping the
+SDK": "When `npm audit` reports something in `startos/`").
 
 ---
 

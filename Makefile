@@ -83,11 +83,14 @@ lint:
 	cd frontend && npm run lint && npx tsc -b && npm test
 
 # The locks as they are (this machine's packages: Linux in CI, and macOS,
-# where the Mac app's pyobjc packages are), then the dev tools.
+# where the Mac app's pyobjc packages are), then the dev tools, then each
+# npm lock, the StartOS package's too (#1069; docs/STARTOS-PACKAGE.md,
+# "Bumping the SDK", for a finding there).
 audit-deps:
 	$(PY) -m pip_audit --disable-pip -r backend/requirements.txt -r desktop/requirements.txt -r .github/release-tools/requirements.txt
 	$(PY) -m pip_audit -r requirements-dev.txt
 	cd frontend && npm audit --audit-level=high
+	cd startos && npm audit --audit-level=high
 
 # Each requirements.in → requirements.txt: every indirect package, with its
 # hashes, for every platform and Python ≥ 3.11 (#546). Run in the file's directory, so
