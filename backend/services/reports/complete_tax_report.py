@@ -607,7 +607,7 @@ class _TaxReport:
             # referral bonus, and a hobby miner's isn't a business's (#1041)
             story.append(self.text("If you mine as a business, your mining Rewards are that business's income, at "
                                    "the same value, and what it earns after its deductions is self-employment "
-                                   "income (Schedule SE). IRS Notice 2014-21, Q&A 9.", self.styles.note))
+                                   "income (Schedule SE). IRS Notice 2014-21, Q&A 8 and 9.", self.styles.note))
         return story + self.rebates_detail()
 
     def rebates_detail(self) -> list:

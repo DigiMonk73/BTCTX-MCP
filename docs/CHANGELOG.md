@@ -67,7 +67,7 @@ All notable changes to BitcoinTX are documented in this file.
   2014-21, Q&A 9). A year with a Reward now adds: "If you mine as a
   business, your mining Rewards are that business's income, at the same
   value, and what it earns after its deductions is self-employment income
-  (Schedule SE). IRS Notice 2014-21, Q&A 9." It says "if" because a
+  (Schedule SE). IRS Notice 2014-21, Q&A 8 and 9." It says "if" because a
   hobby miner isn't in business, and a Reward is also a sign-up or
   referral bonus. A sentence on a report: no figure moves.
 - **An inheritance left without a value is valued at noon on the date of
