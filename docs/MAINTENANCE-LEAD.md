@@ -430,7 +430,9 @@ and security"), with its draft advisory in the Security tab. It then
 reaches `develop` as a copy on a branch with a neutral name, in a pull
 request with a neutral title that says nothing of what it fixes, so CI
 and the review run: 2.0.3's two went in that way as #1023, from
-`claude/release-2.0.3-fixes`. Until the advisory is published, only the
+`claude/release-2.0.3-fixes` (their advisories, GHSA-6239-49g9-f2wr and
+GHSA-rg8p-vrmr-3v47, were published on 2026-12-03, and 2.0.3's
+CHANGELOG entries name them). Until the advisory is published, only the
 fix's neutral name appears in anything public. Once the owner has the
 advisory published, the lead deletes the local branch (`make
 sync-check` names it).
@@ -557,9 +559,9 @@ and sent to Start9 (`docs/RELEASING.md`, step 4):
    started, kickoff read"), closes 2.0.4's umbrella issue and opens the
    next release's.
 
-The two private fixes' branches stay on the Mac mini until their
-advisories are published; the project's lead then deletes them there, by
-Remote Control.
+The two private fixes' advisories were published on 2026-12-03
+(GHSA-6239-49g9-f2wr and GHSA-rg8p-vrmr-3v47), and their branches on the
+Mac mini have been deleted: nothing of them is left to hand over.
 
 ## At each release
 
