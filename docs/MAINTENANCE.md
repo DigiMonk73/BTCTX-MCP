@@ -299,7 +299,10 @@ first (AGENTS.md, "Pull requests"). Two cases need more than that:
   the GitHub Actions (the Mac job uses them too), merges only after that
   run has passed on the pull request's head commit. Claude checks it:
   `gh pr checks <number>` (the "macOS app build + launch check" job). Turn
-  on auto-merge only once it is green.
+  on auto-merge only once it is green. "Cancelled" is not green: when
+  GitHub had no Mac runner for it (#1101; `docs/TESTING.md`, "When they
+  run", tells the kinds apart), run it again with
+  `gh run rerun <run id> --failed`.
 - **Figures and forms.** An update to a package marked High in "Current
   versions and risk" (`pypdf`, `reportlab`), or one that could move a figure
   (`sqlalchemy`, `alembic`, `tzdata`), gets the before-and-after comparison
