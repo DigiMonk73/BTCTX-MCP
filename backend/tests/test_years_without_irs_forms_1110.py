@@ -104,7 +104,8 @@ def test_the_year_that_has_only_begun_is_told_when_its_forms_come(on):
     for year in (YEAR + 1, YEAR + 2):
         r = forms(client, year)
         assert (r.status_code, r.json()) == (400, {"detail": AT_THE_YEARS_END.format(year=year)})
-    assert forms(on(LAST_DAY)).json() == {"detail": AT_THE_YEARS_END.format(year=YEAR)}
+    for year in (YEAR, YEAR + 1):  # on 31 December YEAR is not over yet
+        assert forms(on(LAST_DAY), year).json() == {"detail": AT_THE_YEARS_END.format(year=year)}
 
 
 def test_a_year_before_bitcointxs_forms_has_none(on):

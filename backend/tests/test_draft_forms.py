@@ -326,6 +326,9 @@ def test_the_watch_asks_once_to_ship_a_new_draft(watch):
     steps = script.due()
     assert [s["title"] for s in steps] == [f"IRS forms: ship the {YEAR} draft as the preview"]
     _follows_the_figures_rule(steps[0]["body"])
+    # The preview stays until the final forms (#1114): the issue names no day it ends on
+    assert f"offered until BitcoinTX has the final {YEAR} forms, marked DRAFT — DO NOT FILE" in steps[0]["body"]
+    assert "January" not in steps[0]["body"]
     shutil.copytree(irs["draft"], draft_forms.SHIPPED_DIR / str(YEAR))
     assert script.due() == []  # shipped: nothing to do
 
