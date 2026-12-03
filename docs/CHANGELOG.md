@@ -4,6 +4,64 @@ All notable changes to BitcoinTX are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.4] - 2026-12-03 - A maintenance update: the IRS's draft 2026 forms stay until the final ones, and four tax-figure fixes
+
+**In short.** 2.0.4 is the fourth maintenance update of 2.0. The IRS's
+draft 2026 forms now stay until BitcoinTX has the final ones, where they
+ended on 1 January (#1114). It fixes four bugs that could make a tax
+figure wrong: an inheritance left without a value, valued the evening
+before the date of death in the Americas (#1042); an exchange's file with
+a column named twice (#1033); four kinds of hand-made file in BitcoinTX's
+own CSV import (#1015); and two kinds of date the AI connector read
+without a note (#1034). Each of those entries below says who could be
+affected and what to do; most ledgers need nothing more. The question
+before a change to an earlier tax year says more for a Transfer of
+bitcoin dated before 2025 (#1040), each of Ledger Review's rows opens its
+transaction (#1016), and with Docker, BitcoinTX can answer only at the
+names you list (#1010). It includes the latest security fixes of the
+software it's built on.
+
+**The 2026 IRS forms are still the IRS's drafts.** The IRS hasn't
+published the final 2026 Form 8949 and Schedule D yet. Reports offers the
+IRS's drafts of them, marked DRAFT — DO NOT FILE on every page, and from
+this version it keeps offering them after 1 January, until you have a
+BitcoinTX with the final forms (#1114). Never file a draft. A newer
+BitcoinTX brings the final ones once the IRS has published them (usually
+in December or January): update when one is offered (#949). A BitcoinTX
+still on 2.0.3 or older stops offering 2026's drafts on 1 January (UTC),
+and has no 2026 IRS forms from then until it is updated. The Complete Tax
+Report and Transaction History work for any year.
+
+**Coming from a version older than 2.0.3?** Read the notes of the
+versions in between first:
+[2.0.3's](https://github.com/DigiMonk73/BTCTX-MCP/blob/v2.0.3/docs/CHANGELOG.md)
+fixes can change a figure, on StartOS a task then asks once for
+Recalculate Ledger (#950), and its package needs StartOS 0.4.2 or later;
+[2.0.2's](https://github.com/DigiMonk73/BTCTX-MCP/blob/v2.0.2/docs/CHANGELOG.md)
+and [2.0.1's](https://github.com/DigiMonk73/BTCTX-MCP/blob/v2.0.1/docs/CHANGELOG.md)
+timezone fixes (#908, #889) can ask you to correct some times. From 1.x,
+also [2.0.0's](https://github.com/DigiMonk73/BTCTX-MCP/releases/tag/v2.0.0):
+on StartOS, make a StartOS backup of BitcoinTX and keep it, as it's your
+way back to 1.x.
+
+**What to do after updating**
+
+1. **Reload BitcoinTX's page** in your browser (the Mac app does it by
+   itself).
+2. **Update the AI connector** to `btctx-mcp==2.0.4` in your AI app's
+   configuration, then restart the AI app. It carries the AI's side of
+   #1034, #1056, #1040 and #1095, and the guide's new words.
+3. Then read the four tax-figures entries below (#1042, #1033, #1015,
+   #1034): they say whether there's anything to do. Nothing here needs a
+   recalculation, and no Recalculate Ledger task is raised.
+
+**Known issues:** the blank row's lookup (#824, #849; Ledger Review lists
+a value saved like that, and can apply the hour's price to it) and a Form
+1099-DA that lists a transfer's or a gift's network fee, or a fee without
+its withdrawal, corrected by hand (#551), as in 2.0.3. From this version:
+Ledger Review doesn't yet list an inheritance saved at the old 00:00 UTC
+price (#1042's entry says what to do; #1075).
+
 ### Added
 
 - **Docker: BitcoinTX can answer only at the names you list** (#1010). Set
