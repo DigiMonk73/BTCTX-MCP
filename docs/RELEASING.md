@@ -35,7 +35,9 @@ the rules.
    `desktop/BitcoinTX.spec`, the image tag in
    `startos/startos/manifest/index.ts`, `startos/startos/versions/current.ts`
    and `mcp_server/pyproject.toml` (`backend/tests/test_versions_agree.py`
-   fails until they agree), and run `make prices` (the hourly price
+   fails until they agree), then the version the README names (three
+   places), `docs/ROADMAP.md`'s "Now" and the two issue forms' examples
+   (`.github/ISSUE_TEMPLATE/`), and run `make prices` (the hourly price
    history's new hours; the release refuses one more than 14 days old).
    Move the CHANGELOG's Unreleased section to the
    version and clear the ticked items from `docs/ROADMAP.md`. A new tax

@@ -641,13 +641,14 @@ figure Form 8949 needs, for your tax professional or tax software.
 
 ## Ledger Review and Recalculate Ledger
 
-**Settings → Ledger Review** is a read-only list of saved entries worth a
-second look, each check with its count, what to do, and **Show the …** to
-list its transactions with their accounts. The section's line says how
-many transactions it wants you to check. **Check again** reads the ledger
-again; it is also read again on its own once another section saves
-something it shows (the Tax Timezone, Recalculate Ledger, an exchange's
-switch). The checks:
+**Settings → Ledger Review** is a list of saved entries worth a second
+look: each check with its count, what to do and its transactions with
+their accounts (a reminder lists its own behind **Show the …**), and
+each transaction with an **Edit** button that opens it. The section's
+line says how many transactions it wants you to check. **Check again**
+reads the ledger again; it is also read again on its own once another
+section saves something it shows (the Tax Timezone, Recalculate Ledger,
+an exchange's switch). The checks:
 
 - transactions naming an account that doesn't exist (a BitcoinTX before
   0.9.2 saved these, or an account they named was deleted): edit each

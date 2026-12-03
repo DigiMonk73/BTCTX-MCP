@@ -321,9 +321,10 @@ price (#1042's entry says what to do; #1075).
     with such a date and how to write it year first.
 
   The Instructions PDF says each. The AI connector's import has its own
-  entry (#1034, below). Every earlier version has these. **What to do:**
-  if you imported a file you made by hand with dates written with
-  slashes, or with times and no timezone, compare a few of its rows'
+  entry (#1034, below). Every earlier version has these, in any tax
+  year. **What to do:** if you imported a file you made by hand with
+  dates written with slashes, or with times and no timezone, compare a
+  few of its rows'
   dates and amounts with BitcoinTX's Transactions list.
 - **The AI connector no longer reads two kinds of date without a note**
   (#1034, tax figures). In a row an AI adds or previews
@@ -348,10 +349,10 @@ price (#1042's entry says what to do; #1075).
   A date originally acquired keeps only its day, so a time there is
   refused only where its two readings are two different days, and a date
   alone never. Listing transactions between two dates reads them as
-  before. Every earlier version with the AI connector has both. **What to
-  do:** if an AI entered rows for you from a source that writes dates
-  with slashes, or times without a timezone, compare those rows' dates
-  with the source.
+  before. Every earlier version with the AI connector has both, in any
+  tax year. **What to do:** if an AI entered rows for you from a source
+  that writes dates with slashes, or times without a timezone, compare
+  those rows' dates with the source.
 - **A page that only reads no longer answers "nothing was changed"**
   (#1037). A list or a report asked for while a save held the database
   for more than 5 seconds answered "BitcoinTX was busy saving something
@@ -400,6 +401,14 @@ price (#1042's entry says what to do; #1075).
 
 ### StartOS package
 
+- **2.0.3's version keeps a file of its own** (for #1032). 2.0.3:0
+  raises the Recalculate Ledger task in its migration, so 2.0.4:0
+  couldn't take its place in `versions/current.ts`: it is now
+  `versions/v2.0.3_0.ts`, listed with the older versions, and
+  `current.ts` is 2.0.4:0, which migrates nothing (Start9's Versions
+  page, "When to Create a New Version File"). An install older than
+  2.0.3:0 still gets the task on its way to 2.0.4:0. Nothing changes for
+  a user.
 - **The package Start9 builds names BitcoinTX's image by its digest too**
   (#1009; Start9's packaging guide recommends it). The mirror's manifest
   now reads `ghcr.io/digimonk73/btctx-mcp:v<version>@sha256:<digest>`, so
@@ -447,6 +456,20 @@ price (#1042's entry says what to do; #1075).
   pins.
 
 ### Documentation
+- **The docs read before 2.0.4** (for #1032; a fresh reader, every doc
+  against what merged since 2.0.3). The release tests' expected "Added:"
+  and "Deleted:" sentences write dollars as the app does since #1016
+  ("income $1,000.00"), and no longer say the StartOS backup rows run at
+  every release "until #962" (`docs/AGENT-TESTS.md`). The process guide
+  no longer says `staging` waits for the next release (#901). Smaller
+  ones: the README's IRS forms watch is daily in December and January;
+  the guide's Ledger Review has its **Edit** buttons; the IRS forms
+  doc's list of tests, the security rules' order of the request checks
+  and the architecture's file list follow #1114, #1110, #1010 and
+  #1009; the release steps name the fixture database, and the README,
+  the roadmap and the issue forms a version bump touches. Both
+  `tax-figures` entries above that lacked their tax years (#1015,
+  #1034) now say "in any tax year", as the StartOS notes do.
 - **2.0.3's two security fixes are named, now that their advisories are
   published** (for #1032). Both advisories were published on 2026-12-03,
   once 2.0.3 was out: GHSA-6239-49g9-f2wr (the copies BitcoinTX makes
@@ -505,6 +528,12 @@ price (#1042's entry says what to do; #1075).
   tests pin it. No figure changes.
 
 ### Development
+- **What to do when a release's PyPI job fails with "File already
+  exists"** (#1108). `docs/RELEASING.md`, step 3, has the case, worked
+  out ahead and never seen: an earlier try uploaded the connector's
+  wheel before it failed, so a re-run is safe but can't pass, the
+  connector is published, and the tag, the release and the mirror don't
+  wait for it. `release.yml` is unchanged.
 - **How we post on GitHub, rollback points, and how a release reaches
   people, written down** (the owner, 2026-12-02). `docs/MAINTENANCE-LEAD.md`
   now says how each session signs and heads what it posts, how a pull

@@ -60,7 +60,7 @@ run starts:
 
 | What | Who | Steps |
 |---|---|---|
-| The VM's StartOS password, typed for a StartOS backup or its restore, and for `start-cli -H $URL auth login` once per VM | whoever set up the VM (an agent never stores it) | BAK-5 and UPG-5b only when the release changes the backup path (`scripts/gate/backup_path_changed.py`, below), so at every release until #962; WAY-1 to WAY-5, BETA-1 and CB, the rare tracks; the login before any `start-cli` step |
+| The VM's StartOS password, typed for a StartOS backup or its restore, and for `start-cli -H $URL auth login` once per VM | whoever set up the VM (an agent never stores it) | BAK-5 and UPG-5b only when the release changes the backup path (`scripts/gate/backup_path_changed.py`, below); WAY-1 to WAY-5, BETA-1 and CB, the rare tracks; the login before any `start-cli` step |
 | Signing the VM's browser in: the login (INS-3's, then LCK-2's) typed into the VM's own page, the first time and after each step that logs it out | whoever set up the VM | Track A on the VM: after INS-5, AUTH-5, BAK-4 and LCK-2 (an agent types a test login only into a page on its own computer, never the VM's) |
 | A downloaded Mac app's first open: Control-click > Open, or **Open Anyway** in System Settings | a person at the Mac | MAC-1 (`desktop/run-test-build.sh`'s launches need none: it runs its own copy, without the quarantine) |
 | The agent's own approval prompts (a tool's or a site's permission, a browser extension's) | whoever runs the agent, granting what the run needs before it starts | every track |
@@ -547,16 +547,16 @@ Start from the `clean` snapshot.
 - **GLD-6** Delete #9 (the income deposit). Expect the confirm "Are you sure
   you want to delete this transaction?", then the past-year dialog: "This
   changes the figures of tax year 2024, …" and one line, `2024-05-01 12:00 ·
-  Deposit (Income) · 0.02000000 BTC — Deleted: income 1000.00; basis
-  1000.00; cost of the lots it made 1000.00.` (the gift of 2024-06-01 takes
-  older coins, so nothing else moves). Click **Delete anyway (a copy is made
-  first)**. Expect the toast "Transaction deleted successfully!" and Wallet
-  (BTC) 0.37970000 BTC. Re-enter #9, which makes it a backdated entry: the
-  dialog says "This changes the figures of tax year 2024, …" with `… —
-  Added: income 1000.00; basis 1000.00; cost of the lots it made 1000.00.`
-  (none if GLD-1's "Don't ask again for adds to 2024" still holds: the page
-  wasn't reloaded since). Expect: every golden figure is back, Wallet
-  0.39970000.
+  Deposit (Income) · 0.02000000 BTC — Deleted: income $1,000.00; basis
+  $1,000.00; cost of the lots it made $1,000.00.` (the gift of 2024-06-01
+  takes older coins, so nothing else moves). Click **Delete anyway (a copy
+  is made first)**. Expect the toast "Transaction deleted successfully!"
+  and Wallet (BTC) 0.37970000 BTC. Re-enter #9, which makes it a backdated
+  entry: the dialog says "This changes the figures of tax year 2024, …"
+  with `… — Added: income $1,000.00; basis $1,000.00; cost of the lots it
+  made $1,000.00.` (none if GLD-1's "Don't ask again for adds to 2024"
+  still holds: the page wasn't reloaded since). Expect: every golden
+  figure is back, Wallet 0.39970000.
 - **GLD-6b** Add a Deposit into Exchange BTC, Source **MyBTC**, `0.01` BTC
   on `2025-04-01`, cost basis `500`. Expect under Source "Coins moved here
   from another wallet or exchange you track in BitcoinTX are a Transfer,
@@ -865,16 +865,17 @@ add (GLD-1's "Don't ask again" lasts only while the page is open).
   Expect the dialog "This changes the figures of tax year 2025, which you
   may already have filed. Confirm to save it: a copy of your ledger is made
   first." with one line, `2025-02-01 12:00 · Buy · 0.10000000 BTC — Added:
-  basis 6000.00; cost of the lots it made 6000.00.` (2025 has later rows,
+  basis $6,000.00; cost of the lots it made $6,000.00.` (2025 has later rows,
   so it isn't "This adds"). **Save anyway**: the toast "Transaction
   created successfully!".
 - **MLT-2** Add a Sell dated 2025-03-01 12:00. Expect its **Exchange**
   blank, offering `Exchange` and `Kraken`. Choose `Kraken`, Amount BTC
   `0.05`, Gross Proceeds (USD) `4500`, and save. Expect the dialog's line
-  `2025-03-01 12:00 · Sell · 0.05000000 BTC — Added: proceeds 4500.00;
-  basis 3000.00; gain 1500.00; taxable gain incl. network fees 1500.00.`:
-  half of Kraken's own lot, never the Exchange's coins. **Save anyway**:
-  the toast "Transaction created! Realized Gain: +$1,500.00". On
+  `2025-03-01 12:00 · Sell · 0.05000000 BTC — Added: proceeds $4,500.00;
+  basis $3,000.00; gain $1,500.00; taxable gain incl. network fees
+  $1,500.00.`: half of Kraken's own lot, never the Exchange's coins.
+  **Save anyway**: the toast "Transaction created! Realized Gain:
+  +$1,500.00". On
   Transactions the two rows read "Buy · Kraken" and "Sell · Kraken";
   **Filter transactions** `Kraken` (under Exchanges) keeps those two, with
   "2 of 16 transactions"; **All accounts** shows the 16.
@@ -922,13 +923,14 @@ add (GLD-1's "Don't ask again" lasts only while the page is open).
   15 $7,467.70, line 16 $7,967.70.
 - **MLT-6** Delete the Kraken Sell, then the Buy: each the confirm, then
   the dialog with **Delete anyway (a copy is made first)** and its line,
-  `2025-03-01 12:00 · Sell · 0.05000000 BTC — Deleted: proceeds 4600.00;
-  basis 3100.00; gain 1500.00; taxable gain incl. network fees 1500.00.`,
-  then `2025-02-01 12:00 · Buy · 0.10000000 BTC — Deleted: basis 6200.00;
-  cost of the lots it made 6200.00.` Tick Kraken's 1099-DA box again:
-  saved at once, with no dialog (Kraken has no sale left). Expect 14 rows,
-  every golden figure, and Kraken's row $0.00 · 0.00000000 BTC with
-  **Delete** offered again. Keep Kraken: AI-15, IMP-4b to IMP-6 and END-2 use it.
+  `2025-03-01 12:00 · Sell · 0.05000000 BTC — Deleted: proceeds $4,600.00;
+  basis $3,100.00; gain $1,500.00; taxable gain incl. network fees
+  $1,500.00.`, then `2025-02-01 12:00 · Buy · 0.10000000 BTC — Deleted:
+  basis $6,200.00; cost of the lots it made $6,200.00.` Tick Kraken's
+  1099-DA box again: saved at once, with no dialog (Kraken has no sale
+  left). Expect 14 rows, every golden figure, and Kraken's row $0.00 ·
+  0.00000000 BTC with **Delete** offered again. Keep Kraken: AI-15, IMP-4b
+  to IMP-6 and END-2 use it.
 
 ### PYW: the past-year dialog's own rules (2.0; price source Nobody)
 
@@ -942,8 +944,8 @@ attach btctx -n btctx -- sh -c 'ls -t /data/backups | head -1'`.
   the dialog "This adds to tax year 2025, which you may already have
   filed. Confirm to save it: a copy of your ledger is made first."
   (nothing is dated after it), one line, `2025-07-01 12:00 · Deposit
-  (MyBTC) · 0.01000000 BTC — Added: basis 500.00; cost of the lots it made
-  500.00.`, the box "Don't ask again for adds to 2025 while this page is
+  (MyBTC) · 0.01000000 BTC — Added: basis $500.00; cost of the lots it made
+  $500.00.`, the box "Don't ask again for adds to 2025 while this page is
   open" unticked, and **Cancel** focused. Note the newest copy. **Cancel**:
   the form stays open, nothing is saved (14 rows), and the newest copy is
   the same. Save again, tick the box, **Save anyway (a copy is made
@@ -957,7 +959,7 @@ attach btctx -n btctx -- sh -c 'ls -t /data/backups | head -1'`.
   → $600.00; cost of the lots it made $500.00 → $600.00.`, and no "Don't
   ask again" box. **Save anyway**. Delete each: the confirm, then the
   dialog, with **Delete anyway (a copy is made first)** (the first's line
-  ends "— Deleted: basis 600.00; cost of the lots it made 600.00.").
+  ends "— Deleted: basis $600.00; cost of the lots it made $600.00.").
   Reload, and add the 2025-07-01 deposit again: the dialog asks (the tick
   lasted while the page was open). **Cancel**, and discard the form.
 - **PYW-3** What never asks. A Deposit of `1` into `Bank` dated 2025-07-01
@@ -1236,18 +1238,19 @@ Set `KEY` to the key from AI-3, and use
   value (#208). Then `add_transactions` with the first row. Expect `saved:
   false`, `detail` "This adds to tax year 2025, which you may already have
   filed. Confirm to save it: a copy of your ledger is made first.", `years`
-  `[2025]`, one change whose `change` is "Added: basis 1000.00; cost of the
-  lots it made 1000.00.", a `confirm`, and a `to_confirm` beginning "Nothing
-  was saved: this would change the figures of tax years the user may already
-  have filed." (the ledger still has 14 rows); call it again with that
-  `confirm`. Expect: it appears in the UI list. Run `update_transaction` with
+  `[2025]`, one change whose `change` is "Added: basis $1,000.00; cost of
+  the lots it made $1,000.00.", a `confirm`, and a `to_confirm` beginning
+  "Nothing was saved: this would change the figures of tax years the user
+  may already have filed." (the ledger still has 14 rows); call it again
+  with that `confirm`. Expect: it appears in the UI list. Run
+  `update_transaction` with
   `transaction_id=<its id>` and `cost_basis_usd=1100`: `saved: false` again,
   `detail` "This changes the figures of tax year 2025, …", the change "basis
   $1,000.00 → $1,100.00; cost of the lots it made $1,000.00 → $1,100.00."; send it
   again with `confirm` set to its `confirm`. Expect: the UI shows
   $1,100.00. `delete_transaction`: `saved: false`, the change "Deleted: basis
-  1100.00; cost of the lots it made 1100.00."; it removes the row once sent
-  again with its `confirm`. Expect: 14 rows, every golden figure unchanged,
+  $1,100.00; cost of the lots it made $1,100.00."; it removes the row once
+  sent again with its `confirm`. Expect: 14 rows, every golden figure unchanged,
   and an AI copy (`btctx-ai-before-changing-….db` in `backups`) made before
   each confirmed call.
 - **AI-11** `recalculate_ledger`: success with nothing to confirm (REV-2
@@ -1294,7 +1297,7 @@ Set `KEY` to the key from AI-3, and use
   `recalculate_ledger` call: success, as in AI-11.
 - **AI-16** (from 2.0) The other way round: the candidate's connector on
   the last 1.x. From 2.0.0's release an AI app running `uvx btctx-mcp`
-  without a version gets 2.0.0, while a StartOS server may still run
+  without a version gets the newest 2.0.x, while a StartOS server may still run
   1.2.10 from Start9's Community Registry. A pass of its own, on the VM
   from `clean` (or on WAY-6's Docker 1.2.10, on a volume of its own):
   sideload 1.2.10's `btctx.s9pk`, do its tasks (Price Source & Privacy:
@@ -1308,8 +1311,8 @@ Set `KEY` to the key from AI-3, and use
   - every tool's answer, or its error, to start with "Your BitcoinTX
     connector is v<connector> but BitcoinTX is v1.2.10. Update BitcoinTX,
     or set the connector back to v1.2.10 in your AI app's settings."
-    (`<connector>` as PyPI writes it: `2.0.0b2` for beta.2, `2.0.0` at the
-    release);
+    (`<connector>` as PyPI writes it: `2.0.0b2` for beta.2, a release's
+    own version at its release, `2.0.4` at 2.0.4's);
   - `tools/list` to give the candidate's 12 tools; `get_portfolio` 1.x's
     four accounts (Bank, Wallet, Exchange USD, Exchange BTC) and the
     Dashboard's balances; `list_transactions` 14 rows; `review_ledger` an
@@ -1511,23 +1514,24 @@ Set `KEY` to the key from AI-3, and use
   your ledger?", then the past-year dialog, "This changes the figures of
   tax year 2025, which you may already have filed. Confirm to save it: a
   copy of your ledger is made first.", with these lines:
-  - `2025-01-03 05:15 · Buy · 0.00500000 BTC — Added: basis 500.00; cost
-    of the lots it made 501.30.`
-  - `2025-02-10 03:00 · Sell · 0.00200000 BTC — Added: proceeds 209.45;
-    basis 200.52; gain 8.93; taxable gain incl. network fees 8.93.`
-  - `2025-02-15 07:30 · Buy · 0.00098000 BTC — Added: basis 100.00; cost
-    of the lots it made 101.49.`
+  - `2025-01-03 05:15 · Buy · 0.00500000 BTC — Added: basis $500.00; cost
+    of the lots it made $501.30.`
+  - `2025-02-10 03:00 · Sell · 0.00200000 BTC — Added: proceeds $209.45;
+    basis $200.52; gain $8.93; taxable gain incl. network fees $8.93.`
+  - `2025-02-15 07:30 · Buy · 0.00098000 BTC — Added: basis $100.00; cost
+    of the lots it made $101.49.`
   - `2025-03-01 04:05 · Transfer · 0.00201500 BTC — Added: taxable gain
-    incl. network fees <F − 1.50>; cost of the lots it made 200.52.`, where
-    F is the 0.000015 BTC fee's value: 0.000015 × the price
+    incl. network fees <G>; cost of the lots it made $200.52.`, where G is
+    F − 1.50 written as dollars (a loss with the minus sign first, like
+    `−$0.25`) and F is the 0.000015 BTC fee's value: 0.000015 × the price
     `GET $API/bitcoin/price/history?at=2025-03-01T09:00:00Z` answers, to
     the cent;
   - `2025-03-05 13:45 · Transfer · 0.00100000 BTC — Added: cost of the
-    lots it made 100.26.`
+    lots it made $100.26.`
   - `2025-03-12 20:00 · Deposit (Reward) · 0.00000123 BTC — Added: income
     (Reward) <V>; basis <V>; cost of the lots it made <V>.`, V being
     0.00000123 × the price at
-    `2025-03-13T00:00:00Z`, to the cent.
+    `2025-03-13T00:00:00Z`, to the cent, written as dollars (like `$0.10`).
 
   (From 2027 the dialog names tax years 2025 and 2026, and also lists IMP-4b's
   Sell, now of the 2025 buy's coins (among its changes: gain $13.33 → $4.87,
@@ -1581,10 +1585,11 @@ Set `KEY` to the key from AI-3, and use
   under "Your mappings". **Preview**, then **Import 2 Transaction(s)**:
   the confirm "Import 2 transaction(s) from Example Exchange into your
   ledger?", then the past-year dialog's lines `2025-04-01 05:00 · Buy ·
-  0.01000000 BTC — Added: basis 1000.00; cost of the lots it made
-  1010.00.` and `2025-04-03 05:00 · Transfer · 0.00201000 BTC — Added:
-  taxable gain incl. network fees <F − 1.01>; cost of the lots it made
-  200.60.` (F: 0.00001 × the price at `2025-04-03T09:00:00Z`). **Save
+  0.01000000 BTC — Added: basis $1,000.00; cost of the lots it made
+  $1,010.00.` and `2025-04-03 05:00 · Transfer · 0.00201000 BTC — Added:
+  taxable gain incl. network fees <G>; cost of the lots it made
+  $200.60.` (G: F − 1.01 written as dollars, a loss like `−$0.25`; F:
+  0.00001 × the price at `2025-04-03T09:00:00Z`). **Save
   anyway**: "Imported 2 transaction(s).", the Buy's cost basis $1,000.00
   and its fee $10.00 (the $1,010.00 paid held the fee). IMP-4b's 2026 Sell
   now shows Gain +$3.22: the Transfer took the rest of Kraken's 2025-01-03
@@ -2500,3 +2505,6 @@ issues). Report these as KNOWN. Delete a line when its fix is merged into
   withdrawal. Such a fee stays in box I or L; the Complete Tax Report's
   page "If your Form 1099-DA differs" (in a year with no sale in box G,
   H, J or K, its note on fees) says how to move its row by hand.
+- **#1075** (from 2.0.4): Ledger Review doesn't yet list an inheritance
+  saved at the old 00:00 UTC price (#1042). The golden ledger has no
+  inheritance.
