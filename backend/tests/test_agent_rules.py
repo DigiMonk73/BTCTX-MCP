@@ -113,7 +113,7 @@ def test_the_maintenance_leads_job_has_its_own_doc():
                   "Not in force until 2.0.4 has shipped", "The lead runs them itself, never a lane",
                   "The last 5%", "never a \"go\" that the usage left can't finish", "**The owner's word**",
                   "Waiting is the default", "the owner's list wins",
-                  "## How we post on GitHub", "— Claude (maintenance lead)", "BitcoinTX vX.Y.Z", "`model:` line",
+                  "## How we post on GitHub", "— Claude (maintenance lead)", "BitcoinTX vX.Y.Z", "the agent lines that",
                   "## Rollback points", "Protect release tags", "pin/<next version>-before-<N>",
                   "Kickoff prompt for the lead session", '"ready: #N"', 'AGENTS.md`\'s "Reviews"'):
         assert words in text, words
