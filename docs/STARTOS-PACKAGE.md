@@ -179,7 +179,8 @@ branch), SDK bumps and review fixes, by pull requests on their fork.
   mirror push adds the new release to it, and no "Send" issue is opened
   (one may ask to update its agent lines, next).
 - **Name the agents in its description** (Start9's `publishing.md`, "The
-  Pipeline", 2026-12-02; until then one `model:` line): for each AI agent
+  Pipeline", and `agent-context.md`, 2026-12-02; until then one `model:`
+  line): for each AI agent
   that wrote any of it, three lines of their own, `harness: claude-code`,
   `model: claude-opus-5-5`, `effort: high`, the model's id and the effort
   as the harness reports them, repeated for each further agent. Start9
@@ -198,12 +199,15 @@ branch), SDK bumps and review fixes, by pull requests on their fork.
     `Agent-Effort: <level>` (BTCTX-MCP's `docs/HOW-CHANGES-FLOW.md`,
     "Who does what"). `Agent-Model` wins over the name; an agent that is
     no Claude model writes all three.
-  - **Nothing is guessed.** The script names on stderr, and leaves out, a
-    co-author that is no Claude model (Cursor's agent co-wrote some of
-    `startos/` in 1.2.x), a model with no harness or effort to be found
-    (in another harness "high" is not assumed), and `Agent-` lines with no
-    one model to belong to: a person completes those. GitHub's own list
-    of co-authors at the end of a squash's message repeats no agent.
+  - **Nothing is guessed.** The script names on stderr, with the commit,
+    and leaves out: a co-author that is no Claude model (Cursor's agent
+    co-wrote some of `startos/` in 1.2.x); a model with no harness or
+    effort to be found (in another harness "high" is not assumed, nor for
+    a model that is no Claude model); and `Agent-` lines with no one model
+    to belong to, with the co-author they were set apart from by a blank
+    line. A person completes those. GitHub's own list of co-authors at
+    the end of a squash's message repeats no agent its commits named, a
+    bare "Claude" there included.
   - **Where the lines go.** The release workflow puts them, and anything
     left out, in the "Send vX.Y.Z to Start9" issue. While a pull request
     of ours is still open there, it reads that description's agent lines
@@ -228,8 +232,8 @@ Community Beta, as while the owner tests it there), a revision isn't allowed
 serves it"), and our release workflow can't ship the same version again.
 That page's check, with the version and its revision:
 `start-cli -r https://community-registry.start9.com registry package get btctx --target-version "=2.0.3:0" --format json`.
-The registry serves the version when it is in the answer's `best`; an
-empty `best` (`"best":{}`) means not yet.
+The registry serves the version when it is in the answer's `best`; when
+the query succeeds with an empty `best` (`"best":{}`), not yet.
 Ship the package fix inside a small app release instead: a new `VERSION`
 with a real app fix (never a bump with nothing in it), its package version
 back at `:0`, released as in

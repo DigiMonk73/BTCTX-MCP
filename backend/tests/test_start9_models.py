@@ -66,11 +66,15 @@ def commit(proj, path, subject, *trailers):
 
 
 def squash(proj, message):
-    """A commit to startos/ with this whole message, as GitHub's squash writes one."""
+    """A commit to startos/ with exactly this message, as GitHub's squash
+    writes one: no newline at its end, where `git commit -m` adds one."""
     file = proj / "startos" / "a.ts"
     file.write_text(file.read_text() + "squashed\n")
     git(proj, "add", "-A")
-    git(proj, "commit", "-qm", message)
+    (proj.parent / "message").write_bytes(message.encode())
+    git(proj, "commit", "-q", "--cleanup=verbatim", "-F", str(proj.parent / "message"))
+    raw = subprocess.run(["git", "cat-file", "commit", "HEAD"], cwd=proj, check=True, capture_output=True).stdout
+    assert raw.endswith(message.encode()[-20:])
 
 
 def run(proj, *args):
@@ -141,7 +145,7 @@ def test_a_range_that_isnt_one_is_refused(proj, args):
     assert "not a commit here" in r.stderr
 
 
-@pytest.mark.parametrize("co_author", ["Claude <noreply@anthropic.com>"])
+@pytest.mark.parametrize("co_author", ["Claude <noreply@anthropic.com>", "Claude Code <noreply@anthropic.com>"])
 def test_a_claude_name_with_no_model_id_is_named_not_guessed(proj, co_author):
     commit(proj, "startos/a.ts", "bare", co_author)
     r = run(proj, "v1")
@@ -160,7 +164,7 @@ def test_a_bot_is_no_agent_and_no_question(proj):
     assert (r.returncode, r.stdout, r.stderr) == (0, "", "")
 
 
-# --- a commit's own Agent- lines (#1099) ---
+# A commit's own Agent- lines (#1099)
 
 def test_a_commit_with_all_three_lines_needs_no_co_author(proj):
     commit(proj, "startos/a.ts", "another agent", "Agent-Harness: neon-cli", "Agent-Model: neon-1", "Agent-Effort: medium")
@@ -219,13 +223,51 @@ def test_lines_with_no_one_model_to_belong_to_are_named(proj):
     assert "Agent-Effort" in r.stderr and git(proj, "rev-parse", "--short", "HEAD").strip() in r.stderr
 
 
-def test_lines_in_a_paragraph_of_their_own_are_named(proj):
-    # They belong with the co-author's line, no blank line between: apart,
-    # nothing says whose they are, and a person is told.
-    squash(proj, "Apart\n\nCo-Authored-By: " + OPUS + "\n\nAgent-Effort: xhigh\n")
+@pytest.mark.parametrize("message", [
+    "Apart\n\nCo-Authored-By: " + OPUS + "\n\nAgent-Effort: xhigh\n",
+    "Apart\n\nCo-Authored-By: " + OPUS + "\n\t\nAgent-Effort: xhigh",
+    "Apart\n\nAgent-Effort: xhigh\n\nCo-Authored-By: " + OPUS,
+])
+def test_lines_set_apart_from_their_co_author_name_neither(proj, message):
+    # They belong with the co-author's line, no blank line between. Apart,
+    # nothing says whose they are; and the co-author's usual "high" beside
+    # them would be a guess the lines themselves contradict.
+    squash(proj, message)
     r = run(proj, "v1")
-    assert r.returncode == 0
-    assert "Agent-Effort" in r.stderr and block("claude-opus-5-5", effort="xhigh") not in r.stdout
+    assert (r.returncode, r.stdout) == (0, "")
+    assert "Agent-Effort" in r.stderr and "claude-opus-5-5" in r.stderr
+
+
+def test_lines_set_apart_put_no_other_commits_agent_in_doubt(proj):
+    squash(proj, "Squash (#5)\n\n* one\n\nCo-Authored-By: " + OPUS + "\n\n* two\n\nAgent-Effort: xhigh\n\n"
+           "* three\n\nCo-Authored-By: " + SONNET)
+    r = run(proj, "v1")
+    assert r.stdout == blocks(block("claude-opus-5-5"), block("claude-sonnet-5-5"))
+    assert "Agent-Effort" in r.stderr
+
+
+def test_another_model_beside_a_claude_co_author_gets_no_usual(proj):
+    commit(proj, "startos/a.ts", "whose", OPUS, "Agent-Model: gpt-5.1")
+    r = run(proj, "v1")
+    assert (r.returncode, r.stdout) == (0, "")
+    assert "gpt-5.1" in r.stderr and "harness" in r.stderr
+
+
+def test_an_example_in_a_messages_text_is_no_line_of_the_commit(proj):
+    squash(proj, "Explain\n\nA commit made otherwise ends:\n\n    Co-Authored-By: " + SONNET + "\n    Agent-Effort: xhigh\n\n"
+           "Co-Authored-By: " + OPUS)
+    r = run(proj, "v1")
+    assert (r.stdout, r.stderr) == (block("claude-opus-5-5"), "")
+
+
+def test_paragraphs_are_told_apart_with_windows_line_ends(proj):
+    # A squash's message edited in GitHub's web form
+    squash(proj, "Squash (#6)\r\n\r\n* one\r\n\r\nCo-Authored-By: " + OPUS + "\r\nAgent-Effort: xhigh\r\n\r\n"
+           "* two\r\n\r\nCo-Authored-By: " + SONNET + "\r\n\r\n---------\r\n\r\n"
+           "Co-authored-by: " + OPUS + "\r\nCo-authored-by: " + SONNET)
+    r = run(proj, "v1")
+    assert r.stdout == blocks(block("claude-opus-5-5", effort="xhigh"), block("claude-sonnet-5-5"))
+    assert r.stderr == ""
 
 
 def test_a_line_given_twice_with_two_values_is_named(proj):
@@ -250,7 +292,7 @@ def test_a_second_co_author_beside_another_agents_lines_is_named(proj):
     assert "Cursor <cursoragent@cursor.com>" in r.stderr
 
 
-# --- GitHub's squash: each commit's message in its middle, then its own list of co-authors ---
+# GitHub's squash: each commit's message in its middle, then its own list of co-authors
 
 def test_a_squash_carries_its_commits_lines_in_its_middle(proj):
     squash(proj, "Squash (#1)\n\n* one\n\nCo-Authored-By: " + OPUS + "\n\n"
@@ -273,6 +315,28 @@ def test_a_squash_of_two_efforts_keeps_both(proj):
     assert run(proj, "v1").stdout == blocks(block("claude-opus-5-5"), block("claude-opus-5-5", effort="xhigh"))
 
 
+def test_githubs_list_repeats_no_agent_however_it_spells_the_co_author(proj):
+    squash(proj, "Squash (#7)\n\n* one\n\nCo-Authored-By: " + OPUS + "\nAgent-Effort: xhigh\n\n"
+           "---------\n\nCo-authored-by:  claude opus 5.5   <noreply@anthropic.com>")
+    r = run(proj, "v1")
+    assert (r.stdout, r.stderr) == (block("claude-opus-5-5", effort="xhigh"), "")
+
+
+def test_githubs_bare_claude_for_a_model_a_commit_named_is_no_question(proj):
+    # GitHub keeps one name for an address, at times the bare "Claude" for
+    # the address every Claude model shares.
+    squash(proj, "Squash (#8)\n\n* one\n\nCo-Authored-By: " + OPUS + "\nAgent-Effort: xhigh\n\n"
+           "---------\n\nCo-authored-by: Claude <noreply@anthropic.com>")
+    r = run(proj, "v1")
+    assert (r.stdout, r.stderr) == (block("claude-opus-5-5", effort="xhigh"), "")
+
+
+def test_githubs_bare_claude_no_commit_named_is_still_a_question(proj):
+    squash(proj, "Squash (#9)\n\n* one\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>")
+    r = run(proj, "v1")
+    assert r.stdout == "" and "Claude <noreply@anthropic.com>" in r.stderr
+
+
 def test_githubs_list_still_names_a_co_author_no_commit_named(proj):
     squash(proj, "Squash (#4)\n\n* one\n\nCo-Authored-By: " + OPUS + "\n\n---------\n\n"
            "Co-authored-by: " + OPUS + "\nCo-authored-by: Cursor <cursoragent@cursor.com>")
@@ -281,7 +345,7 @@ def test_githubs_list_still_names_a_co_author_no_commit_named(proj):
     assert "Cursor <cursoragent@cursor.com>" in r.stderr
 
 
-# --- the lines a text holds: what the release workflow reads from a pull request's description ---
+# The lines a text holds: what the release workflow reads from a pull request's description
 
 def test_a_description_is_read_however_its_lines_are_written():
     text = "Notes\r\n\r\n  `harness: claude-code`\r\n  `model:claude-opus-5-5`\r\n  `effort: high`\r\n\r\n> Harness: neon-cli\n> Model: neon-1 (the second)\n> Effort: medium\n"
@@ -298,6 +362,8 @@ def test_a_description_names_each_agent_once_in_its_own_order():
     "harness: claude-code\nmodel: claude-opus-5-5\n",            # no effort
     "harness: claude-code\n\nmodel: claude-opus-5-5\neffort: high\n",  # not one agent's three lines together
     "The model: it is new. The effort: high.\n",
+    "harness: claude-code\nmodel: claude-opus-4-6\nmodel: claude-opus-5-5\neffort: high\n",  # which model?
+    "<!-- the lines Start9 asks for:\n" + block("claude-opus-5-5") + "-->\n",  # shown on no page
     "",
 ])
 def test_a_description_without_an_agents_three_lines_holds_none(text):
@@ -408,6 +474,7 @@ def test_the_send_issue_gives_the_agent_lines(release):
     assert r.returncode == 0, r.stderr
     assert len(issues) == 1 and "Click **Create pull request**" in issues[0]
     assert fenced(block("claude-opus-5-5")) in issues[0]
+    assert "then the agent lines below, each on a line of its own" in issues[0]
     assert "by hand" not in issues[0]
 
 
@@ -487,3 +554,31 @@ def test_a_co_author_left_out_reaches_the_owner_of_an_open_pull_request_too(rele
     r, issues = release()
     assert r.returncode == 0, r.stderr
     assert len(issues) == 1 and "by hand" in issues[0] and "Cursor <cursoragent@cursor.com>" in issues[0]
+
+
+def test_an_open_pull_request_naming_no_agent_is_told_what_lines_to_give(release, tmp_path, proj, monkeypatch):
+    other = tmp_path / "other"
+    other.mkdir()
+    monkeypatch.setenv("FORK_URL", str(fork_holding(other, proj, "v2")))  # Start9 has the agent's commit already
+    commit(proj, "startos/a.ts", "paired", "Cursor <cursoragent@cursor.com>")
+    git(proj, "tag", "-f", "v2")
+    monkeypatch.setenv("FAKE_OPEN", "12")
+    monkeypatch.setenv("FAKE_BODY", "Notes\n")
+    r, issues = release()
+    assert r.returncode == 0, r.stderr
+    assert len(issues) == 1 and "```" not in issues[0]
+    assert "Give it three lines for each AI agent" in issues[0] and "Cursor <cursoragent@cursor.com>" in issues[0]
+
+
+@pytest.mark.parametrize("script", [None, "#!/bin/sh\nexit 3\n"])
+def test_a_script_that_fails_still_opens_the_issue_and_says_so(release, proj, monkeypatch, script):
+    # The mirror is pushed by then: the owner must still get the link, and
+    # be told the lines are theirs to work out.
+    if script:
+        (proj / "scripts" / "start9-models.sh").write_text(script)  # fails without a word
+    else:
+        monkeypatch.setenv("FORK_URL", str(proj / "no-such-fork"))  # can't fetch Start9's fork
+    r, issues = release()
+    assert r.returncode == 0, r.stderr
+    assert len(issues) == 1 and "Click **Create pull request**" in issues[0]
+    assert "by hand" in issues[0] and "```" not in issues[0]

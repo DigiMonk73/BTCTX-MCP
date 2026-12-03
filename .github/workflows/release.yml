@@ -389,7 +389,10 @@ jobs:
           # (scripts/start9-models.sh, docs/STARTOS-PACKAGE.md). What the
           # script leaves out reaches the owner in the issue, never only
           # this log.
-          if AGENTS="$(START9_FORK="$FORK" START9_BRANCH="$BRANCH" scripts/start9-models.sh --fork "$TAG" 2>agents.err)"; then :; else AGENTS=""; fi
+          if AGENTS="$(START9_FORK="$FORK" START9_BRANCH="$BRANCH" scripts/start9-models.sh --fork "$TAG" 2>agents.err)"; then :; else
+            AGENTS=""
+            echo "it stopped before it could print the agent lines" >> agents.err
+          fi
           LEFT="$(tr '\n' ' ' < agents.err)"
           CHECK=""
           if [ -n "$LEFT" ]; then
@@ -411,7 +414,7 @@ jobs:
               NEW=""
               if [ "$ALL" != "$HAVE" ]; then NEW=" Its description doesn't name every agent of $TAG yet."; fi
               if [ -n "$ALL" ]; then
-                STEP="Make its agent lines the ones below, each on a line of its own, in place of the ones it has (and of a lone \`model:\` line, which Start9 asked for until 2026-12-02)."
+                STEP="Put the agent lines below in its description, each on a line of its own, in place of the ones it has for these agents (and of a lone \`model:\` line, which Start9 asked for until 2026-12-02). An agent you added there by hand that isn't below stays."
                 LINES="$(printf '\nThe agent lines:\n\n%s\n%s\n%s' "$FENCE" "$ALL" "$FENCE")"
               else
                 STEP="Give it three lines for each AI agent that co-wrote it, each on a line of its own (\`harness: claude-code\`, \`model: claude-opus-5-5\`, \`effort: high\`)."

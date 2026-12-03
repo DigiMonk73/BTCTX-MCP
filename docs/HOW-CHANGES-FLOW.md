@@ -228,7 +228,8 @@ goes into `2.0` (AGENTS.md, "Releasing").
 2. Open the link: GitHub shows a ready pull request from the mirror to
    Start9's copy. Its description gets the lines the issue gives,
    `harness: …`, `model: …` and `effort: …` for each AI agent that wrote
-   it: Start9 picks its AI reviewer from them. Click **Create pull request**. Only Start9 can change
+   it: Start9 picks its AI reviewer from them. Click **Create pull
+   request**. Only Start9 can change
    their copy, so a pull request is the only way in.
 3. Start9 reviews and merges it, then publishes it to **Community Beta**
    (`https://community-beta-registry.start9.com`).
@@ -383,10 +384,11 @@ what it posts there with its name ("— Claude", "— Claude (reviewer)",
 carry its `Co-Authored-By` line. A commit also says which agent made it,
 in three lines beside that one at its end, with no blank line between,
 `Agent-Harness`, `Agent-Model` and `Agent-Effort`, each value as the
-harness reports it (#1099: Start9 asks for them when `startos/` is sent);
-a Claude Code commit at high effort may leave `Agent-Harness` and
-`Agent-Effort` out, its model is read from the `Co-Authored-By` line, and
-any other agent writes all three.
+harness reports it (#1099: from them `scripts/start9-models.sh` works out
+what a pull request to Start9 must say of its agents). A Claude Code
+commit at high effort may leave `Agent-Harness` and `Agent-Effort` out,
+and its model is read from the `Co-Authored-By` line; a commit made at
+another effort, in another harness or by another agent writes them.
 
 ## Branches
 

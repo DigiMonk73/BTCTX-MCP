@@ -33,6 +33,8 @@ backticks) and keeps their order, each agent once: the release workflow
 compares an open pull request's description with what the commits give.
 """
 
+from __future__ import annotations  # macOS's own python3 is 3.9
+
 import re
 import sys
 from typing import NamedTuple
@@ -43,9 +45,11 @@ USUAL_EFFORT = "high"
 # One id or level, as a harness reports it ("claude-opus-4-7[1m]", "gpt-5.1"): what
 # --commits prints, --text must read back the same
 WORD = r"[A-Za-z0-9][A-Za-z0-9._:/@+\[\]-]*"
-COMMIT_LINE = re.compile(r"^\s*(co-authored-by|agent-harness|agent-model|agent-effort)\s*:\s*(.*?)\s*$", re.IGNORECASE)
+# At the line's start: an indented one is an example in a message's text, no line of the commit's own
+COMMIT_LINE = re.compile(r"^(co-authored-by|agent-harness|agent-model|agent-effort)\s*:\s*(.*?)\s*$", re.IGNORECASE)
 TEXT_LINE = re.compile(r"^[\s>*-]*(harness|model|effort)\s*:\s*(\S*)", re.IGNORECASE)
 RULE = re.compile(r"^-{3,}$")
+COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 LEFT_OUT = "left out of the agent lines"
 
 
@@ -61,6 +65,14 @@ class Named(NamedTuple):
     lines: dict[str, set[str]]  # "agent-effort" -> the values given
 
 
+class Read(NamedTuple):
+    """What one paragraph gives: its agents, and what a person must complete."""
+    agents: list[Agent]
+    problems: list[str]
+    usual: bool = False  # named by a co-author's line alone
+    apart: bool = False  # Agent- lines with no one model to belong to
+
+
 def lines_of(agents: list[Agent]) -> str:
     """Each agent's three lines, a blank line between two agents."""
     return "\n".join(f"harness: {agent.harness}\nmodel: {agent.model}\neffort: {agent.effort}\n" for agent in agents)
@@ -72,16 +84,9 @@ def agents_in_commits(log: str) -> tuple[list[Agent], list[str]]:
     problems: list[str] = []
     for entry in log.split("\x01")[1:]:
         commit, _, message = entry.partition("\n")
-        seen: set[str] = set()
-        paragraphs = [paragraph for paragraph in re.split(r"\n[ \t]*\n", message.replace("\r", "")) if paragraph.strip()]
-        for at, paragraph in enumerate(paragraphs):
-            named = _named(paragraph)
-            if _is_githubs_list(paragraphs, at):
-                named = Named([who for who in named.co_authors if _same(who) not in seen], {})
-            found, wrong = _agents_of(named, commit.strip())
-            agents.update(found)
-            problems += [problem for problem in wrong if problem not in problems]
-            seen.update(_same(who) for who in named.co_authors)
+        for read in _reads(message, commit.strip()):
+            agents.update(read.agents)
+            problems += [problem for problem in read.problems if problem not in problems]
     return sorted(agents), problems
 
 
@@ -90,7 +95,8 @@ def agents_in_text(text: str) -> list[Agent]:
     one each of harness, model and effort, whichever comes first."""
     agents: list[Agent] = []
     group: dict[str, str] = {}
-    for line in text.replace("`", "").replace("\r", "").split("\n"):
+    # A comment shows on no page: lines in one are named to nobody
+    for line in COMMENT.sub("", text).replace("`", "").split("\n"):
         match = TEXT_LINE.match(line)
         key, value = (match[1].lower(), match[2]) if match else ("", "")
         said = bool(re.fullmatch(WORD, value))  # a word alone: a note after it is dropped, "a, b" is no id
@@ -104,6 +110,23 @@ def agents_in_text(text: str) -> list[Agent]:
                 agents.append(agent)
             group = {}
     return agents
+
+
+def _reads(message: str, commit: str) -> list[Read]:
+    """Each paragraph's reading. A paragraph is one agent's: its co-author's
+    line and its Agent- lines together."""
+    # GitHub ends a squash's message without a newline, git commit with one
+    paragraphs = [paragraph.strip("\n") for paragraph in re.split(r"\n[ \t]*\n", message.replace("\r", ""))
+                  if paragraph.strip()]
+    seen: list[str] = []
+    reads: list[Read] = []
+    for at, paragraph in enumerate(paragraphs):
+        named = _named(paragraph)
+        if _is_githubs_list(paragraphs, at):
+            named = Named([who for who in named.co_authors if not _repeats(who, seen)], {})
+        reads.append(_read(named, commit))
+        seen += named.co_authors
+    return [_unless_in_doubt(reads, at, commit) for at in range(len(reads))]
 
 
 def _named(paragraph: str) -> Named:
@@ -125,11 +148,32 @@ def _is_githubs_list(paragraphs: list[str], at: int) -> bool:
     named with another effort would be named a second time at the usual one."""
     if at == 0 or at != len(paragraphs) - 1 or not RULE.match(paragraphs[at - 1].strip()):
         return False
-    return all(line.lower().lstrip().startswith("co-authored-by:") for line in paragraphs[at].split("\n"))
+    return all(re.match(r"co-authored-by\s*:", line, re.IGNORECASE) for line in paragraphs[at].split("\n"))
+
+
+def _repeats(co_author: str, seen: list[str]) -> bool:
+    """Whether GitHub's list names again a co-author the squash's commits
+    named. It keeps one name for an address, at times the bare "Claude" for
+    the models' shared one, which names no model a commit didn't."""
+    named = [_same(other) for other in seen]
+    bare = co_author.endswith(CLAUDE) and not _claude_id(co_author)
+    return _same(co_author) in named or (bare and any(other.endswith(CLAUDE) for other in named))
 
 
 def _same(co_author: str) -> str:
     return " ".join(co_author.lower().split())
+
+
+def _unless_in_doubt(reads: list[Read], at: int, commit: str) -> Read:
+    """Agent- lines set apart by a blank line were meant for the co-author's
+    line beside them: that co-author's usual harness and effort are then a
+    guess too, so its agent is named for a person instead."""
+    beside = reads[max(at - 1, 0):at] + reads[at + 1:at + 2]
+    if not reads[at].usual or not any(read.apart for read in beside):
+        return reads[at]
+    doubted = [f"Beside Agent- lines with no one model to belong to, the usual lines are {LEFT_OUT} too: "
+               f"model {agent.model} (commit {commit})" for agent in reads[at].agents]
+    return Read([], reads[at].problems + doubted)
 
 
 def _claude_id(co_author: str) -> str | None:
@@ -140,29 +184,29 @@ def _claude_id(co_author: str) -> str | None:
     return model if re.fullmatch(r"claude(-[a-z0-9]+)+", model) and re.search(r"[0-9]", model) else None
 
 
-def _agents_of(named: Named, commit: str) -> tuple[list[Agent], list[str]]:
+def _read(named: Named, commit: str) -> Read:
     people = [who for who in named.co_authors if "[bot] <" not in who]  # a GitHub app (Dependabot): no agent, no question
     claude = [who for who in people if who.endswith(CLAUDE)]
     models = sorted({model for model in map(_claude_id, claude) if model})
     unknown = [f"A Claude co-author with no model id, {LEFT_OUT}: {who}" for who in claude if not _claude_id(who)]
     unknown += [f"Not an agent this script knows, {LEFT_OUT}: {who}" for who in people if not who.endswith(CLAUDE)]
     if not named.lines:
-        return [Agent(USUAL_HARNESS, model, USUAL_EFFORT) for model in models], unknown
+        return Read([Agent(USUAL_HARNESS, model, USUAL_EFFORT) for model in models], unknown, usual=True)
     said, problems = _said(named.lines, commit)
     if problems:
-        return [], unknown + problems
+        return Read([], unknown + problems)
     if "agent-model" in said:
+        model = said["agent-model"]
         # One co-author beside Agent-Model is that agent's own line; of two, nothing says which
-        extra = [f"More than one co-author beside Agent-Model {said['agent-model']} (commit {commit}), "
+        extra = [f"More than one co-author beside Agent-Model {model} (commit {commit}), "
                  f"each {LEFT_OUT} unless it is that agent: {'; '.join(people)}"] if len(people) > 1 else []
-        agent, missing = _agent(said, said["agent-model"], bool(claude), commit)
-        return agent, extra + missing
+        # The usual is Claude Code's: no other model gets it for standing beside a Claude co-author's line
+        return _agent(said, model, bool(claude) and model.startswith("claude-"), commit, extra)
     if len(models) != 1:
         names = " and ".join(sorted(name.title() for name in said))
-        return [], unknown + [f"{names} with no one model to belong to, {LEFT_OUT} (commit {commit}): "
-                              "they go with one co-author's line, no blank line between"]
-    agent, missing = _agent(said, models[0], True, commit)
-    return agent, unknown + missing
+        return Read([], unknown + [f"{names} with no one model to belong to, {LEFT_OUT} (commit {commit}): "
+                                   "they go with one co-author's line, no blank line between"], apart=True)
+    return _agent(said, models[0], True, commit, unknown)
 
 
 def _said(lines: dict[str, set[str]], commit: str) -> tuple[dict[str, str], list[str]]:
@@ -179,16 +223,16 @@ def _said(lines: dict[str, set[str]], commit: str) -> tuple[dict[str, str], list
     return said, problems
 
 
-def _agent(said: dict[str, str], model: str, by_claude: bool, commit: str) -> tuple[list[Agent], list[str]]:
+def _agent(said: dict[str, str], model: str, by_claude: bool, commit: str, problems: list[str]) -> Read:
     """The agent, with the usual harness and effort where a Claude co-author's
     commit leaves them out: "high" is Claude Code's own level, so it is the
     usual one in that harness only."""
     harness = said.get("agent-harness") or (USUAL_HARNESS if by_claude else "")
     effort = said.get("agent-effort") or (USUAL_EFFORT if by_claude and harness == USUAL_HARNESS else "")
     if harness and effort:
-        return [Agent(harness, model, effort)], []
+        return Read([Agent(harness, model, effort)], problems)
     missing = " or ".join(what for what, value in (("harness", harness), ("effort", effort)) if not value)
-    return [], [f"An agent with no {missing} to be found, {LEFT_OUT}: model {model} (commit {commit})"]
+    return Read([], problems + [f"An agent with no {missing} to be found, {LEFT_OUT}: model {model} (commit {commit})"])
 
 
 def main(argv: list[str]) -> int:

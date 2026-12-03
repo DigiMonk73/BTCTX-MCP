@@ -301,8 +301,9 @@ All notable changes to BitcoinTX are documented in this file.
   `Co-Authored-By` line as before, with Claude Code at high effort as the
   usual, and from three new lines a commit may carry, `Agent-Harness`,
   `Agent-Model` and `Agent-Effort`, when it was made otherwise or by
-  another agent. Nothing is guessed: a co-author it can't name, or an
-  agent with no harness or effort to be found, is put to a person. The
+  another agent (`docs/HOW-CHANGES-FLOW.md`, "Who does what", says when).
+  Nothing is guessed: a co-author it can't name, or an agent with no
+  harness or effort to be found, is put to a person. The
   release's "Send vX.Y.Z to Start9" issue gives the lines ready to copy,
   and an open pull request's description is checked for them. The
   package itself doesn't change, and nothing changes for an installed
