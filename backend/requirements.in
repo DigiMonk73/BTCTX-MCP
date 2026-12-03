@@ -6,7 +6,7 @@
 fastapi==0.165.0
 pydantic==2.14.4
 starlette==1.10.0
-uvicorn==0.54.0
+uvicorn==0.55.0
 
 # Database
 sqlalchemy==2.0.58
@@ -16,7 +16,7 @@ alembic==1.20.1  # schema migrations (backend/migrations/, run at startup)
 bcrypt==5.0.0
 
 # HTTP & networking
-httpx==0.28.1
+httpx==0.29.0
 socksio==1.0.0  # httpx SOCKS proxy support (Settings → Privacy & network, e.g. Tor)
 requests==2.34.2
 python-multipart==0.0.34
