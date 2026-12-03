@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Print the `model:` line a pull request to Start9's fork needs: Start9's
-# publishing.md, "The Pipeline" (2026-11-26), has its description name, on a
-# line of its own, each AI model that wrote any of it, by the id its harness
-# reports (`model: claude-opus-5-5`), comma-separated; Start9 picks the AI
-# reviewer from it. The mirror's commits carry no co-authors, so the models
-# come from this repository's commits that changed startos/ and are in the
-# pull request: their Co-Authored-By lines, one id each.
+# Print the agent lines a pull request to Start9's fork needs: Start9's
+# publishing.md, "The Pipeline" (2026-12-02), has its description give, for
+# each AI agent that wrote any of it, three lines of their own, `harness:`,
+# `model:` and `effort:` (`harness: claude-code`, `model: claude-opus-5-5`,
+# `effort: high`), repeated for each agent; Start9 picks its AI reviewer
+# from them. The mirror's commits carry no co-authors, so the agents come
+# from this repository's commits that changed startos/ and are in the pull
+# request: each one's Co-Authored-By line, with its Agent-Harness,
+# Agent-Model and Agent-Effort lines when it has them (#1099).
 #
 #   scripts/start9-models.sh [SINCE [UNTIL]]
 #
@@ -14,11 +16,11 @@
 #        which our mirror sync writes), found with start9-pull.sh --fork
 # UNTIL  the commit sent (default HEAD)
 #
-# Prints nothing when no AI model co-wrote those commits. A Claude co-author
-# ("Claude Opus 5.5 <noreply@anthropic.com>") becomes its id
-# (claude-opus-5-5); a GitHub app ("dependabot[bot]") is no model; any other
-# co-author, or a Claude name that gives no model id, is named on stderr for
-# a person to decide, and left out.
+# Prints each different agent's three lines once, a blank line between two
+# agents, and nothing when no AI agent co-wrote those commits. How a commit
+# names its agent, what is the usual and what is never guessed but named on
+# stderr for a person to complete: scripts/start9_agent_lines.py, which
+# reads the messages (python3).
 #
 # START9_FORK, START9_BRANCH, FORK_URL  their fork, as for start9-pull.sh
 set -euo pipefail
@@ -36,7 +38,7 @@ if [ "$SINCE" = --fork ]; then
   if [ -z "${START9_FORK:-}" ]; then
     read -r START9_FORK START9_BRANCH <<< "$("$ROOT/scripts/start9-pull.sh" --fork)" || true
   fi
-  [ -n "${START9_FORK:-}" ] || { echo "Start9 hasn't forked the mirror yet: no pull request to name models for." >&2; exit 1; }
+  [ -n "${START9_FORK:-}" ] || { echo "Start9 hasn't forked the mirror yet: no pull request to name agents for." >&2; exit 1; }
   [ -n "${START9_BRANCH:-}" ] || { echo "START9_FORK is set, START9_BRANCH isn't: set both" >&2; exit 1; }
   TMP="$(mktemp -d)"
   trap 'rm -rf "$TMP"' EXIT
@@ -60,30 +62,7 @@ for rev in "$SINCE" "$UNTIL"; do
   [ -n "$(commit_of "$rev")" ] || { echo "not a commit here: '$rev'" >&2; exit 2; }
 done
 
-# Every Co-Authored-By line in the messages, not only the last trailer block:
-# a squash's message carries each commit's own lines in its middle.
-log="$(git -C "$ROOT" log --format=%B "$SINCE..$UNTIL" -- startos/)"
-authors="$(printf '%s\n' "$log" | tr -d '\r' \
-  | awk 'tolower($0) ~ /^[ \t]*co-authored-by:/ { sub(/^[^:]*:[ \t]*/, ""); print }' | sort -u)"
-
-ids=()
-while IFS= read -r author; do
-  [ -n "$author" ] || continue
-  case "$author" in
-    *"<noreply@anthropic.com>")
-      # "Claude Opus 5.5" -> "claude-opus-5-5", as the harness names it; a
-      # note after the name ("(1M context)") isn't part of the id.
-      name="$(printf '%s' "${author% <*}" | sed -E 's/ *[([].*$//')"
-      id="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]' | tr ' .' '-')"
-      if printf '%s' "$id" | grep -Eq '^claude(-[a-z0-9]+)+$' && printf '%s' "$id" | grep -q '[0-9]'; then
-        ids+=("$id")
-      else
-        echo "A Claude co-author with no model id, left out of the model: line: $author" >&2
-      fi ;;
-    *"[bot] <"*) ;;  # a GitHub app (Dependabot): no model, no question
-    *) echo "Not a model this script knows, left out of the model: line: $author" >&2 ;;
-  esac
-done <<< "$authors"
-
-[ ${#ids[@]} -gt 0 ] || exit 0
-printf 'model: %s\n' "$(printf '%s\n' "${ids[@]}" | sort -u | paste -sd, - | sed 's/,/, /g')"
+# Each message after a line of its own holding \x01 and the commit's short
+# id: the reader names the commit when a person must complete its lines.
+git -C "$ROOT" log --format='%x01%h%n%B' "$SINCE..$UNTIL" -- startos/ \
+  | python3 "$ROOT/scripts/start9_agent_lines.py" --commits
