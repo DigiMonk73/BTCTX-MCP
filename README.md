@@ -88,8 +88,8 @@ and **Schedule D**, including the Form 1099-DA boxes that start with tax year 20
   saves them once you confirm, naming your accounts as you named them and
   asking which one when more than one fits. Use a local model if your data
   must stay on your computer ([below](#connect-an-ai-mcp)).
-- **Ledger Review** (Settings): a read-only list of saved entries worth a
-  second look, each with its accounts, including every figure a
+- **Ledger Review** (Settings): a list of saved entries worth a second
+  look, each with its accounts and an **Edit** button, including every figure a
   recalculation would change; values BitcoinTX priced at the day's price
   can be moved to the hour's from there
 - **Your own node for prices**: point BitcoinTX at your own Mempool
@@ -582,9 +582,10 @@ by its own backup in beta.2's release tests
 
 `python scripts/irs_new_year.py 2026` downloads the year's final Form 8949
 and Schedule D, checks every field the app fills, and runs the form tests. A
-weekly GitHub workflow opens an issue when the IRS publishes new drafts or
-final forms. Before the final forms, `python scripts/irs_new_year.py
---draft --ship` ships the IRS's drafts as the year's preview. See
+GitHub workflow (daily in December and January, weekly otherwise) opens an
+issue when the IRS publishes new drafts or final forms. Before the final
+forms, `python scripts/irs_new_year.py --draft --ship` ships the IRS's
+drafts as the year's preview. See
 [docs/IRS_ANNUAL_FORM_UPDATE.md](docs/IRS_ANNUAL_FORM_UPDATE.md).
 
 ## Development

@@ -52,10 +52,10 @@ workflow keeps up to date by itself. We don't touch it.)
 - **`staging`**: retired on 2026-11-04 (the owner: "yes go ahead with
   retiring staging branch"). It let many pull requests from the 2.0
   build merge side by side, and `develop` took it once a day. With one
-  or two changes at a time, that was more work than it saved. It stays
-  until the next release, since GitHub's Dependabot reads its settings
-  from `main` and keeps sending its pull requests there until then; then
-  the owner deletes it and its safety rule.
+  or two changes at a time, that was more work than it saved. Nothing
+  uses it any more: GitHub's Dependabot reads its settings from `main`,
+  which has had the new ones since 2.0.1's release. What's left is the
+  owner's: deleting it and its safety rule (#901).
 - **`main`**: released code only, what users get. It moves only by
   *fast-forwarding* to `develop`: at a release, or when everything new is
   only docs, tests or tooling. Never pulled from Start9.
@@ -162,7 +162,10 @@ grows too long. Details: `AGENTS.md`, "Big work".
    `make site-shots` retakes them, and the changed ones go into the
    README's `docs/images/` (then `main` is fast-forwarded, docs only, as
    GitHub shows the README from `main`) and the landing page together. The owner sees the
-   landing page before it goes live, since it's public.
+   landing page before it goes live, since it's public. Then the
+   release's fixture database, by pull request: the reference test ledger
+   as the release's own code wrote it, for the next migration to upgrade
+   (`docs/RELEASING.md`, step 5).
 8. Once the release is out and sent to Start9, the maintenance lead
    brings #41 and its kickoff on #869 up to date, closes the release's
    umbrella issue and opens the next one (`docs/MAINTENANCE-LEAD.md`, "At

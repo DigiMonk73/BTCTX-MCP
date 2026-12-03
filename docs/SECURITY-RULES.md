@@ -257,7 +257,9 @@ map.
   worst body within every limit is refused in a fraction of a second
   (`test_json_limits.py`, which allows 5 s for a busy CI runner).
 - Every request body is limited before anything reads it
-  (`backend/body_limit.py`, just inside the security headers, before the
+  (`backend/body_limit.py`, inside the security headers, the answer to an
+  unexpected error and a server's check of the names it answers at
+  (`BTCTX_ALLOWED_HOSTS`), before the Mac app's check of its own, the
   cross-site check, sessions and routers): FastAPI
   reads and parses a body before the login check, login and Create account
   included. Over 5 MB it's 413, at once from Content-Length or as soon as a
