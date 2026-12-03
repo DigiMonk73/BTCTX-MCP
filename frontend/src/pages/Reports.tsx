@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import api, { downloadPdfWithAxios } from "../api";
 import { useToast } from "../contexts/useToast";
 import { downloadFile, isDesktopApp } from "../utils/desktopDownload";
+import { noFormsLabel, noFormsNote } from "../utils/irsForms";
 import { reportErrorMessage } from "../utils/reportError";
 import { DISCLAIMER } from "../utils/disclaimer";
 import "../styles/reports.css";
@@ -74,8 +75,6 @@ const Reports: React.FC = () => {
     !reportDef?.needsForms || years?.form_years == null || years.form_years.includes(year);
   const missingForms = taxYear !== "" && !hasForms(Number(taxYear));
   const isDraft = (year: number) => !!reportDef?.needsForms && !!years?.draft_years?.includes(year);
-  // A year after every year with forms: its final forms come in an update
-  const formsToCome = (year: number) => year > Math.max(0, ...(years?.form_years ?? []));
 
   const handleExport = async () => {
     if (!taxYear) {
@@ -143,7 +142,9 @@ const Reports: React.FC = () => {
               {years?.ledger_years.map((y) => (
                 <option key={y} value={String(y)} disabled={!hasForms(y)}>
                   {y}
-                  {hasForms(y) ? (isDraft(y) ? " – IRS draft (preview, not for filing)" : "") : " (no IRS forms yet)"}
+                  {hasForms(y)
+                    ? isDraft(y) ? " – IRS draft (preview, not for filing)" : ""
+                    : noFormsLabel(y, years)}
                 </option>
               ))}
             </select>
@@ -165,12 +166,9 @@ const Reports: React.FC = () => {
             )}
           </div>
         </div>
-        {missingForms && (
+        {missingForms && years && (
           <p className="note note-warning" role="status">
-            {formsToCome(Number(taxYear))
-              ? `Update BitcoinTX to get the final IRS forms for ${taxYear} (the IRS usually publishes them in December or January).`
-              : `IRS forms for ${taxYear} aren't in this version of BitcoinTX yet.`}{" "}
-            The Complete Tax Report and Transaction History work for any year.
+            {noFormsNote(Number(taxYear), years)}
           </p>
         )}
         {taxYear !== "" && isDraft(Number(taxYear)) && (
