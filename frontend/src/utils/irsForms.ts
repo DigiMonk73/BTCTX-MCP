@@ -15,14 +15,19 @@ export interface FormYears {
   form_years: number[] | null;
 }
 
+/** Whether `year` is older than the forms BitcoinTX has: none will come. */
+function beforeTheForms(year: number, years: FormYears): boolean {
+  return year <= Math.max(0, ...(years.form_years ?? []));
+}
+
 /** Whether `year` is over and newer than every year with forms: a newer BitcoinTX brings its forms. */
 function awaitsANewerOne(year: number, years: FormYears): boolean {
-  return year > Math.max(0, ...(years.form_years ?? [])) && year < years.ledger_years[0];
+  return !beforeTheForms(year, years) && year < years.ledger_years[0];
 }
 
 /** The note for `year`, which has no forms. */
 export function noFormsNote(year: number, years: FormYears): string {
-  if (year <= Math.max(0, ...(years.form_years ?? []))) return `BitcoinTX has no IRS forms for ${year}. ${OTHERS}`;
+  if (beforeTheForms(year, years)) return `BitcoinTX has no IRS forms for ${year}. ${OTHERS}`;
   if (awaitsANewerOne(year, years)) {
     return (
       `BitcoinTX has no IRS forms for ${year} yet. A newer BitcoinTX brings the final ones once the IRS has ` +
@@ -30,12 +35,13 @@ export function noFormsNote(year: number, years: FormYears): string {
     );
   }
   return (
-    `BitcoinTX has no IRS forms for ${year} yet. The IRS publishes them around the end of the year (usually in ` +
+    `BitcoinTX has no IRS forms for ${year} yet. The IRS publishes them around the end of that year (usually in ` +
     `December or January), and a newer BitcoinTX brings them then. ${OTHERS}`
   );
 }
 
 /** The same, short, after the year in the list, where such a year can't be chosen. */
 export function noFormsLabel(year: number, years: FormYears): string {
+  if (beforeTheForms(year, years)) return " (no IRS forms)";
   return awaitsANewerOne(year, years) ? " (IRS forms come in a newer BitcoinTX)" : " (no IRS forms yet)";
 }

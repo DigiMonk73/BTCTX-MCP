@@ -593,7 +593,7 @@ Start from the `clean` snapshot.
 
 - **RPT-1** Reports. Expect the **Tax year** list to hold the ledger's
   years (2023–2025) and the current year. Select **IRS Reports**: 2023
-  shows "2023 (no IRS forms yet)" and can't be chosen.
+  shows "2023 (no IRS forms)" and can't be chosen.
 - **RPT-2** IRS Reports, 2024, **Export**. Expect: the file
   `IRSReports(Form8949,ScheduleD,etc.)_2024.pdf`, 4 pages, flattened (no
   editable fields). The Form 8949 and Schedule D figures match the

@@ -27,7 +27,7 @@ const A_NEWER_ONE =
   "BitcoinTX has no IRS forms for 2026 yet. A newer BitcoinTX brings the final ones once the IRS has published " +
   `them (usually in December or January): update when one is offered. ${OTHERS}`;
 const AT_THE_YEARS_END =
-  "BitcoinTX has no IRS forms for 2027 yet. The IRS publishes them around the end of the year (usually in " +
+  "BitcoinTX has no IRS forms for 2027 yet. The IRS publishes them around the end of that year (usually in " +
   `December or January), and a newer BitcoinTX brings them then. ${OTHERS}`;
 
 // GET /reports/years as the server answers it on each side of the cut-off
@@ -76,7 +76,7 @@ describe("Reports, once a year's preview of the IRS's drafts has ended", () => {
     expect(option("2026")?.disabled).toBe(true);
     expect(option("2026")?.textContent).toBe("2026 (IRS forms come in a newer BitcoinTX)");
     expect(option("2027")?.textContent).toBe("2027 (no IRS forms yet)");
-    expect(option("2023")?.textContent).toBe("2023 (no IRS forms yet)");
+    expect(option("2023")?.textContent).toBe("2023 (no IRS forms)");
     expect(option("2025")?.textContent).toBe("2025");
   });
 

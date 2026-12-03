@@ -54,10 +54,11 @@ All notable changes to BitcoinTX are documented in this file.
 
   Also: in January the same note told you to update for the forms of the
   year that had only begun (2027's, a year early). It now says "The IRS
-  publishes them around the end of the year (usually in December or
+  publishes them around the end of that year (usually in December or
   January), and a newer BitcoinTX brings them then." And a year before
-  BitcoinTX's forms (2023) reads "BitcoinTX has no IRS forms for 2023.",
-  without "yet". Words only: no forms were made for such a year before
+  BitcoinTX's forms (2023) reads "BitcoinTX has no IRS forms for 2023."
+  in the note and "2023 (no IRS forms)" in the list, without "yet".
+  Words only: no forms were made for such a year before
   and none are now, the day the preview ends is unchanged, the Complete
   Tax Report is made as always (it already said "BitcoinTX has no IRS
   forms for 2026 yet, so it fills none: a newer BitcoinTX may have

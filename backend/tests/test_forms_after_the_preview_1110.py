@@ -16,22 +16,24 @@ test_draft_forms.py's stand-in, so these run whichever draft ships.
 import io
 import re
 from datetime import date, datetime, timezone
+from pathlib import Path
 
 import pytest
 from fastapi import HTTPException
 from pypdf import PdfReader
 
-from backend.routers.reports import get_template_path
+from backend.routers.reports import get_template_path, no_forms
 from backend.services.reports import draft_forms
 from backend.tests.test_draft_forms import BUNDLED, REAL_SHIPPED, SHIPPED_YEARS, YEAR, _sale, make_draft
 
+IRS_FORMS_TS = Path(__file__).resolve().parents[2] / "frontend" / "src" / "utils" / "irsForms.ts"
 LAST_DAY, CUT_OFF = date(YEAR, 12, 31), date(YEAR + 1, 1, 1)
 NO_FORMS_YET = f"BitcoinTX has no IRS forms for {YEAR} yet, so it fills none: a newer BitcoinTX may have them."
 OTHERS = "The Complete Tax Report and Transaction History work for any year."
 # The Reports screen's own notes (frontend/src/utils/irsForms.ts): the screen shows a refusal as it is
 A_NEWER_ONE = ("BitcoinTX has no IRS forms for {year} yet. A newer BitcoinTX brings the final ones once the IRS has "
                f"published them (usually in December or January): update when one is offered. {OTHERS}")
-AT_THE_YEARS_END = ("BitcoinTX has no IRS forms for {year} yet. The IRS publishes them around the end of the year "
+AT_THE_YEARS_END = ("BitcoinTX has no IRS forms for {year} yet. The IRS publishes them around the end of that year "
                     f"(usually in December or January), and a newer BitcoinTX brings them then. {OTHERS}")
 NONE = f"BitcoinTX has no IRS forms for {{year}}. {OTHERS}"
 THE_DRAFTS = f"The {YEAR} forms are the IRS's drafts, marked DRAFT — DO NOT FILE: file on the final forms, with the same figures."
@@ -136,6 +138,16 @@ def test_no_refusal_lists_the_years_or_names_a_version_or_a_date(on):
     for year in (min(BUNDLED) - 1, YEAR, YEAR + 1):
         said = forms(client, year).json()["detail"].replace(str(year), "")
         assert not re.search(r"[\[\]]|\d", said), said
+
+
+def test_the_screen_has_the_same_three_sentences(on):
+    """The screen's note and the refusal are written apart (irsForms.ts, no_forms) and change together."""
+    on(CUT_OFF)
+    screen = re.sub(r"`\s*\+\s*`", "", IRS_FORMS_TS.read_text(encoding="utf-8"))
+    assert f'const OTHERS = "{OTHERS}";' in screen
+    for year in (min(BUNDLED) - 1, YEAR, YEAR + 1):
+        sentence = no_forms(year).replace(str(year), "${year}").replace(OTHERS, "${OTHERS}")
+        assert f"`{sentence}`" in screen, sentence
 
 
 def test_a_form_gone_between_the_check_and_the_fill_is_refused_the_same(on):
