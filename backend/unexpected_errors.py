@@ -62,7 +62,7 @@ class UnexpectedErrorMiddleware:
         try:
             await self.app(scope, receive, send_tracked)
         except Exception as error:
-            # The path quoted (as uvicorn's access log does: a %0A is no new line), without its query
+            # The path quoted (a %0A is no new line, as in uvicorn's access log), without its query
             what = f"{scope['method']} {quote(scope['path'])}"
             if was_replaced(error):
                 logger.warning("%s not saved: a restore replaced the database meanwhile", what)
