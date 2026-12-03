@@ -36,6 +36,7 @@ updates:
       # Skipped, this one version: 7.2.0 reads two lines of a report as one,
       # which breaks our check tools, never what the app writes (#1065;
       # MAINTENANCE.md). Dependabot proposes the next release as usual.
+      # Like every rule here, it holds once main has it (the top of this file).
       - dependency-name: pypdf
         versions: ["7.2.0"]
 
