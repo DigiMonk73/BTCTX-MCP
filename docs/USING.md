@@ -250,6 +250,11 @@ entries come out right.
     the giver did), if you give it, starts the holding period, sets their
     place in Per-wallet FIFO's order and is Form 8949's date acquired; left
     blank, the deposit's date is used.
+    With a tax timezone of Pacific/Apia (Samoa) or Pacific/Fakaofo
+    (Tokelau), a date originally acquired of 30 December 2011 is counted
+    as the 31st: that day never happened there (their calendars went from
+    the 29th to the 31st). American Samoa's timezone (Pacific/Pago_Pago,
+    also listed as Pacific/Samoa and US/Samoa) kept the day.
   - **N/A** (no particular source) takes the basis you enter; its
     holding period starts on the deposit's date.
   - **Income**, **Interest** and **Reward** (mining, staking, a sign-up or

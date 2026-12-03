@@ -105,6 +105,11 @@ Deposit: External -> any account
     acquired_at sets the holding period and Form 8949's date acquired:
     coins held more than a year are long-term. Without it, BitcoinTX
     counts from the deposit, so say so if the user doesn't know it.
+    With a tax timezone of Pacific/Apia (Samoa) or Pacific/Fakaofo
+    (Tokelau), an acquired_at of 2011-12-30 is counted as the 31st: that
+    day never happened there (their calendars went from the 29th to the
+    31st). American Samoa's (Pacific/Pago_Pago, Pacific/Samoa, US/Samoa)
+    kept the day.
     MyBTC and Gift deposits REQUIRE cost_basis_usd; the ledger refuses
     them without one. If the user truly doesn't know it, 0 is allowed, but
     say that all of it becomes gain when sold, and let them choose.
