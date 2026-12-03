@@ -2,7 +2,7 @@
 IRS draft forms (services/reports/draft_forms.py): a year's drafts from the
 data folder's irs-draft-forms/<year>/ (a test install) or shipped as the
 app's preview (backend/assets/irs_templates/drafts/<year>/, offered until
-the year is over). Reports then offers that year and prints its Form 8949
+BitcoinTX has that year's final forms, #1114). Reports then offers that year and prints its Form 8949
 and Schedule D from them, every page marked DRAFT — DO NOT FILE. Only drafts
 of a year newer than the bundled ones, that say so on every page and have
 every field the app writes.
@@ -174,15 +174,15 @@ def test_the_shipped_preview_is_offered_during_its_year(auth_client, shipped):
     assert draft_forms.FOLDER_NAME not in get_template_path(YEAR, "f8949.pdf")
 
 
-def test_the_shipped_preview_ends_with_its_year(auth_client, shipped):
-    """From January 1 after its year the final forms can be out: nobody may
-    file the draft from an old version, so it's no longer offered."""
-    shipped(date(YEAR, 12, 31))
-    assert auth_client.get("/api/reports/years").json()["draft_years"] == [YEAR]
-    shipped(date(YEAR + 1, 1, 1))
-    years = auth_client.get("/api/reports/years").json()
-    assert (years["form_years"], years["draft_years"]) == (BUNDLED, [])
-    assert auth_client.get("/api/reports/irs_reports", params={"year": YEAR}).status_code == 400
+def test_the_shipped_preview_stays_after_its_year(auth_client, shipped):
+    """Until BitcoinTX has the year's final forms (the owner, 2026-12-03,
+    #1114): a draft is still useful if they are late. It ended on January 1
+    after its year before; test_drafts_after_the_year_1114.py has the rest."""
+    for day in (date(YEAR, 12, 31), date(YEAR + 1, 1, 1), date(YEAR + 2, 3, 1)):
+        shipped(day)
+        years = auth_client.get("/api/reports/years").json()
+        assert (years["form_years"], years["draft_years"]) == (BUNDLED + [YEAR], [YEAR])
+        assert draft_forms.FOLDER_NAME not in get_template_path(YEAR, "f8949.pdf")
 
 
 def test_a_test_install_s_drafts_come_before_the_shipped_ones(auth_client, with_drafts, shipped):
