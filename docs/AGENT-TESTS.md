@@ -607,7 +607,11 @@ Start from the `clean` snapshot.
   warning not to file it. **Export**: every page of the PDF says "DRAFT — DO
   NOT FILE" and none is the IRS's cover note ("the draft you are looking for
   begins on the next page"). From January 1 after its year, the year shows
-  "(no IRS forms yet)" and the note says to update BitcoinTX.
+  "(IRS forms come in a newer BitcoinTX)" and can't be chosen; chosen
+  first under another report, its note says "BitcoinTX has no IRS forms
+  for 2026 yet. A newer BitcoinTX brings the final ones once the IRS has
+  published them (usually in December or January): update when one is
+  offered." The year that has only begun shows "(no IRS forms yet)".
 - **RPT-4** Transaction History for 2023, 2024 and 2025. Expect the files
   `TransactionHistory_<year>.csv` with 6, 4 and 4 data rows.
   Then Transaction History 2023 with Format **PDF**: expect

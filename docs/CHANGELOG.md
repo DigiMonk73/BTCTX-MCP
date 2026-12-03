@@ -32,26 +32,37 @@ All notable changes to BitcoinTX are documented in this file.
   (`docs/USING.md`; Rev. Proc. 2024-28).
 
 ### Fixed
-- **Asked for a year's IRS forms that BitcoinTX doesn't have, the answer
-  now says what to do** (#1110). From 1 January 2027 (UTC) Reports no longer
+- **What BitcoinTX says for a year it has no IRS forms for, above all 2026
+  after 1 January** (#1110). From 1 January 2027 (UTC) Reports no longer
   offers 2026's IRS forms as the IRS's drafts, and the final 2026 forms
-  come in an update. The Reports screen already said so ("Update BitcoinTX
-  to get the final IRS forms for 2026…") and greyed the export. But a
-  Reports page left open over the new year, or one whose list of years
-  didn't load, could still ask for the forms, and showed BitcoinTX's
-  refusal: "Tax year 2026 not supported. Available years: [2024, 2025]".
-  The refusal now says what the screen says: "Update BitcoinTX to get the
-  final IRS forms for 2026 (the IRS usually publishes them in December or
-  January). The Complete Tax Report and Transaction History work for any
-  year."; for a year before BitcoinTX's forms, "IRS forms for 2023 aren't
-  in this version of BitcoinTX yet." and the same last sentence. Words
-  only: no forms were made before and none are now, the day the preview
-  ends is unchanged, and no figure moves. Tests now also pin what each
-  way to ask shows on both sides of 1 January: the draft, marked on every
-  page, until 31 December; from 1 January no draft, the Complete Tax
-  Report still made and saying "BitcoinTX has no IRS forms for 2026 yet,
-  so it fills none: a newer BitcoinTX may have them.", and the screen's
-  note.
+  come in a later BitcoinTX, once the IRS has published them. Until you
+  have that version, 2026 has no IRS forms, and three places said so
+  poorly:
+  - The note under the year said "Update BitcoinTX to get the final IRS
+    forms for 2026…", though the newest BitcoinTX may itself not have
+    them yet. It now says: "BitcoinTX has no IRS forms for 2026 yet. A
+    newer BitcoinTX brings the final ones once the IRS has published
+    them (usually in December or January): update when one is offered.
+    The Complete Tax Report and Transaction History work for any year."
+  - The list of years, with IRS Reports chosen, said only "2026 (no IRS
+    forms yet)". It now says "2026 (IRS forms come in a newer
+    BitcoinTX)".
+  - A Reports page left open over the new year, or one whose list of
+    years didn't load, could still ask for the forms, and showed
+    BitcoinTX's refusal: "Tax year 2026 not supported. Available years:
+    [2024, 2025]". The refusal now says what the note says.
+
+  Also: in January the same note told you to update for the forms of the
+  year that had only begun (2027's, a year early). It now says "The IRS
+  publishes them around the end of the year (usually in December or
+  January), and a newer BitcoinTX brings them then." And a year before
+  BitcoinTX's forms (2023) reads "BitcoinTX has no IRS forms for 2023.",
+  without "yet". Words only: no forms were made for such a year before
+  and none are now, the day the preview ends is unchanged, the Complete
+  Tax Report is made as always (it already said "BitcoinTX has no IRS
+  forms for 2026 yet, so it fills none: a newer BitcoinTX may have
+  them."), and no figure moves. Tests now pin what each way to ask shows
+  on both sides of 1 January.
 - **Matching a file's columns: the screen says when the header names a
   column twice** (#1054). An exchange's file whose header names a column
   the import reads more than once is refused, naming the column (#1033,

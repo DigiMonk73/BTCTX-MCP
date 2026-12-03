@@ -33,7 +33,7 @@ test("the tax year is a list from the first transaction to this year; IRS forms 
   await year.selectOption("2023");
   await page.getByLabel("IRS Reports (Form 8949, Schedule D, etc.)").check();
   await expect(year.locator('option[value="2023"]')).toBeDisabled();
-  await expect(page.getByText("IRS forms for 2023 aren't in this version of BitcoinTX yet.")).toBeVisible();
+  await expect(page.getByText("BitcoinTX has no IRS forms for 2023. The Complete Tax Report")).toBeVisible();
   await expect(page.getByRole("button", { name: "Export" })).toBeDisabled();
   await year.selectOption("2024");
   await expect(page.getByRole("button", { name: "Export" })).toBeEnabled();

@@ -260,11 +260,19 @@ def _verify_templates_exist(year: int):
 
 def no_forms(year: int) -> str:
     """Why a year has no IRS forms here and what to do, in the Reports
-    screen's own words (Reports.tsx): the screen shows this answer as it is
-    when the forms are asked for anyway, as from a page left open over the
-    end of a year's draft preview (#1110)."""
+    screen's own words (frontend/src/utils/irsForms.ts): the screen shows
+    this answer as it is when the forms are asked for anyway, as from a page
+    left open over the end of a year's draft preview (#1110).
+
+    A year that is over (by the preview's clock, UTC) and newer than the
+    bundled forms is never told to "update" alone: the newest BitcoinTX may
+    itself have no final forms yet. It names no version, date or year list.
+    """
     others = "The Complete Tax Report and Transaction History work for any year."
-    if year > max(get_supported_years(), default=0):
-        return (f"Update BitcoinTX to get the final IRS forms for {year} (the IRS usually publishes them in "
-                f"December or January). {others}")
-    return f"IRS forms for {year} aren't in this version of BitcoinTX yet. {others}"
+    if year <= max(get_supported_years(), default=0):
+        return f"BitcoinTX has no IRS forms for {year}. {others}"
+    if year < draft_forms.today().year:
+        return (f"BitcoinTX has no IRS forms for {year} yet. A newer BitcoinTX brings the final ones once the IRS "
+                f"has published them (usually in December or January): update when one is offered. {others}")
+    return (f"BitcoinTX has no IRS forms for {year} yet. The IRS publishes them around the end of the year "
+            f"(usually in December or January), and a newer BitcoinTX brings them then. {others}")

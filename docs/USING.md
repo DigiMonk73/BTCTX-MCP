@@ -542,9 +542,13 @@ Two more limits:
 
 Each year's final IRS forms come in an update once the IRS publishes them;
 until then, the IRS's draft of that year is a preview, marked DRAFT — DO
-NOT FILE. A year older than the forms BitcoinTX has is marked "(no IRS
-forms yet)" too: for it, the Complete Tax Report has every figure Form
-8949 needs, for your tax professional or tax software.
+NOT FILE, offered until January 1 after the year. From then until you
+have a BitcoinTX with the final forms, the year is marked "(IRS forms come
+in a newer BitcoinTX)": update when one is offered. The newest BitcoinTX
+may not have them yet if the IRS is late. A year older than the forms
+BitcoinTX has is marked "(no IRS forms yet)", as is the year that has only
+begun. For any year without forms, the Complete Tax Report has every
+figure Form 8949 needs, for your tax professional or tax software.
 
 ## Imports and the CSV export
 
