@@ -120,10 +120,11 @@ the rules.
      for that job's sake (a later re-run for another job runs it
      again too, and it fails the same way, harmlessly), say on the
      release's issue which files PyPI has, and go on: the tag, the
-     release and the mirror don't wait for PyPI. A source archive that
-     is missing isn't added by hand: no token exists, and PyPI trusts
-     only this workflow. With nothing there, the failure was another
-     one: read it.
+     release and the mirror don't wait for PyPI. The run stays red
+     though the release is complete. A source archive that is missing
+     isn't added by hand: no token exists, and PyPI trusts only this
+     workflow. With nothing there, the failure was another one: read
+     it.
 4. Once Start9 has forked the mirror, a release reaches them **only as a
    pull request** from the mirror's `main` to their fork: nobody but Start9
    can change the fork, and the mirror is never edited by hand. The release

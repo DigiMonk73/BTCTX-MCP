@@ -194,7 +194,7 @@ export const current = VersionInfo.of({
 
 - **Projekty IRS zostają, dopóki BitcoinTX nie będzie miał ostatecznych formularzy.** IRS nie opublikował jeszcze ostatecznego formularza 8949 ani Schedule D na 2026 r., więc Reports oferuje projekty IRS, oznaczone DRAFT — DO NOT FILE na każdej stronie. Teraz oferuje je także po 1 stycznia, dopóki nie masz BitcoinTX z ostatecznymi formularzami: projekt nadal się przydaje, jeśli ostateczne formularze się spóźniają. Nigdy nie składaj projektu. Gdy rok się skończy, Reports mówi, że formularze to wciąż projekty.
 - Nowszy BitcoinTX przyniesie ostateczne formularze, gdy IRS je opublikuje (zwykle w grudniu lub styczniu): zaktualizuj, gdy zostanie zaoferowany.
-- BitcoinTX niezaktualizowany do tej wersji 1 stycznia (UTC: wieczorem 31 grudnia w obu Amerykach) przestaje oferować projekty na 2026 r. i od tego dnia nie ma formularzy IRS na 2026 r., dopóki nie zostanie zaktualizowany.
+- BitcoinTX niezaktualizowany do tej wersji przestaje 1 stycznia (UTC: wieczorem 31 grudnia w obu Amerykach) oferować projekty na 2026 r. i od tego dnia nie ma formularzy IRS na 2026 r., dopóki nie zostanie zaktualizowany.
 - Complete Tax Report i Transaction History działają dla każdego roku.
 
 **Nowości**
