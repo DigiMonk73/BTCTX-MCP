@@ -195,6 +195,37 @@ def test_dependabot_keeps_the_base_images_within_their_series():
     assert named == {node}
 
 
+def test_a_skipped_python_release_is_named_and_has_its_row():
+    """A skip (MAINTENANCE.md, "When an update breaks something") names the
+    versions that break: one exact release, or everything from a version up.
+    Never the package as a whole, an update type or a shortened version
+    ("7.2", "7.x"), which would hold back a whole line of releases: the next
+    release must still come (#1065). Each has its row in "Deferred upgrades",
+    which says when to take it, and the guide says from when a rule holds."""
+    entries = (ROOT / ".github/dependabot.yml").read_text().split("\n  - package-ecosystem: ")[1:]
+    guide = (ROOT / "docs/MAINTENANCE.md").read_text()
+    deferred = guide.split("\n### Deferred upgrades\n", 1)[1].split("\n## ", 1)[0]
+    skipped = {}
+    for entry in entries:
+        if entry.split("\n", 1)[0] not in ("uv", "pip") or "\n    ignore:\n" not in entry:
+            continue
+        rules = re.split(r"\n      - dependency-name: ", entry.split("\n    ignore:\n", 1)[1])
+        for rule in rules[1:]:
+            name, _, rest = rule.partition("\n")
+            settings = [line.strip() for line in rest.splitlines() if line.strip() and not line.strip().startswith("#")]
+            assert len(settings) == 1 and settings[0].startswith("versions: ["), f"{name}: a skip names its versions, and only them"
+            skipped[name] = re.findall(r'"([^"]+)"', settings[0])
+            assert skipped[name], name
+            for version in skipped[name]:
+                assert re.fullmatch(r"\d+\.\d+\.\d+|>=\d+(\.\d+){1,2}", version), f"{name}: {version} is neither one exact release nor a version and up"
+            assert f"\n| `{name}` |" in deferred, f"{name} is skipped in dependabot.yml: give it a row in Deferred upgrades"
+    assert skipped == {"sqlalchemy": [">=2.1"], "pypdf": ["7.2.0"]}  # a new skip: its row, its issue, then here
+    # The lock never sits on a release that is skipped
+    pins = {m[1].lower(): m[2] for m in re.finditer(r"^([A-Za-z0-9_.-]+)(?:\[[^\]]*\])?==([^\s;]+)", (ROOT / "backend/requirements.in").read_text(), re.M)}
+    assert pins["pypdf"] != "7.2.0" and Version(pins["sqlalchemy"]) < Version("2.1")
+    assert "**The rule holds only once `main` has it**" in guide
+
+
 def test_the_image_runs_the_python_ci_names():
     """The image's Python is the newest the test matrix runs, and every
     workflow job that sets up one Python sets up that one (#425): the smoke,

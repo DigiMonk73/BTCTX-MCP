@@ -330,6 +330,23 @@ A failing check stops the merge; find out why before anything else.
   "Unblock when" condition, and open an issue labelled `claude` that links
   both. In a grouped pull request, ignore only the package that broke: the
   rest of the group comes back the next month.
+  **The rule holds only once `main` has it**, usually at the next release
+  ("Dependabot", above: GitHub reads the file from `main`). Until then
+  Dependabot proposes the skipped version again, within minutes of each
+  merge into `develop` that changes that folder's requirements: pypdf
+  7.2.0 came back twice that way (#1072, #1105) while its rule was on
+  `develop` alone. So, in the meantime: leave Dependabot's pull request
+  for it open, labelled `do-not-merge` with a comment that says why
+  (Dependabot keeps one per group and replaces it itself when `develop`
+  moves; closing a grouped one ignores nothing, as Dependabot says when
+  you do). Never answer it with "@dependabot ignore … minor version" or
+  "@dependabot ignore <package>": those skip a whole line of releases or
+  the package, and are kept by GitHub, outside this file. Once `main`
+  has the rule, comment "@dependabot recreate" on that pull request:
+  Dependabot works it out again under the rule, and should close it
+  when nothing is left to propose (GitHub's guide doesn't promise it:
+  if it stays, close it by hand). The next monthly run is the proof:
+  the skipped version is not in it.
 - **It would change tax figures or forms:** the owner decides, with the
   before-and-after comparison in front of them.
 
@@ -424,8 +441,9 @@ WebKit's suite runs on a Mac only from macOS 15
 ### Deferred upgrades
 
 Each was skipped deliberately; revisit when the unblock condition is met.
-Dependabot ignores each (`.github/dependabot.yml`); drop its rule when you
-take the upgrade.
+Dependabot ignores each (`.github/dependabot.yml`, once `main` has the
+rule: "When an update breaks something"); drop its rule when you take the
+upgrade.
 
 | Package | Deferred to | Why | Unblock when |
 |---------|-------------|-----|--------------|
