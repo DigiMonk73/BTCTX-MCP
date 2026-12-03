@@ -518,11 +518,13 @@ All notable changes to BitcoinTX are documented in this file.
   library's own name on each request, `python-httpx/0.29.0` where it said
   `0.28.1`: the same for every install of a BitcoinTX release, as before.
   uvicorn 0.55.0 needs Python 3.11 or later, which BitcoinTX has asked for
-  since #546. Its other changes are in parts BitcoinTX leaves off or
-  doesn't have: the access log (it now prints a request's address as the
-  browser sent it; off on every edition, `test_privacy.py`), WebSockets,
-  its optional readers (`httptools`, HTTP/2) and its `--workers`,
-  `--reload` and `--header` options. Its version now lives in a module of
+  since #546. The wait for open requests when the server stops is
+  written differently and is the same wait. Its other changes are in
+  parts BitcoinTX leaves off or doesn't have: the access log (it now
+  prints a request's address as the browser sent it; off in Docker, on
+  StartOS and in the Mac app, `test_privacy.py`), WebSockets, its
+  optional readers (`httptools`, HTTP/2) and its `--workers`, `--reload`
+  and `--header` options. Its version now lives in a module of
   its own, which a program frozen with the Mac app's PyInstaller finds
   without a new `hiddenimports` line (tried on a small server, which
   answered on a socket handed to it, as the Mac app's is). No figure
