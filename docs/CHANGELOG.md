@@ -389,6 +389,14 @@ All notable changes to BitcoinTX are documented in this file.
   pins.
 
 ### Documentation
+- **2.0.3's two security fixes are named, now that their advisories are
+  published** (for #1032). Both advisories were published on 2026-12-03,
+  once 2.0.3 was out: GHSA-6239-49g9-f2wr (the copies BitcoinTX makes
+  before an AI change) and GHSA-rg8p-vrmr-3v47 (a request that holds more
+  than BitcoinTX reads). 2.0.3's two entries below now name them, and
+  `docs/MAINTENANCE-LEAD.md` no longer speaks of them as still to be
+  published. `docs/ROADMAP.md` says the final 2026 IRS forms are planned
+  for 2.0.5 (#949). Words only.
 - **How to judge an `npm audit` finding in the StartOS package** (for
   #1032; `docs/STARTOS-PACKAGE.md`, "Bumping the SDK"): whether the module
   is in the built package, whether anything in it can reach the module,
@@ -762,7 +770,9 @@ later update).
   copy. So for a day, an entry you make that an AI change removes or
   changes in a later clock hour stays in a copy as you made it. They
   stay in the database's `backups` folder, as before; your own changes
-  make none.
+  make none. Security advisory
+  [GHSA-6239-49g9-f2wr](https://github.com/DigiMonk73/BTCTX-MCP/security/advisories/GHSA-6239-49g9-f2wr),
+  published on 2026-12-03, says what this guards against.
 
 - **A request is refused when it holds more than BitcoinTX reads**: its
   lists more than 10,000 items in all, or an object more than 1,000
@@ -770,7 +780,9 @@ later update).
   levels deep already is. A refusal lists its first 100 errors, then how
   many more, and no longer quotes a whole row back. A file's import sends
   at most 10,000 rows; an AI app sending more items than the limit is
-  told to send fewer at a time.
+  told to send fewer at a time. Security advisory
+  [GHSA-rg8p-vrmr-3v47](https://github.com/DigiMonk73/BTCTX-MCP/security/advisories/GHSA-rg8p-vrmr-3v47),
+  published on 2026-12-03, says what this guards against.
 
 - **Changing a priced deposit to MyBTC or Gift asks for what the coins
   cost** (#955, the owner's decision, 2026-11-14). A bitcoin deposit
