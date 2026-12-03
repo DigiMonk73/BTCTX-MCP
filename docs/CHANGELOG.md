@@ -448,11 +448,30 @@ All notable changes to BitcoinTX are documented in this file.
   check tools' reading of a report (11 tests,
   `scripts/equivalence_check.py`, the release tests' reading of a
   report's cover), never what the app writes. It was reported to pypdf's
-  developers, Dependabot ignores that one version, and
+  developers, a rule tells Dependabot to ignore that one version (it
+  holds once `main` has it: "Why Dependabot still proposed pypdf 7.2.0",
+  below), and
   `docs/MAINTENANCE.md`'s "Deferred upgrades" says when to take the next.
   Also taken: docker/login-action v4.8.0 (#1027), which runs only when an
   image is published, and jsdom 31.0.1 (#1025), used only by the
   frontend's unit tests.
+- **Why Dependabot still proposed pypdf 7.2.0: the skip was not yet on
+  `main`** (for #1065). The rule above was written on `develop`, and
+  GitHub reads Dependabot's settings only from `main`, which takes
+  `develop` at a release. So Dependabot never saw it, and proposed
+  7.2.0 twice more (#1072, #1105), each time within three minutes of a
+  merge into `develop` that changed `backend/`'s requirements, not on
+  its monthly run. The rule itself is right: Dependabot reads
+  `versions: ["7.2.0"]` as that one release, and the older rule beside
+  it (`sqlalchemy`, `">=2.1"`, on `main`) has held in the same grouped
+  updates. Nothing about it changes but its comment;
+  `docs/MAINTENANCE.md` now says what to do between writing a skip and
+  the release that makes it hold (take the group's other updates in a
+  pull request of our own; leave Dependabot's, with the skipped version
+  alone, open and marked not to merge; never ignore a whole line of
+  releases by a comment), and a test keeps every Python skip to named
+  versions, with its row in "Deferred upgrades". The lock is as it was:
+  pypdf 7.1.1.
 - **A security fix in a tool the frontend's checks use: cross-spawn
   7.1.2** (for #1032). On 1 December an advisory was published for
   cross-spawn 7.0.0 to 7.0.6 (GHSA-ghv9-86vm-4v8m, critical: a command
