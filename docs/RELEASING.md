@@ -107,6 +107,21 @@ the rules.
      2.0.1: the PyPI and release jobs passed on the third try, with the
      first try's Mac and StartOS builds): re-run as above once it
      answers.
+   - **The PyPI job fails with "File already exists"** (#1108; not seen
+     so far): an earlier try uploaded the connector's wheel, or the
+     wheel and the source archive, before it failed. The upload is that
+     job's last step and sends the wheel first; a re-run builds both
+     again, never byte for byte the same, and PyPI refuses a file's
+     name a second time with other content. So the re-run is safe
+     (nothing is published twice, nothing on PyPI is replaced) but
+     can't pass. Look at the version's files on
+     pypi.org/project/btctx-mcp: with the wheel there, the connector is
+     published (`uvx` and `pip` install the wheel), so don't re-run
+     that job again, say on the release's issue which files PyPI has,
+     and go on: the tag, the release and the mirror don't wait for
+     PyPI. A source archive that is missing can't be added by hand:
+     PyPI trusts only this workflow. With nothing there, the failure
+     was another one: read it.
 4. Once Start9 has forked the mirror, a release reaches them **only as a
    pull request** from the mirror's `main` to their fork: nobody but Start9
    can change the fork, and the mirror is never edited by hand. The release
