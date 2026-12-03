@@ -335,18 +335,25 @@ A failing check stops the merge; find out why before anything else.
   Dependabot proposes the skipped version again, within minutes of each
   merge into `develop` that changes that folder's requirements: pypdf
   7.2.0 came back twice that way (#1072, #1105) while its rule was on
-  `develop` alone. So, in the meantime: leave Dependabot's pull request
-  for it open, labelled `do-not-merge` with a comment that says why
-  (Dependabot keeps one per group and replaces it itself when `develop`
-  moves; closing a grouped one ignores nothing, as Dependabot says when
-  you do). Never answer it with "@dependabot ignore … minor version" or
-  "@dependabot ignore <package>": those skip a whole line of releases or
-  the package, and are kept by GitHub, outside this file. Once `main`
-  has the rule, comment "@dependabot recreate" on that pull request:
-  Dependabot works it out again under the rule, and should close it
-  when nothing is left to propose (GitHub's guide doesn't promise it:
-  if it stays, close it by hand). The next monthly run is the proof:
-  the skipped version is not in it.
+  `develop` alone. In that time the skipped version rides in the same
+  grouped pull request as the month's good updates, so the rest of the
+  group does not come back without it: take the others in a pull
+  request of our own (as #1104 took httpx and uvicorn), then leave
+  Dependabot's, with only the skipped version left, open and labelled
+  `do-not-merge`, with a comment that says why (Dependabot keeps one per
+  group and updates or replaces it itself when `develop` moves; closing
+  a grouped one ignores nothing, as Dependabot says when you do). Never
+  answer it with "@dependabot ignore … minor version" or "@dependabot
+  ignore <package>": those skip a whole line of releases or the
+  package, and are kept by GitHub, outside this file. Once `main` has
+  the rule, look at that pull request first: Dependabot may already
+  have closed or rewritten it. If it is still open, comment
+  "@dependabot recreate" on it: Dependabot works it out again under the
+  rule, and should close it when nothing is left to propose (GitHub's
+  guide doesn't promise it: if it stays, close it by hand). The proof
+  is Dependabot's next run for that folder, the monthly one or the
+  first merge into `develop` that changes its requirements: the skipped
+  version is not in it.
 - **It would change tax figures or forms:** the owner decides, with the
   before-and-after comparison in front of them.
 

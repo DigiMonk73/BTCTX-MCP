@@ -434,10 +434,12 @@ All notable changes to BitcoinTX are documented in this file.
   it (`sqlalchemy`, `">=2.1"`, on `main`) has held in the same grouped
   updates. Nothing about it changes but its comment;
   `docs/MAINTENANCE.md` now says what to do between writing a skip and
-  the release that makes it hold (leave Dependabot's pull request open,
-  marked not to merge; never ignore a whole line of releases by a
-  comment), and a test keeps every Python skip to named versions, with
-  its row in "Deferred upgrades". The lock is as it was: pypdf 7.1.1.
+  the release that makes it hold (take the group's other updates in a
+  pull request of our own; leave Dependabot's, with the skipped version
+  alone, open and marked not to merge; never ignore a whole line of
+  releases by a comment), and a test keeps every Python skip to named
+  versions, with its row in "Deferred upgrades". The lock is as it was:
+  pypdf 7.1.1.
 - **A security fix in a tool the frontend's checks use: cross-spawn
   7.1.2** (for #1032). On 1 December an advisory was published for
   cross-spawn 7.0.0 to 7.0.6 (GHSA-ghv9-86vm-4v8m, critical: a command

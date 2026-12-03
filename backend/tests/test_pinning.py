@@ -195,34 +195,63 @@ def test_dependabot_keeps_the_base_images_within_their_series():
     assert named == {node}
 
 
+def python_skips(dependabot: str) -> dict[str, list[str]]:
+    """Each package a `uv` or `pip` entry of dependabot.yml ignores, with its rule's settings, comments left out."""
+    skips: dict[str, list[str]] = {}
+    for entry in dependabot.split("\n  - package-ecosystem: ")[1:]:
+        if entry.split("\n", 1)[0] not in ("uv", "pip") or "\n    ignore:\n" not in entry:
+            continue
+        # The ignore block ends at the entry's next setting; a rule needs no comment above it to count
+        block = re.split(r"\n    (?=\S)", entry.split("\n    ignore:", 1)[1])[0]
+        for rule in re.split(r"\n      - dependency-name: ", block)[1:]:
+            name, _, rest = rule.partition("\n")
+            settings = [line.strip() for line in rest.splitlines() if line.strip() and not line.strip().startswith("#")]
+            skips.setdefault(name.strip(), []).extend(settings or ["(the whole package)"])
+    return skips
+
+
+def test_a_skip_is_read_with_or_without_a_comment_above_it():
+    """The reader itself: a first rule with no comment, a bare package name, and a setting after the block."""
+    example = (
+        "version: 2\nupdates:\n"
+        "  - package-ecosystem: pip\n    directory: /a\n    ignore:\n"
+        "      - dependency-name: one\n"
+        "      # why\n      - dependency-name: two\n        versions: [\"1.2.3\"]\n"
+        "      - dependency-name: three\n        update-types: [\"version-update:semver-minor\"]\n"
+        "    allow:\n      - dependency-name: four\n"
+        "  - package-ecosystem: npm\n    directory: /b\n    ignore:\n      - dependency-name: five\n"
+    )
+    assert python_skips(example) == {
+        "one": ["(the whole package)"],
+        "two": ['versions: ["1.2.3"]'],
+        "three": ['update-types: ["version-update:semver-minor"]'],
+    }
+
+
 def test_a_skipped_python_release_is_named_and_has_its_row():
     """A skip (MAINTENANCE.md, "When an update breaks something") names the
     versions that break: one exact release, or everything from a version up.
-    Never the package as a whole, an update type or a shortened version
-    ("7.2", "7.x"), which would hold back a whole line of releases: the next
-    release must still come (#1065). Each has its row in "Deferred upgrades",
-    which says when to take it, and the guide says from when a rule holds."""
-    entries = (ROOT / ".github/dependabot.yml").read_text().split("\n  - package-ecosystem: ")[1:]
+    Never the package as a whole, an update type or a release line ("7.2.*"),
+    each of which holds back releases that may be fine: the next release must
+    still come (#1065). A shortened version ("7.2") is refused too: it can be
+    read either way. Each has its row in "Deferred upgrades", which says when
+    to take it, the pin is not on a skipped release, and the guide says from
+    when a rule holds."""
     guide = (ROOT / "docs/MAINTENANCE.md").read_text()
     deferred = guide.split("\n### Deferred upgrades\n", 1)[1].split("\n## ", 1)[0]
-    skipped = {}
-    for entry in entries:
-        if entry.split("\n", 1)[0] not in ("uv", "pip") or "\n    ignore:\n" not in entry:
-            continue
-        rules = re.split(r"\n      - dependency-name: ", entry.split("\n    ignore:\n", 1)[1])
-        for rule in rules[1:]:
-            name, _, rest = rule.partition("\n")
-            settings = [line.strip() for line in rest.splitlines() if line.strip() and not line.strip().startswith("#")]
-            assert len(settings) == 1 and settings[0].startswith("versions: ["), f"{name}: a skip names its versions, and only them"
-            skipped[name] = re.findall(r'"([^"]+)"', settings[0])
-            assert skipped[name], name
-            for version in skipped[name]:
-                assert re.fullmatch(r"\d+\.\d+\.\d+|>=\d+(\.\d+){1,2}", version), f"{name}: {version} is neither one exact release nor a version and up"
-            assert f"\n| `{name}` |" in deferred, f"{name} is skipped in dependabot.yml: give it a row in Deferred upgrades"
-    assert skipped == {"sqlalchemy": [">=2.1"], "pypdf": ["7.2.0"]}  # a new skip: its row, its issue, then here
-    # The lock never sits on a release that is skipped
-    pins = {m[1].lower(): m[2] for m in re.finditer(r"^([A-Za-z0-9_.-]+)(?:\[[^\]]*\])?==([^\s;]+)", (ROOT / "backend/requirements.in").read_text(), re.M)}
-    assert pins["pypdf"] != "7.2.0" and Version(pins["sqlalchemy"]) < Version("2.1")
+    pins = {m[1].lower(): Version(m[2]) for m in re.finditer(r"^([A-Za-z0-9_.-]+)(?:\[[^\]]*\])?==([^\s;]+)", (ROOT / "backend/requirements.in").read_text(), re.M)}
+    skips = python_skips((ROOT / ".github/dependabot.yml").read_text())
+    for name, settings in skips.items():
+        assert len(settings) == 1 and settings[0].startswith("versions: ["), f"{name}: a skip names its versions, and only them, once"
+        versions = re.findall(r'"([^"]+)"', settings[0])
+        assert versions, name
+        for version in versions:
+            assert re.fullmatch(r"\d+\.\d+\.\d+|>=\d+(\.\d+){1,2}", version), f"{name}: {version} is neither one exact release nor a version and up"
+            if name in pins:
+                skipped = pins[name] >= Version(version[2:]) if version.startswith(">=") else pins[name] == Version(version)
+                assert not skipped, f"{name} is pinned to {pins[name]}, which {version} skips"
+        assert f"\n| `{name}` |" in deferred, f"{name} is skipped in dependabot.yml: give it a row in Deferred upgrades"
+    assert set(skips) == {"sqlalchemy", "pypdf"}  # a new skip: its issue and its row, then here
     assert "**The rule holds only once `main` has it**" in guide
 
 
