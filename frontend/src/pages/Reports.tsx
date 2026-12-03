@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import api, { downloadPdfWithAxios } from "../api";
 import { useToast } from "../contexts/useToast";
 import { downloadFile, isDesktopApp } from "../utils/desktopDownload";
-import { noFormsLabel, noFormsNote } from "../utils/irsForms";
+import { draftLabel, draftNote, noFormsLabel, noFormsNote } from "../utils/irsForms";
 import { reportErrorMessage } from "../utils/reportError";
 import { DISCLAIMER } from "../utils/disclaimer";
 import "../styles/reports.css";
@@ -143,7 +143,7 @@ const Reports: React.FC = () => {
                 <option key={y} value={String(y)} disabled={!hasForms(y)}>
                   {y}
                   {hasForms(y)
-                    ? isDraft(y) ? " – IRS draft (preview, not for filing)" : ""
+                    ? isDraft(y) ? draftLabel(y, years) : ""
                     : noFormsLabel(y, years)}
                 </option>
               ))}
@@ -171,11 +171,9 @@ const Reports: React.FC = () => {
             {noFormsNote(Number(taxYear), years)}
           </p>
         )}
-        {taxYear !== "" && isDraft(Number(taxYear)) && (
+        {taxYear !== "" && years && isDraft(Number(taxYear)) && (
           <p className="note note-warning" role="status">
-            Preview: these are the IRS's draft {taxYear} forms, marked DRAFT — DO NOT FILE on every
-            page. Don't file them: update BitcoinTX for the final forms once the IRS publishes them. The
-            preview ends on January 1, {Number(taxYear) + 1}.
+            {draftNote(Number(taxYear), years)}
           </p>
         )}
 
