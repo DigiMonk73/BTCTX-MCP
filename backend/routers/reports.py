@@ -248,19 +248,23 @@ def get_template_path(year: int, form_name: str) -> str:
     if not os.path.exists(template_path):
         template_path = draft_forms.template_path(year, form_name, get_supported_years()) or template_path
     if not os.path.exists(template_path):
-        supported = get_form_years()
-        raise HTTPException(
-            status_code=400,
-            detail=f"No {form_name} template available for tax year {year}. Supported years: {supported}"
-        )
+        raise HTTPException(status_code=400, detail=no_forms(year))
     return template_path
 
 
 def _verify_templates_exist(year: int):
     """400 unless the year has IRS templates."""
-    supported = get_form_years()
-    if year not in supported:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Tax year {year} not supported. Available years: {supported}"
-        )
+    if year not in get_form_years():
+        raise HTTPException(status_code=400, detail=no_forms(year))
+
+
+def no_forms(year: int) -> str:
+    """Why a year has no IRS forms here and what to do, in the Reports
+    screen's own words (Reports.tsx): the screen shows this answer as it is
+    when the forms are asked for anyway, as from a page left open over the
+    end of a year's draft preview (#1110)."""
+    others = "The Complete Tax Report and Transaction History work for any year."
+    if year > max(get_supported_years(), default=0):
+        return (f"Update BitcoinTX to get the final IRS forms for {year} (the IRS usually publishes them in "
+                f"December or January). {others}")
+    return f"IRS forms for {year} aren't in this version of BitcoinTX yet. {others}"

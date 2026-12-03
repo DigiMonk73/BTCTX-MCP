@@ -24,6 +24,9 @@ from backend.tests.test_draft_forms import BUNDLED, REAL_SHIPPED, SHIPPED_YEARS,
 
 LAST_DAY, CUT_OFF = date(YEAR, 12, 31), date(YEAR + 1, 1, 1)
 NO_FORMS_YET = f"BitcoinTX has no IRS forms for {YEAR} yet, so it fills none: a newer BitcoinTX may have them."
+OTHER_REPORTS = "The Complete Tax Report and Transaction History work for any year."
+UPDATE = (f"Update BitcoinTX to get the final IRS forms for {YEAR} (the IRS usually publishes them in December or "
+          f"January). {OTHER_REPORTS}")  # the Reports screen's own note (Reports.tsx)
 THE_DRAFTS = f"The {YEAR} forms are the IRS's drafts, marked DRAFT — DO NOT FILE: file on the final forms, with the same figures."
 
 
@@ -93,6 +96,30 @@ def test_from_the_cut_off_the_year_has_no_forms_and_no_draft(on):
     r = forms(client)
     assert r.status_code == 400 and r.headers["content-type"] == "application/json"
     assert draft_forms.template_path(YEAR, "f8949.pdf", BUNDLED) is None
+
+
+def test_asked_for_anyway_the_forms_are_refused_in_the_screens_words(on):
+    """A page left open over the cut-off, or a year list that didn't load,
+    still asks: the screen shows this answer as it is."""
+    assert forms(on(CUT_OFF)).json() == {"detail": UPDATE}
+
+
+def test_a_year_before_bitcointxs_forms_is_refused_in_the_screens_words(on):
+    older = min(BUNDLED) - 1
+    assert forms(on(CUT_OFF), older).json() == {
+        "detail": f"IRS forms for {older} aren't in this version of BitcoinTX yet. {OTHER_REPORTS}"}
+
+
+def test_a_form_gone_between_the_check_and_the_fill_is_refused_the_same(on):
+    """The cut-off can pass between the route's two looks at the year."""
+    from fastapi import HTTPException
+
+    from backend.routers.reports import get_template_path
+
+    on(CUT_OFF)
+    with pytest.raises(HTTPException) as refused:
+        get_template_path(YEAR, "f8949.pdf")
+    assert (refused.value.status_code, refused.value.detail) == (400, UPDATE)
 
 
 def test_the_complete_tax_report_is_still_made_and_says_so(on):
