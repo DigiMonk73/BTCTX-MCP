@@ -250,6 +250,9 @@ entries come out right.
     the giver did), if you give it, starts the holding period, sets their
     place in Per-wallet FIFO's order and is Form 8949's date acquired; left
     blank, the deposit's date is used.
+    In Samoa's and Tokelau's timezones 30 December 2011 never happened
+    (their calendars went from the 29th to the 31st), so that date is
+    counted as the 31st.
   - **N/A** (no particular source) takes the basis you enter; its
     holding period starts on the deposit's date.
   - **Income**, **Interest** and **Reward** (mining, staking, a sign-up or

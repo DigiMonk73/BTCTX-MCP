@@ -341,6 +341,17 @@ All notable changes to BitcoinTX are documented in this file.
   Review doesn't remind you of a coin choice
   saved later the same day, though the regulation speaks of the date and
   time the coins left.
+- **A date originally acquired of 30 December 2011 in Samoa's or Tokelau's
+  timezone** (#1036). Those two left that day out: their calendars went
+  from the 29th to the 31st. With a tax timezone of Pacific/Apia or
+  Pacific/Fakaofo, BitcoinTX counts a date originally acquired of
+  2011-12-30 as the 31st, in every version: the holding period and Form
+  8949's date acquired start from the 31st, so a sale of those coins on 31
+  December 2012 is short-term. No other date and no other timezone does
+  this (American Samoa's, Pacific/Pago_Pago, kept the day). It is left as
+  it is, since no moment in those two timezones is on that day; the guide
+  (`docs/USING.md`, "Deposit") and the AI connector's guide now say it, and
+  tests pin it. No figure changes.
 
 ### Development
 - **How we post on GitHub, rollback points, and how a release reaches
