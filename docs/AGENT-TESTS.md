@@ -601,17 +601,23 @@ Start from the `clean` snapshot.
   Part II. Column (f) is blank.
 - **RPT-3** The same for 2025. Expect: box H ticked on Part I and box L
   on Part II, with the 2025 rows and lines above.
-- **RPT-3b** The draft preview (until January 1 after the preview's year;
-  in 2026: the 2026 draft). With **IRS Reports** selected, the year shows as
+- **RPT-3b** The draft preview (the 2026 draft, until a BitcoinTX with the
+  final 2026 forms). With **IRS Reports** selected, the year shows as
   "2026 – IRS draft (preview, not for filing)" and choosing it shows the
-  warning not to file it. **Export**: every page of the PDF says "DRAFT — DO
-  NOT FILE" and none is the IRS's cover note ("the draft you are looking for
-  begins on the next page"). From January 1 after its year, the year shows
-  "(IRS forms come in a newer BitcoinTX)" and can't be chosen; chosen
-  first under another report, its note says "BitcoinTX has no IRS forms
-  for 2026 yet. A newer BitcoinTX brings the final ones once the IRS has
+  warning not to file it, which names no day the preview ends. **Export**:
+  every page of the PDF says "DRAFT — DO NOT FILE" and none is the IRS's
+  cover note ("the draft you are looking for begins on the next page").
+  Once 2026 is over (the list's first year is a later one) the draft is
+  still offered and exports the same: the year shows as "2026 – still the
+  IRS's draft (not for filing)" and the warning begins "These are still
+  the IRS's draft 2026 forms" and ends "update when one is offered." The
+  year that has only begun shows "(no IRS forms yet)" and can't be
+  chosen. A year that is over with neither final forms nor a draft shows
+  "(IRS forms come in a newer BitcoinTX)"; chosen first under another
+  report, its note begins "BitcoinTX has no IRS forms for" that year
+  "yet. A newer BitcoinTX brings the final ones once the IRS has
   published them (usually in December or January): update when one is
-  offered." The year that has only begun shows "(no IRS forms yet)".
+  offered."
 - **RPT-4** Transaction History for 2023, 2024 and 2025. Expect the files
   `TransactionHistory_<year>.csv` with 6, 4 and 4 data rows.
   Then Transaction History 2023 with Format **PDF**: expect

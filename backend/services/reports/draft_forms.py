@@ -6,10 +6,12 @@ From two places, a test install's first:
 - the data folder (DATABASE_FILE's), irs-draft-forms/<year>/f8949.pdf and
   f1040sd.pdf, put there by `python -m backend.cli install-draft-forms`;
 - the preview shipped with the app, backend/assets/irs_templates/drafts/
-  <year>/ (the owner's decision, #53). It is offered only until January 1
-  after its year, so nobody files a draft from an old version once the
-  final forms can be out; then Reports says a newer BitcoinTX brings them
-  (routers/reports.py, no_forms).
+  <year>/ (the owner's decision, #53). It stays offered until BitcoinTX
+  has that year's final forms (the owner, 2026-12-03, #1114: a draft is
+  still useful if the final forms are late); it ended on January 1 after
+  its year before. Once the year is over, Reports and the Complete Tax
+  Report say the forms are still drafts and that a newer BitcoinTX brings
+  the final ones.
 A year with final forms ignores its drafts, so the yearly update replaces
 them (docs/IRS_ANNUAL_FORM_UPDATE.md).
 
@@ -78,6 +80,7 @@ def first_form_page(path: Path) -> int:
 
 
 def today() -> date:
+    """The day (UTC) that says whether a year without forms is over (routers/reports.py, no_forms)."""
     return datetime.now(timezone.utc).date()
 
 
@@ -94,13 +97,12 @@ def template_path(year: int, form_name: str, bundled: list[int]) -> str | None:
 
 def _drafts(bundled: list[int]) -> dict[int, Path]:
     """Year -> the folder of its checked drafts: a test install's, else the
-    shipped preview until its year is over."""
+    shipped preview. Each stays until the year has bundled forms (#1114)."""
     newest = max(bundled, default=0)
     found: dict[int, Path] = {}
-    for base, until_year_end in ((folder(), False), (SHIPPED_DIR, True)):
+    for base in (folder(), SHIPPED_DIR):
         for year, path in _year_folders(base):
-            over = until_year_end and today() >= date(year + 1, 1, 1)
-            if year > newest and year not in found and not over and _usable(year, path):
+            if year > newest and year not in found and _usable(year, path):
                 found[year] = path
     return found
 

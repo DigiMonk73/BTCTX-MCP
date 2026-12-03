@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
-// Reports, for a year this version has no IRS forms for (#1110). Above all
-// the year whose shipped preview of the IRS's drafts has ended (1 January
-// after the year) before a version with its final forms is installed: the
-// screen says a newer BitcoinTX brings them and to update when one is
-// offered, never "update" alone (the newest BitcoinTX may not have them
-// yet), and the forms can't be exported. The year that has only begun is
-// told when its forms come, and a year before BitcoinTX's forms that it has
-// none. The day before the cut-off the year is still the IRS's draft. A
-// page left open over the cut-off still asks for the forms: it shows the
+// Reports, for a year this version has no IRS forms for, neither final nor
+// a draft (#1110): a year that is over while no draft of it ships is told a
+// newer BitcoinTX brings its forms and to update when one is offered, never
+// "update" alone (the newest BitcoinTX may not have them yet); the year
+// that has only begun is told when its forms come; a year before
+// BitcoinTX's forms that it has none. None can be exported. Asked for
+// anyway, from a page whose list of years didn't load, the screen shows the
 // server's refusal, which says the same.
+//
+// A year with a shipped draft is reportsDraftAfterTheYear1114.test.tsx's.
 import "../test/setup";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -30,12 +30,11 @@ const AT_THE_YEARS_END =
   "BitcoinTX has no IRS forms for 2027 yet. The IRS publishes them around the end of that year (usually in " +
   `December or January), and a newer BitcoinTX brings them then. ${OTHERS}`;
 
-// GET /reports/years as the server answers it on each side of the cut-off
-const THE_DAY_BEFORE = { ledger_years: [2026, 2025, 2024, 2023], form_years: [2024, 2025, 2026], draft_years: [2026] };
-const FROM_THE_CUT_OFF = { ledger_years: [2027, 2026, 2025, 2024, 2023], form_years: [2024, 2025], draft_years: [] };
+// GET /reports/years in 2027 from a BitcoinTX with the final forms of 2024 and 2025 and no draft of 2026
+const YEARS = { ledger_years: [2027, 2026, 2025, 2024, 2023], form_years: [2024, 2025], draft_years: [] };
 
-async function mount(years: unknown) {
-  vi.spyOn(api, "get").mockResolvedValue({ data: years });
+async function mount(years: () => Promise<unknown> = async () => ({ data: YEARS })) {
+  vi.spyOn(api, "get").mockImplementation(years);
   render(<ToastProvider><Reports /><ToastContainer /></ToastProvider>);
   await waitFor(() => expect(option("2025")).not.toBeNull());
 }
@@ -49,29 +48,17 @@ const exportButton = () => screen.getByRole("button", { name: "Export" }) as HTM
 
 afterEach(() => vi.restoreAllMocks());
 
-describe("Reports, once a year's preview of the IRS's drafts has ended", () => {
-  it("the day before: the year is the IRS's draft, a preview that says when it ends", async () => {
-    await mount(THE_DAY_BEFORE);
-    choose("2026");
-    irsReports();
-    expect(option("2026")?.textContent).toBe("2026 – IRS draft (preview, not for filing)");
-    expect(notes()).toEqual([
-      "Preview: these are the IRS's draft 2026 forms, marked DRAFT — DO NOT FILE on every page. Don't file them: " +
-        "update BitcoinTX for the final forms once the IRS publishes them. The preview ends on January 1, 2027.",
-    ]);
-    expect(exportButton().disabled).toBe(false);
-  });
-
-  it("from the cut-off: a newer BitcoinTX brings the forms, and they can't be exported", async () => {
-    await mount(FROM_THE_CUT_OFF);
+describe("Reports, for a year BitcoinTX has no IRS forms for", () => {
+  it("a year that is over: a newer BitcoinTX brings the forms, and they can't be exported", async () => {
+    await mount();
     choose("2026");
     irsReports();
     expect(notes()).toEqual([A_NEWER_ONE]);
     expect(exportButton().disabled).toBe(true);
   });
 
-  it("from the cut-off: the year list says so too, where the year can't be chosen", async () => {
-    await mount(FROM_THE_CUT_OFF);
+  it("the year list says so too, where the year can't be chosen", async () => {
+    await mount();
     irsReports();
     expect(option("2026")?.disabled).toBe(true);
     expect(option("2026")?.textContent).toBe("2026 (IRS forms come in a newer BitcoinTX)");
@@ -81,7 +68,7 @@ describe("Reports, once a year's preview of the IRS's drafts has ended", () => {
   });
 
   it("the year that has only begun is told when its forms come, never to update now", async () => {
-    await mount(FROM_THE_CUT_OFF);
+    await mount();
     choose("2027");
     irsReports();
     expect(notes()).toEqual([AT_THE_YEARS_END]);
@@ -90,25 +77,28 @@ describe("Reports, once a year's preview of the IRS's drafts has ended", () => {
   });
 
   it("a year before BitcoinTX's forms has none, with no \"yet\"", async () => {
-    await mount(FROM_THE_CUT_OFF);
+    await mount();
     choose("2023");
     irsReports();
     expect(notes()).toEqual([`BitcoinTX has no IRS forms for 2023. ${OTHERS}`]);
   });
 
-  it("from the cut-off: the Complete Tax Report of that year is offered as always", async () => {
-    await mount(FROM_THE_CUT_OFF);
+  it("the Complete Tax Report of a year without forms is offered as always", async () => {
+    await mount();
     choose("2026");
     expect(notes()).toEqual([]);
     expect(option("2026")?.textContent).toBe("2026");
     expect(exportButton().disabled).toBe(false);
   });
 
-  it("a page left open over the cut-off: Export shows the server's refusal, which says the same", async () => {
-    await mount(THE_DAY_BEFORE);
+  it("asked for anyway, when the list of years didn't load: Export shows the server's refusal", async () => {
+    await mount(async () => {
+      throw new Error("offline");
+    });
     choose("2026");
     irsReports();
-    // GET /reports/irs_reports?year=2026 from 1 January: 400, its JSON as the Blob a download carries
+    expect(exportButton().disabled).toBe(false); // nothing is known to be missing, so nothing is greyed
+    // GET /reports/irs_reports?year=2026: 400, its JSON as the Blob a download carries
     vi.mocked(downloadPdfWithAxios).mockRejectedValue({
       response: { status: 400, data: new Blob([JSON.stringify({ detail: A_NEWER_ONE })]) },
     });

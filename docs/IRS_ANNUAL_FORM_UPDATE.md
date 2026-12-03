@@ -104,9 +104,9 @@ How the pipeline works: [IRS_FORM_GENERATION.md](IRS_FORM_GENERATION.md).
 
 A draft is never installed as a year's forms: the IRS can still change the
 layout. It ships only as that year's **preview**, in its own folder
-(`backend/assets/irs_templates/drafts/YYYY/`), offered until January 1 after
-its year and marked DRAFT — DO NOT FILE on every page (the owner's decision,
-#53; [IRS_FORM_GENERATION.md](IRS_FORM_GENERATION.md#draft-forms-the-preview-and-test-installs)):
+(`backend/assets/irs_templates/drafts/YYYY/`), offered until BitcoinTX has
+that year's final forms and marked DRAFT — DO NOT FILE on every page (the
+owner's decisions, #53 and #1114; [IRS_FORM_GENERATION.md](IRS_FORM_GENERATION.md#draft-forms-the-preview-and-test-installs)):
 
 | When | Command |
 |---|---|

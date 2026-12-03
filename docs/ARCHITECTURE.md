@@ -169,7 +169,7 @@ findings of v0.9.2 (`docs/archive/HARDENING_FINDINGS.md`).
 | `backend/services/exchange_import.py`, `exchange_mappings.py`, `exchange_cells.py`, `exchange_kraken.py` | any exchange's CSV (B5b): the mappings (ready-made, the owner's own in `app_settings`), each read into River's rows; what isn't read is named by reason |
 | `backend/services/reports/form_8949.py` | 8949/Schedule D data, boxes, field maps per year |
 | `backend/services/reports/pdf_form_filler.py` | fill + flatten IRS PDFs with pypdf |
-| `backend/services/reports/draft_forms.py` | next year's IRS draft forms: the shipped preview (`assets/irs_templates/drafts/`, until January 1 after its year) and a test install's (`<data dir>/irs-draft-forms/`, `cli install-draft-forms`) |
+| `backend/services/reports/draft_forms.py` | next year's IRS draft forms: the shipped preview (`assets/irs_templates/drafts/`, until BitcoinTX has that year's final forms) and a test install's (`<data dir>/irs-draft-forms/`, `cli install-draft-forms`) |
 | `backend/services/reports/reporting_core.py` | complete tax report data |
 | `backend/services/reports/complete_tax_report.py`, `pdf_layout.py`, `frontend/src/utils/disclaimer.ts` | Complete Tax Report PDF (section 6 "Using these forms", the rebates table); the one disclaimer and the notice to add each wallet and exchange (`DISCLAIMER`, `ACCOUNTS_NOTICE`; `test_disclaimer.py` keeps them the same as the README's) |
 | `backend/routers/user.py` | setup-status / reset-account (claim the default `admin`/`password`) |

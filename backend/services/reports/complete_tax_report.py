@@ -780,17 +780,26 @@ class _TaxReport:
         story += self.bullets(self.filing_notes())
         return story + self.if_a_1099da_differs()
 
-    def made_before_year_end(self) -> str | None:
-        """The day (MM/DD/YYYY, tax timezone) the report was made, when that
-        was before the tax year ended."""
+    def made(self) -> datetime.datetime | None:
+        """When the report was made, in the tax timezone; None when its date isn't known."""
         try:
             made = datetime.datetime.strptime(self.data.get("report_date", ""), "%Y-%m-%d %H:%M:%S")
         except ValueError:
             return None
-        made = made.replace(tzinfo=datetime.timezone.utc).astimezone(self.tz)
-        if not isinstance(self.year, int) or made.year > self.year:
+        return made.replace(tzinfo=datetime.timezone.utc).astimezone(self.tz)
+
+    def made_before_year_end(self) -> str | None:
+        """The day (MM/DD/YYYY, tax timezone) the report was made, when that
+        was before the tax year ended."""
+        made = self.made()
+        if made is None or not isinstance(self.year, int) or made.year > self.year:
             return None
         return made.strftime("%m/%d/%Y")
+
+    def made_after_the_year(self) -> bool:
+        """Whether the report was made once the tax year was over."""
+        made = self.made()
+        return made is not None and isinstance(self.year, int) and made.year > self.year
 
     def year_not_over(self) -> str | None:
         """A note when the report was made before the tax year ended."""
@@ -829,8 +838,11 @@ class _TaxReport:
                 f"{_shared_with_stocks(boxes)} Columns (f) and (g) are blank: BitcoinTX records no adjustments.",
             ]
         if forms == "draft":
+            # A draft stays until BitcoinTX has the final forms (#1114): once the year is over, say so
+            still = (f" BitcoinTX has no final {self.year} forms yet: a newer BitcoinTX brings them once the IRS "
+                     "has published them.") if self.made_after_the_year() else ""
             notes.append(f"The {self.year} forms are the IRS's drafts, marked DRAFT — DO NOT FILE: file on the "
-                         "final forms, with the same figures.")
+                         f"final forms, with the same figures.{still}")
         elif forms == "none":
             notes.insert(0, f"BitcoinTX has no IRS forms for {self.year}, so it fills none.")
         elif forms == "newer":

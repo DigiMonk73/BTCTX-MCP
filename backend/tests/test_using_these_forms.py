@@ -126,6 +126,23 @@ def test_the_cover_keeps_the_contents_with_the_year_not_over(zone):
     assert "YEAR NOT OVER" in text and "7. Notes" in text
 
 
+def test_drafts_of_a_year_that_is_over_are_still_drafts_1114():
+    """The shipped draft stays until BitcoinTX has the final forms (#1114):
+    once the year is over (in the tax timezone) the report says a newer
+    BitcoinTX brings them; during the year it says only that they're drafts."""
+    still = "BitcoinTX has no final 2025 forms yet: a newer BitcoinTX brings them once the IRS has published them."
+    drafts = "The 2025 forms are the IRS's drafts, marked DRAFT — DO NOT FILE: file on the final forms, with the same figures."
+    boxes = [box("H", "2", -1000.0)]
+    during = report_text(irs_forms="draft", form_8949_boxes=boxes, report_date="2025-12-31 23:00:00")
+    assert drafts in during and still not in during
+    assert still not in report_text(irs_forms="draft", form_8949_boxes=boxes, report_date="2026-01-01 04:30:00")
+    for made in ("2026-01-01 05:30:00", "2028-06-01 12:00:00"):  # New York's new year is 05:00 UTC
+        assert f"{drafts} {still}" in report_text(irs_forms="draft", form_8949_boxes=boxes, report_date=made)
+    assert still not in report_text(irs_forms="draft", form_8949_boxes=boxes, report_date="")  # a date not known
+    for forms in ("final", "none", "newer"):
+        assert still not in report_text(irs_forms=forms, form_8949_boxes=boxes)
+
+
 @pytest.mark.parametrize("forms, expected", [
     ("draft", "The 2025 forms are the IRS's drafts, marked DRAFT — DO NOT FILE"),
     ("none", "BitcoinTX has no IRS forms for 2025, so it fills none."),

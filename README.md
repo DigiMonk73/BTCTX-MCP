@@ -69,8 +69,8 @@ and **Schedule D**, including the Form 1099-DA boxes that start with tax year 20
   column (g) blank (the report says what goes in them; a network fee a Form
   1099-DA lists is moved by hand too). Column (a) prints no transaction ID, as
   BitcoinTX keeps none. Each year's final IRS forms come in an update
-  once the IRS publishes them; until then the IRS's draft of that year is a
-  preview, marked DRAFT — DO NOT FILE (2026's until January 1, 2027).
+  once the IRS publishes them; until you have them, the IRS's draft of that
+  year is a preview, marked DRAFT — DO NOT FILE on every page.
 - **Imports**: an exchange's own CSV export into a ledger in use, ready-made
   for River (built from a real export), Coinbase, Kraken, Strike, Swan and
   Cash App (each from its published format, not yet checked against a real

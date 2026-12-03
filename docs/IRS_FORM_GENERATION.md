@@ -27,7 +27,7 @@ backend/
 ├── assets/irs_templates/
 │   ├── 2024/  f8949.pdf  f1040sd.pdf
 │   ├── 2025/  f8949.pdf  f1040sd.pdf     # one folder per tax year, exact filenames
-│   └── drafts/<year>/  f8949.pdf  f1040sd.pdf   # the IRS's drafts for the year after the newest final forms (one at a time): a preview until January 1 after that year
+│   └── drafts/<year>/  f8949.pdf  f1040sd.pdf   # the IRS's drafts for the year after the newest final forms (one at a time): a preview until BitcoinTX has that year's final forms
 ├── routers/reports.py                    # endpoints, template lookup, per-box sheets, merge
 ├── services/
 │   ├── account.py                        # the account book: each account's kind, name, exchange and 1099-DA switch
@@ -78,15 +78,17 @@ decision, #53), from two places:
 - **Shipped with the app**: `backend/assets/irs_templates/drafts/<year>/`,
   one year at a time, put there by
   `python scripts/irs_new_year.py --draft --ship` once the IRS publishes the
-  drafts (docs/IRS_ANNUAL_FORM_UPDATE.md). It is offered **only until
-  January 1 after its year** (by the server's clock, in UTC): the final forms
-  can be out then, and nobody should file a draft from a version they never
-  updated. Reports then says the final forms come in an update.
+  drafts (docs/IRS_ANNUAL_FORM_UPDATE.md). It stays offered **until
+  BitcoinTX has that year's final forms** (the owner's decision, 2026-12-03,
+  #1114: a draft is still useful if the final forms are late; before, it
+  ended on January 1 after its year). Once the year is over, Reports and
+  the Complete Tax Report say the forms are still the IRS's drafts, not
+  for filing, and that a newer BitcoinTX brings the final ones.
 - **On a test install**, the server's data folder, the directory of
   `DATABASE_FILE` (`/data` in Docker and on StartOS):
   `irs-draft-forms/<year>/f8949.pdf` and `f1040sd.pdf`. These win over the
-  shipped ones and have no cut-off (a test may need them in January). One
-  command puts them there:
+  shipped ones (a test may need the IRS's newer revision). One command
+  puts them there:
 
 ```bash
 python -m backend.cli install-draft-forms                    # from irs.gov/pub/irs-dft/ (the only site it contacts)
@@ -100,7 +102,10 @@ is needed.
 
 With a draft, `GET /api/reports/years` lists the year in `form_years` and
 `draft_years`, the Reports page shows it as "2026 – IRS draft (preview, not
-for filing)" with a warning not to file it, and `irs_reports` fills the
+for filing)" with a warning not to file it (once the year is over:
+"2026 – still the IRS's draft (not for filing)", and the warning says a
+newer BitcoinTX brings the final forms; `frontend/src/utils/irsForms.ts`),
+and `irs_reports` fills the
 drafts as it fills a final form, leaving out the IRS's cover page ("the draft you are looking for
 begins on the next page"). Every page printed says **DRAFT — DO NOT FILE**:
 the IRS prints it on each page of a draft, and `draft_forms.py` uses a
@@ -360,8 +365,8 @@ The endpoint then concatenates the flattened PDFs with pypdf.
 
 | Symptom | Cause |
 |---|---|
-| HTTP 400 `BitcoinTX has no IRS forms for YYYY yet. …` (a year after every year with forms: a newer BitcoinTX brings them) or `BitcoinTX has no IRS forms for YYYY. …` (a year before them) | No `backend/assets/irs_templates/YYYY/` folder with both PDFs (nor a draft of it: the shipped preview until January 1 after its year, or a test install's). The words are the Reports screen's own note (`routers/reports.py`, `no_forms`, and `frontend/src/utils/irsForms.ts`; #1110). |
-| A draft year isn't offered | The shipped preview stops on January 1 after its year (a newer BitcoinTX brings the final forms once the IRS has published them). Otherwise the log says why (`IRS draft forms in ... left out: ...`): not the IRS's draft of that year, or a field the app writes is missing. |
+| HTTP 400 `BitcoinTX has no IRS forms for YYYY yet. …` (a year after every year with forms: a newer BitcoinTX brings them) or `BitcoinTX has no IRS forms for YYYY. …` (a year before them) | No `backend/assets/irs_templates/YYYY/` folder with both PDFs (nor a draft of it: the shipped preview's or a test install's). The words are the Reports screen's own note (`routers/reports.py`, `no_forms`, and `frontend/src/utils/irsForms.ts`; #1110). |
+| A draft year isn't offered | The year has final forms (they replace its draft: the shipped preview stays until then, #1114). Otherwise the log says why (`IRS draft forms in ... left out: ...`): not the IRS's draft of that year, or a field the app writes is missing. |
 | HTTP 500 `The IRS forms couldn't be made: …`, and the log `IRS forms for YYYY failed: ValueError` | The error's own text is only in the trace, at `LOG_LEVEL=DEBUG` (#422). `N field(s) not in .../f8949.pdf ...`: a field name in the config doesn't exist in that year's template (template swapped, or config wrong); see [IRS_ANNUAL_FORM_UPDATE.md, Step 4](IRS_ANNUAL_FORM_UPDATE.md#step-4--if-field-names-changed). `Box X is not in Part I of the YYYY Form 8949`: `_determine_box()` returned a letter that the year's `boxes_part1` / `boxes_part2` doesn't have. |
 | Tests fail with `templates are present but get_8949_field_config has not been verified for YYYY` | A new year folder was added without signing it off in `verified_years`. See the runbook. |
 
