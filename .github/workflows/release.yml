@@ -383,68 +383,72 @@ jobs:
             echo "Start9 hasn't forked the mirror yet: no pull request to open."
             exit 0
           fi
-          # Start9's publishing.md, "The Pipeline": the description names
-          # each AI model that wrote any of it, from our commits since the one
-          # their fork holds (scripts/start9-models.sh, docs/STARTOS-PACKAGE.md).
-          # What the script leaves out reaches the owner in the issue, never
-          # only this log.
-          if MODELS="$(START9_FORK="$FORK" START9_BRANCH="$BRANCH" scripts/start9-models.sh --fork "$TAG" 2>models.err)"; then :; else MODELS=""; fi
-          LEFT="$(tr '\n' ' ' < models.err)"
+          # Start9's publishing.md, "The Pipeline": the description gives
+          # three lines (harness, model, effort) for each AI agent that wrote
+          # any of it, from our commits since the one their fork holds
+          # (scripts/start9-models.sh, docs/STARTOS-PACKAGE.md). What the
+          # script leaves out reaches the owner in the issue, never only
+          # this log.
+          if AGENTS="$(START9_FORK="$FORK" START9_BRANCH="$BRANCH" scripts/start9-models.sh --fork "$TAG" 2>agents.err)"; then :; else
+            AGENTS=""
+            printf '\nit stopped before it could print the agent lines\n' >> agents.err
+          fi
+          LEFT="$(tr '\n' ' ' < agents.err)"
           CHECK=""
           if [ -n "$LEFT" ]; then
             echo "::warning::$LEFT"
-            CHECK=" Check the \`model:\` line by hand, which Start9 needs on any pull request an AI model co-wrote: \`scripts/start9-models.sh\` said \"${LEFT% }\" (a co-author it leaves out may be an AI model too; docs/STARTOS-PACKAGE.md)."
+            CHECK=" Check the agent lines by hand, which Start9 needs on any pull request an AI agent co-wrote: \`scripts/start9-models.sh\` said \"${LEFT% }\" (a co-author it leaves out may be an AI agent too; docs/STARTOS-PACKAGE.md)."
           fi
+          FENCE='```'
           OPEN="$(gh pr list -R "$FORK" --state open --json headRepositoryOwner,number \
             --jq '.[] | select(.headRepositoryOwner.login == "DigiMonk73") | .number')"
           OPEN="${OPEN%%$'\n'*}"   # the first; no pipe, whose failure -e wouldn't see
           if [ -n "$OPEN" ]; then
             echo "::notice::Our pull request #$OPEN on $FORK is still open; it now carries $TAG too."
             BODY="$(gh pr view -R "$FORK" "$OPEN" --json body --jq .body)"
-            # Its model: line however written (indented, in backticks, any
-            # spacing after the commas), as words; never patterns.
-            set -f
-            HAVE="$(printf '%s\n' "$BODY" | tr -d '\r`' | grep -m1 -iE '^[[:space:]>]*model:' | sed -E 's/^[^:]*://' | tr ',' ' ')"
-            HAVE="$(printf '%s\n' $HAVE | grep -E '^[a-z0-9][a-z0-9.-]*[a-z0-9]$' | tr '\n' ' ')"  # ids only: no notes, no stray marks
-            MISSING=""
-            for id in $(printf '%s' "${MODELS#model: }" | tr ',' ' '); do
-              found=""
-              for have in $HAVE; do
-                if [ "$have" = "$id" ]; then found=1; fi
-              done
-              if [ -z "$found" ]; then MISSING="$MISSING $id"; fi
-            done
-            if [ -n "$MISSING" ] || [ -n "$LEFT" ]; then
+            # The agents it names, however its lines are written (indented,
+            # in backticks), then ours it doesn't name yet.
+            HAVE="$(printf '%s\n' "$BODY" | python3 scripts/start9_agent_lines.py --text)"
+            ALL="$(printf '%s\n\n%s\n' "$HAVE" "$AGENTS" | python3 scripts/start9_agent_lines.py --text)"
+            if [ "$ALL" != "$HAVE" ] || [ -n "$LEFT" ]; then
               NEW=""
-              if [ -n "$MISSING" ]; then NEW=" Its line leaves out$MISSING."; fi
-              ALL="$(printf '%s\n' $HAVE $MISSING | awk 'NF && !seen[$0]++' | paste -sd, - | sed 's/,/, /g')"
+              if [ "$ALL" != "$HAVE" ]; then NEW=" Its description doesn't name every agent of $TAG yet."; fi
               if [ -n "$ALL" ]; then
-                STEP="Make its \`model:\` line, on a line of its own, \`model: $ALL\`."
+                STEP="Put the agent lines below in its description, each on a line of its own, in place of the ones it has for these agents (and of a lone \`model:\` line, which Start9 asked for until 2026-12-02). An agent you added there by hand that isn't below stays."
+                LINES="$(printf '\nThe agent lines:\n\n%s\n%s\n%s' "$FENCE" "$ALL" "$FENCE")"
               else
-                STEP="Give it a \`model:\` line, on a line of its own, naming each AI model that co-wrote it (\`model: claude-opus-5-5\`)."
+                STEP="Give it three lines for each AI agent that co-wrote it, each on a line of its own (\`harness: claude-code\`, \`model: claude-opus-5-5\`, \`effort: high\`)."
+                LINES=""
               fi
               cat > body.md <<EOF
-          Our pull request on Start9's fork, $FORK#$OPEN, now carries $TAG too. Start9 picks its AI reviewer from the description's \`model:\` line, which names every AI model that co-wrote it (their \`publishing.md\`, "The Pipeline").$NEW$CHECK
+          Our pull request on Start9's fork, $FORK#$OPEN, now carries $TAG too. Start9 picks its AI reviewer from the description's agent lines: for every AI agent that co-wrote it, a \`harness:\`, a \`model:\` and an \`effort:\` line (their \`publishing.md\`, "The Pipeline").$NEW$CHECK
 
           1. Open https://github.com/$FORK/pull/$OPEN, signed in to GitHub, and edit its description (the **…** menu, **Edit**).
           2. $STEP
           3. Close this issue.
+          $LINES
 
-          Or ask Claude: "update the model line on the Start9 pull request".
+          Or ask Claude: "update the agent lines on the Start9 pull request".
           EOF
-              gh issue create -R "$GITHUB_REPOSITORY" --title "$TAG to Start9: the model line on the pull request" --label start9,owner --body-file body.md
+              gh issue create -R "$GITHUB_REPOSITORY" --title "$TAG to Start9: the agent lines on the pull request" --label start9,owner --body-file body.md
             fi
             exit 0
           fi
           COMPARE="https://github.com/$FORK/compare/$BRANCH...DigiMonk73:BTCTX-StartOS:main?expand=1"
           NOTES="https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+          THEN="" LINES=""
+          if [ -n "$AGENTS" ]; then
+            THEN=", then the agent lines below, each on a line of its own (the AI agents that co-wrote it: Start9 picks its AI reviewer from them)"
+            LINES="$(printf '\nThe agent lines:\n\n%s\n%s\n%s' "$FENCE" "$AGENTS" "$FENCE")"
+          fi
           cat > body.md <<EOF
           $TAG is released and the StartOS package is on our mirror. Start9's copy, **$FORK**, only gets it through a pull request: only Start9 can change it.
 
           1. Open [this link]($COMPARE), signed in to GitHub. It shows "Comparing changes" from DigiMonk73/BTCTX-StartOS \`main\` into $FORK \`$BRANCH\`.
-          2. Click **Create pull request**. Title: \`BitcoinTX $TAG\`. Description: the release notes, $NOTES$( [ -n "$MODELS" ] && printf '%s' ", then, on a line of its own, \`$MODELS\` (the AI models that co-wrote it: Start9 picks its AI reviewer from that line)").$CHECK
+          2. Click **Create pull request**. Title: \`BitcoinTX $TAG\`. Description: the release notes, $NOTES$THEN.$CHECK
           3. Click **Create pull request** again. Start9 reviews it (their comments come by email), merges it and publishes it.
           4. Close this issue.
+          $LINES
 
           Or ask Claude: "open the Start9 pull request for $TAG".
           EOF
