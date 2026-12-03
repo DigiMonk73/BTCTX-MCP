@@ -381,17 +381,23 @@ def test_set_login_credentials_says_what_a_reset_leaves_valid():
     assert "Settings > Connect an AI Assistant" in warning
 
 
-def test_every_pull_request_to_start9_names_its_models():
-    """Start9's publishing.md, "The Pipeline" (2026-11-26): a pull request
-    to the fork names each AI model that wrote any of it, on a `model:` line.
-    Every step of ours that opens or adds to one says so."""
+def test_every_pull_request_to_start9_names_its_agents():
+    """Start9's publishing.md, "The Pipeline" (2026-12-02): a pull request
+    to the fork gives three lines, `harness:`, `model:` and `effort:`, for
+    each AI agent that wrote any of it. Every step of ours that opens or
+    adds to one says so, and no doc still speaks of the one `model:` line."""
     # How the steps behave is test_start9_models.py's; here, that each says it.
     for doc in ("docs/STARTOS-PACKAGE.md", "docs/RELEASING.md"):
         text = " ".join((ROOT / doc).read_text().split())
         assert "gh pr create -R <fork>" in text, doc
-        assert "`model: claude-opus-5-5`" in text, doc
+        assert "`harness: claude-code`, `model: claude-opus-5-5`, `effort: high`" in text, doc
         assert "scripts/start9-models.sh" in text, doc
     flow = " ".join((ROOT / "docs" / "HOW-CHANGES-FLOW.md").read_text().split())
-    assert "Send vX.Y.Z to Start9" in flow and "`model: …`" in flow
+    assert "Send vX.Y.Z to Start9" in flow and "`harness: …`, `model: …` and `effort: …`" in flow
+    # A commit's own lines, which the script reads: named where commits are described
+    assert "`Agent-Harness`, `Agent-Model` and `Agent-Effort`" in flow
+    for doc in ("docs/STARTOS-PACKAGE.md", "docs/RELEASING.md", "docs/HOW-CHANGES-FLOW.md", "docs/MAINTENANCE-LEAD.md"):
+        text = " ".join((ROOT / doc).read_text().split())
+        assert "`model:` line doesn't" not in text and "the `model:` line" not in text, doc
     mirror = (ROOT / ".github" / "workflows" / "release.yml").read_text().split("\n  mirror:\n", 1)[1]
     assert "scripts/start9-models.sh --fork \"$TAG\"" in mirror

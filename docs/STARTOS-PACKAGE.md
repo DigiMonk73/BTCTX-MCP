@@ -177,24 +177,43 @@ branch), SDK bumps and review fixes, by pull requests on their fork.
   create; or `gh pr create -R <fork> --head DigiMonk73:main`. Start9 reviews and merges it and publishes to the
   community registry. While a pull request of ours is still open there, the
   mirror push adds the new release to it, and no "Send" issue is opened
-  (one may ask to update its `model:` line, next).
-- **Name the models in its description** (Start9's `publishing.md`, "The
-  Pipeline", 2026-11-26): on a line of its own, `model: <model id>`, each
-  AI model that wrote any of it, comma-separated (`model: claude-opus-5-5`);
-  Start9 picks its AI reviewer from that line, so it is updated when a later
-  push brings another model. The mirror's commits carry no co-authors, so
-  the models are the `Co-Authored-By` lines of this repository's commits
-  that changed `startos/` since the newest one Start9's fork holds (its
-  newest "Sync from DigiMonk73/BTCTX-MCP@…"), one id each, as the harness
-  names it ("Claude Opus 5.5" is `claude-opus-5-5`; a note after the name,
-  "(1M context)", is not part of it): `scripts/start9-models.sh` prints the
-  line. It names on stderr, and leaves out, any other co-author (Cursor's
-  agent co-wrote some of `startos/` in 1.2.x): a person decides whether
-  that one is an AI model too. The release workflow puts the line, and
-  anything left out, in the "Send vX.Y.Z to Start9" issue; while a pull
-  request of ours is still open there, it opens an issue with the whole line
-  when the new release brings a model the line doesn't name, or left
-  something out.
+  (one may ask to update its agent lines, next).
+- **Name the agents in its description** (Start9's `publishing.md`, "The
+  Pipeline", and `agent-context.md`, 2026-12-02; until then one `model:`
+  line): for each AI agent
+  that wrote any of it, three lines of their own, `harness: claude-code`,
+  `model: claude-opus-5-5`, `effort: high`, the model's id and the effort
+  as the harness reports them, repeated for each further agent. Start9
+  picks its AI reviewer from them, so they are updated when a later push
+  comes from another agent. The mirror's commits carry no co-authors, so
+  the agents are read from this repository's commits that changed
+  `startos/` since the newest one Start9's fork holds (its newest "Sync
+  from DigiMonk73/BTCTX-MCP@…"): `scripts/start9-models.sh` prints each
+  different agent's three lines once (#1099).
+  - **What a commit says.** Its `Co-Authored-By` line gives the model
+    ("Claude Opus 5.5" is `claude-opus-5-5`; a note after the name, "(1M
+    context)", is not part of it), and stands for the usual harness and
+    effort here, `claude-code` and `high` (the owner, 2026-12-02). A
+    commit made otherwise says so in lines beside it, no blank line
+    between: `Agent-Harness: <harness>`, `Agent-Model: <model id>`,
+    `Agent-Effort: <level>` (BTCTX-MCP's `docs/HOW-CHANGES-FLOW.md`,
+    "Who does what"). `Agent-Model` wins over the name; an agent that is
+    no Claude model writes all three.
+  - **Nothing is guessed.** The script names on stderr, and leaves out: a
+    co-author that is no Claude model (Cursor's agent co-wrote some of
+    `startos/` in 1.2.x); and, with the commit to look at, a model with
+    no harness or effort to be found (in another harness "high" is not
+    assumed, nor for a model that is no Claude model), `Agent-` lines
+    with no one model to belong to, and a co-author whose `Agent-` lines
+    a blank line sets apart from it. A person completes those. GitHub's
+    own list of co-authors at the end of a squash's message repeats no
+    agent its commits named, a bare "Claude" there included.
+  - **Where the lines go.** The release workflow puts them, and anything
+    left out, in the "Send vX.Y.Z to Start9" issue. While a pull request
+    of ours is still open there, it reads that description's agent lines
+    (`scripts/start9_agent_lines.py --text`) and opens an issue with the
+    whole set when the new release brings an agent they don't name, or
+    left something out.
 - The script finds the fork itself (Start9 may rename it, and it keeps the
   mirror's default branch unless they change it): `scripts/start9-pull.sh
   --fork` prints it. If they made a new repository instead of a fork, set
@@ -211,6 +230,10 @@ tag `vX.Y.Z-N`: a `## [v0.9.0-1]` CHANGELOG section and a branch
 Community Beta, as while the owner tests it there), a revision isn't allowed
 (Start9's Versions page, "A version is released once the reference registry
 serves it"), and our release workflow can't ship the same version again.
+That page's check, with the version and its revision:
+`start-cli -r https://community-registry.start9.com registry package get btctx --target-version "=2.0.3:0" --format json`.
+The registry serves the version when it is in the answer's `best`; when
+the query succeeds with an empty `best` (`"best":{}`), not yet.
 Ship the package fix inside a small app release instead: a new `VERSION`
 with a real app fix (never a bump with nothing in it), its package version
 back at `:0`, released as in

@@ -223,12 +223,13 @@ goes into `2.0` (AGENTS.md, "Releasing").
    link. Two exceptions: no issue before Start9 had their copy, and no
    such issue while a pull request of ours is still open on their copy
    (that pull request then carries the new release too; if the release
-   brings an AI model its `model:` line doesn't name, or a co-author the
-   script can't place, an issue gives the line to put there).
+   brings an AI agent its description doesn't name, or a co-author the
+   script can't place, an issue gives the lines to put there).
 2. Open the link: GitHub shows a ready pull request from the mirror to
-   Start9's copy. Its description gets the line the issue gives,
-   `model: …`, naming the AI models that wrote it: Start9 picks its AI
-   reviewer from it. Click **Create pull request**. Only Start9 can change
+   Start9's copy. Its description gets the lines the issue gives,
+   `harness: …`, `model: …` and `effort: …` for each AI agent that wrote
+   it: Start9 picks its AI reviewer from them. Click **Create pull
+   request**. Only Start9 can change
    their copy, so a pull request is the only way in.
 3. Start9 reviews and merges it, then publishes it to **Community Beta**
    (`https://community-beta-registry.start9.com`).
@@ -380,7 +381,14 @@ map.
 Everything goes through GitHub under the owner's account, so each AI ends
 what it posts there with its name ("— Claude", "— Claude (reviewer)",
 "— Grok", "— Grok (Cursor)", "— Grok (Build)"), and Claude's commits
-carry its `Co-Authored-By` line.
+carry its `Co-Authored-By` line. A commit also says which agent made it,
+in three lines beside that one at its end, with no blank line between,
+`Agent-Harness`, `Agent-Model` and `Agent-Effort`, each value as the
+harness reports it (#1099: from them `scripts/start9-models.sh` works out
+what a pull request to Start9 must say of its agents). A Claude Code
+commit at high effort may leave `Agent-Harness` and `Agent-Effort` out,
+and its model is read from the `Co-Authored-By` line; a commit made at
+another effort, in another harness or by another agent writes them.
 
 ## Branches
 

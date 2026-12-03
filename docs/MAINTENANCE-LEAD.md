@@ -331,7 +331,7 @@ post says who wrote it and holds nothing private.
   to. Anything Start9 governs is decided by their guide's page, named in
   what we post (`docs/START9.md`). A release's pull request is titled
   "BitcoinTX vX.Y.Z", and its description is only the link to the
-  release notes and, on a line of its own, the `model:` line that
+  release notes and, each on a line of its own, the agent lines that
   `scripts/start9-models.sh` prints, as the "Send" issue gives them
   (`docs/STARTOS-PACKAGE.md`, "After Start9 forks the mirror"): the
   release notes say what changed. Anything else we write there (a
@@ -462,11 +462,12 @@ the Docker files and the rest stay here. The mirror is generated, never
 edited by hand; their fork, Start9-Community/BTCTX-StartOS, is where
 their registry builds from, and it takes a release only as a pull
 request from the mirror's `main`. The run opens the issue "Send vX.Y.Z
-to Start9" with the one-click link and the `model:` line, and the pull
+to Start9" with the one-click link and the agent lines, and the pull
 request is opened only with the owner's OK ("How we post on GitHub").
 If a pull request of ours is still open on their fork, no "Send" issue
 opens: that pull request now carries the release too, and an issue
-opens only if its `model:` line needs a model added.
+opens only if its agent lines need an agent added, or the script left
+a co-author for a person to place.
 
 A release is the umbrella issue's release rows, run by the lead with one
 Release thread: the version pull request, the release tests on the

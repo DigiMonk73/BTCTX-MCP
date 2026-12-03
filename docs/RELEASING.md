@@ -86,14 +86,15 @@ the rules.
    run opens an issue here, "Send vX.Y.Z to Start9", with the one-click link
    and steps for the owner; or open it yourself with the owner's OK
    (`gh pr create -R <fork> --head DigiMonk73:main`, the fork from
-   `scripts/start9-pull.sh --fork`). Its description names, on a line of
-   its own, each AI model that wrote any of it: `model: claude-opus-5-5`,
-   comma-separated, from the `Co-Authored-By` lines of the commits it
-   carries (`scripts/start9-models.sh` prints it; Start9's `publishing.md`,
-   "The Pipeline"; `docs/STARTOS-PACKAGE.md`). While a pull request of
-   ours is still open there, it carries the new release too, and no "Send"
-   issue is opened; if the release brings a model its `model:` line doesn't
-   name, an issue gives the whole line to put there.
+   `scripts/start9-pull.sh --fork`). Its description gives, for each AI
+   agent that wrote any of it, three lines of their own:
+   `harness: claude-code`, `model: claude-opus-5-5`, `effort: high`, read
+   from the commits it carries (`scripts/start9-models.sh` prints them;
+   Start9's `publishing.md`, "The Pipeline"; `docs/STARTOS-PACKAGE.md`).
+   While a pull request of ours is still open there, it carries the new
+   release too, and no "Send" issue is opened; if the release brings an
+   agent its description doesn't name, an issue gives every agent's lines
+   to put there.
 5. Check the landing page (DigiMonk73/btctx-site: `index.html`, screenshots in `img/`). Its
    download buttons, release-notes link and Docker `:latest` follow the
    release by themselves; its words don't. Update what the release made
@@ -132,7 +133,7 @@ check the sync's commit lists only those files. Anything else in `startos/`
 (code, `icon.*`, `assets/`, workflows) waits for a release. Once Start9 has
 forked, such a sync also needs its pull request to their fork (or rides in
 one of ours still open), or Start9 never gets it; its description, or the
-open one's, names the models (`scripts/start9-models.sh`, step 4). Before a release, bring
+open one's, names the agents (`scripts/start9-models.sh`, step 4). Before a release, bring
 Start9's changes to their fork back into `startos/` with
 `scripts/start9-pull.sh` (`--apply` on a branch cut from `develop`, then a
 pull request into `develop`), or the sync undoes them;
