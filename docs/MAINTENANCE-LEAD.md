@@ -466,7 +466,8 @@ to Start9" with the one-click link and the agent lines, and the pull
 request is opened only with the owner's OK ("How we post on GitHub").
 If a pull request of ours is still open on their fork, no "Send" issue
 opens: that pull request now carries the release too, and an issue
-opens only if its agent lines need an agent added.
+opens only if its agent lines need an agent added, or the script left
+a co-author for a person to place.
 
 A release is the umbrella issue's release rows, run by the lead with one
 Release thread: the version pull request, the release tests on the

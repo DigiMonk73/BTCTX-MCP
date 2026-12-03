@@ -49,7 +49,7 @@ WORD = r"[A-Za-z0-9][A-Za-z0-9._:/@+\[\]-]*"
 COMMIT_LINE = re.compile(r"^(co-authored-by|agent-harness|agent-model|agent-effort)\s*:\s*(.*?)\s*$", re.IGNORECASE)
 TEXT_LINE = re.compile(r"^[\s>*-]*(harness|model|effort)\s*:\s*(\S*)", re.IGNORECASE)
 RULE = re.compile(r"^-{3,}$")
-COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+COMMENT = re.compile(r"<!--.*?(-->|\Z)", re.DOTALL)  # one left open hides the rest of the page
 LEFT_OUT = "left out of the agent lines"
 
 
@@ -70,7 +70,7 @@ class Read(NamedTuple):
     agents: list[Agent]
     problems: list[str]
     usual: bool = False  # named by a co-author's line alone
-    apart: bool = False  # Agent- lines with no one model to belong to
+    apart: bool = False  # Agent- lines with no co-author's line among them
 
 
 def lines_of(agents: list[Agent]) -> str:
@@ -165,13 +165,14 @@ def _same(co_author: str) -> str:
 
 
 def _unless_in_doubt(reads: list[Read], at: int, commit: str) -> Read:
-    """Agent- lines set apart by a blank line were meant for the co-author's
-    line beside them: that co-author's usual harness and effort are then a
-    guess too, so its agent is named for a person instead."""
-    beside = reads[max(at - 1, 0):at] + reads[at + 1:at + 2]
+    """Agent- lines a blank line sets apart were meant for the co-author's
+    line beside them, whatever they give alone: that co-author's usual
+    harness and effort are then a guess, so its agent is named for a person
+    instead."""
+    beside = reads[at - 1:at] + reads[at + 1:at + 2]
     if not reads[at].usual or not any(read.apart for read in beside):
         return reads[at]
-    doubted = [f"Beside Agent- lines with no one model to belong to, the usual lines are {LEFT_OUT} too: "
+    doubted = [f"Beside Agent- lines a blank line sets apart, a co-author's usual lines are {LEFT_OUT} too: "
                f"model {agent.model} (commit {commit})" for agent in reads[at].agents]
     return Read([], reads[at].problems + doubted)
 
@@ -192,21 +193,28 @@ def _read(named: Named, commit: str) -> Read:
     unknown += [f"Not an agent this script knows, {LEFT_OUT}: {who}" for who in people if not who.endswith(CLAUDE)]
     if not named.lines:
         return Read([Agent(USUAL_HARNESS, model, USUAL_EFFORT) for model in models], unknown, usual=True)
-    said, problems = _said(named.lines, commit)
+    agents, problems = _agents_said(named.lines, people, models, commit)
+    return Read(agents, problems if "agent-model" in named.lines else unknown + problems, apart=not people)
+
+
+def _agents_said(lines: dict[str, set[str]], people: list[str], models: list[str], commit: str) -> tuple[list[Agent], list[str]]:
+    """The agent a paragraph's Agent- lines name, or why a person must."""
+    said, problems = _said(lines, commit)
     if problems:
-        return Read([], unknown + problems)
+        return [], problems
     if "agent-model" in said:
         model = said["agent-model"]
         # One co-author beside Agent-Model is that agent's own line; of two, nothing says which
         extra = [f"More than one co-author beside Agent-Model {model} (commit {commit}), "
                  f"each {LEFT_OUT} unless it is that agent: {'; '.join(people)}"] if len(people) > 1 else []
         # The usual is Claude Code's: no other model gets it for standing beside a Claude co-author's line
-        return _agent(said, model, bool(claude) and model.startswith("claude-"), commit, extra)
+        by_claude = any(who.endswith(CLAUDE) for who in people) and model.startswith("claude-")
+        return _agent(said, model, by_claude, commit, extra)
     if len(models) != 1:
         names = " and ".join(sorted(name.title() for name in said))
-        return Read([], unknown + [f"{names} with no one model to belong to, {LEFT_OUT} (commit {commit}): "
-                                   "they go with one co-author's line, no blank line between"], apart=True)
-    return _agent(said, models[0], True, commit, unknown)
+        return [], [f"{names} with no one model to belong to, {LEFT_OUT} (commit {commit}): "
+                    "they go with one co-author's line, no blank line between"]
+    return _agent(said, models[0], True, commit, [])
 
 
 def _said(lines: dict[str, set[str]], commit: str) -> tuple[dict[str, str], list[str]]:
@@ -223,16 +231,17 @@ def _said(lines: dict[str, set[str]], commit: str) -> tuple[dict[str, str], list
     return said, problems
 
 
-def _agent(said: dict[str, str], model: str, by_claude: bool, commit: str, problems: list[str]) -> Read:
+def _agent(said: dict[str, str], model: str, by_claude: bool, commit: str,
+           problems: list[str]) -> tuple[list[Agent], list[str]]:
     """The agent, with the usual harness and effort where a Claude co-author's
     commit leaves them out: "high" is Claude Code's own level, so it is the
     usual one in that harness only."""
     harness = said.get("agent-harness") or (USUAL_HARNESS if by_claude else "")
     effort = said.get("agent-effort") or (USUAL_EFFORT if by_claude and harness == USUAL_HARNESS else "")
     if harness and effort:
-        return Read([Agent(harness, model, effort)], problems)
+        return [Agent(harness, model, effort)], problems
     missing = " or ".join(what for what, value in (("harness", harness), ("effort", effort)) if not value)
-    return Read([], problems + [f"An agent with no {missing} to be found, {LEFT_OUT}: model {model} (commit {commit})"])
+    return [], problems + [f"An agent with no {missing} to be found, {LEFT_OUT}: model {model} (commit {commit})"]
 
 
 def main(argv: list[str]) -> int:

@@ -227,6 +227,8 @@ def test_lines_with_no_one_model_to_belong_to_are_named(proj):
     "Apart\n\nCo-Authored-By: " + OPUS + "\n\nAgent-Effort: xhigh\n",
     "Apart\n\nCo-Authored-By: " + OPUS + "\n\t\nAgent-Effort: xhigh",
     "Apart\n\nAgent-Effort: xhigh\n\nCo-Authored-By: " + OPUS,
+    "Apart\n\nCo-Authored-By: " + OPUS + "\n\nAgent-Effort: quite high",
+    "Apart\n\nCo-Authored-By: " + OPUS + "\n\nAgent-Effort: low\nAgent-Effort: xhigh",
 ])
 def test_lines_set_apart_from_their_co_author_name_neither(proj, message):
     # They belong with the co-author's line, no blank line between. Apart,
@@ -236,6 +238,32 @@ def test_lines_set_apart_from_their_co_author_name_neither(proj, message):
     r = run(proj, "v1")
     assert (r.returncode, r.stdout) == (0, "")
     assert "Agent-Effort" in r.stderr and "claude-opus-5-5" in r.stderr
+
+
+def test_all_three_lines_set_apart_leave_their_co_author_no_usual(proj):
+    # As `git commit -m … -m … -m …` writes it: the agent's own three lines
+    # stand; the co-author's line beside them is no second agent at "high".
+    squash(proj, "Apart\n\nCo-Authored-By: A Person <someone@example.com>\nCo-Authored-By: " + OPUS + "\n\n"
+           "Agent-Harness: claude-code\nAgent-Model: claude-opus-5-5\nAgent-Effort: xhigh")
+    r = run(proj, "v1")
+    assert r.stdout == block("claude-opus-5-5", effort="xhigh")
+    assert "claude-opus-5-5" in r.stderr and "usual" in r.stderr
+    assert "A Person <someone@example.com>" in r.stderr  # what the co-author's paragraph said is still said
+
+
+def test_lines_set_apart_leave_an_agent_with_its_own_lines_alone(proj):
+    squash(proj, "Apart\n\nCo-Authored-By: " + OPUS + "\nAgent-Effort: xhigh\n\nAgent-Effort: low")
+    r = run(proj, "v1")
+    assert r.stdout == block("claude-opus-5-5", effort="xhigh")
+    assert "Agent-Effort" in r.stderr
+
+
+def test_a_claude_model_named_by_agent_model_alone_gets_no_usual(proj):
+    # The usual stands for Claude Code's own co-author line, never for a model's name
+    commit(proj, "startos/a.ts", "no co-author", "Agent-Model: claude-opus-5-5")
+    r = run(proj, "v1")
+    assert (r.returncode, r.stdout) == (0, "")
+    assert "claude-opus-5-5" in r.stderr and "harness" in r.stderr
 
 
 def test_lines_set_apart_put_no_other_commits_agent_in_doubt(proj):
@@ -316,10 +344,19 @@ def test_a_squash_of_two_efforts_keeps_both(proj):
 
 
 def test_githubs_list_repeats_no_agent_however_it_spells_the_co_author(proj):
-    squash(proj, "Squash (#7)\n\n* one\n\nCo-Authored-By: " + OPUS + "\nAgent-Effort: xhigh\n\n"
-           "---------\n\nCo-authored-by:  claude opus 5.5   <noreply@anthropic.com>")
+    squash(proj, "Squash (#7)\n\n* one\n\nCo-Authored-By: Cursor <cursoragent@cursor.com>\n"
+           "Co-Authored-By: " + OPUS + "\nAgent-Effort: xhigh\n\n---------\n\n"
+           "Co-authored-by: Cursor   <cursoragent@cursor.com>\nCo-authored-by: claude opus 5.5 <noreply@anthropic.com>")
     r = run(proj, "v1")
-    assert (r.stdout, r.stderr) == (block("claude-opus-5-5", effort="xhigh"), "")
+    assert r.stdout == block("claude-opus-5-5", effort="xhigh")
+    assert r.stderr.count("Cursor") == 1  # asked of a person once, not again for the list's spelling
+
+
+def test_a_commits_own_line_at_a_messages_end_is_no_list_of_githubs(proj):
+    # No rule above it: the second commit's own co-author, at the usual effort
+    squash(proj, "Squash (#10)\n\n* harder\n\nCo-Authored-By: " + OPUS + "\nAgent-Effort: xhigh\n\n"
+           "* the usual\n\nCo-Authored-By: " + OPUS)
+    assert run(proj, "v1").stdout == blocks(block("claude-opus-5-5"), block("claude-opus-5-5", effort="xhigh"))
 
 
 def test_githubs_bare_claude_for_a_model_a_commit_named_is_no_question(proj):
@@ -331,8 +368,9 @@ def test_githubs_bare_claude_for_a_model_a_commit_named_is_no_question(proj):
     assert (r.stdout, r.stderr) == (block("claude-opus-5-5", effort="xhigh"), "")
 
 
-def test_githubs_bare_claude_no_commit_named_is_still_a_question(proj):
-    squash(proj, "Squash (#9)\n\n* one\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>")
+@pytest.mark.parametrize("named", ["", "Co-Authored-By: Cursor <cursoragent@cursor.com>\n\n"])
+def test_githubs_bare_claude_no_commit_named_is_still_a_question(proj, named):
+    squash(proj, "Squash (#9)\n\n* one\n\n" + named + "---------\n\nCo-authored-by: Claude <noreply@anthropic.com>")
     r = run(proj, "v1")
     assert r.stdout == "" and "Claude <noreply@anthropic.com>" in r.stderr
 
@@ -350,6 +388,11 @@ def test_githubs_list_still_names_a_co_author_no_commit_named(proj):
 def test_a_description_is_read_however_its_lines_are_written():
     text = "Notes\r\n\r\n  `harness: claude-code`\r\n  `model:claude-opus-5-5`\r\n  `effort: high`\r\n\r\n> Harness: neon-cli\n> Model: neon-1 (the second)\n> Effort: medium\n"
     assert read_text(text) == blocks(block("claude-opus-5-5"), block("neon-1", harness="neon-cli", effort="medium"))
+
+
+def test_a_description_is_read_around_its_comments():
+    text = "<!-- how -->\n" + block("claude-opus-5-5") + "<!-- more -->\nNotes\n\n<!-- left open\n" + block("claude-sonnet-5-5")
+    assert read_text(text) == block("claude-opus-5-5")  # a comment left open hides the rest of the page
 
 
 def test_a_description_names_each_agent_once_in_its_own_order():
@@ -514,7 +557,8 @@ def test_an_open_pull_request_with_only_the_old_model_line_gets_the_three(releas
     r, issues = release()
     assert r.returncode == 0, r.stderr
     assert len(issues) == 1 and fenced(block("claude-opus-5-5")) in issues[0]
-    assert "in place of" in issues[0]
+    assert "in place of the ones it has for these agents" in issues[0]
+    assert "An agent you added there by hand that isn't below stays." in issues[0]
 
 
 @pytest.mark.parametrize("lines", [
@@ -570,15 +614,21 @@ def test_an_open_pull_request_naming_no_agent_is_told_what_lines_to_give(release
     assert "Give it three lines for each AI agent" in issues[0] and "Cursor <cursoragent@cursor.com>" in issues[0]
 
 
-@pytest.mark.parametrize("script", [None, "#!/bin/sh\nexit 3\n"])
-def test_a_script_that_fails_still_opens_the_issue_and_says_so(release, proj, monkeypatch, script):
+@pytest.mark.parametrize("script, said", [
+    (None, "can't fetch"),                                              # Start9's fork can't be fetched
+    ("#!/bin/sh\nexit 3\n", ""),                                        # fails without a word
+    ("#!/bin/sh\nprintf 'harness: a\\nmodel: b\\neffort: c\\n'\nprintf 'cut short' >&2\nexit 3\n", "cut short it stopped"),
+])
+def test_a_script_that_fails_still_opens_the_issue_and_says_so(release, proj, monkeypatch, script, said):
     # The mirror is pushed by then: the owner must still get the link, and
-    # be told the lines are theirs to work out.
+    # be told the lines are theirs to work out. Lines printed before it
+    # failed are no answer.
     if script:
-        (proj / "scripts" / "start9-models.sh").write_text(script)  # fails without a word
+        (proj / "scripts" / "start9-models.sh").write_text(script)
     else:
-        monkeypatch.setenv("FORK_URL", str(proj / "no-such-fork"))  # can't fetch Start9's fork
+        monkeypatch.setenv("FORK_URL", str(proj / "no-such-fork"))
     r, issues = release()
     assert r.returncode == 0, r.stderr
     assert len(issues) == 1 and "Click **Create pull request**" in issues[0]
     assert "by hand" in issues[0] and "```" not in issues[0]
+    assert said in issues[0] and "it stopped before it could print the agent lines" in issues[0]

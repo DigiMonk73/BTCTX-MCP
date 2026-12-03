@@ -199,15 +199,15 @@ branch), SDK bumps and review fixes, by pull requests on their fork.
     `Agent-Effort: <level>` (BTCTX-MCP's `docs/HOW-CHANGES-FLOW.md`,
     "Who does what"). `Agent-Model` wins over the name; an agent that is
     no Claude model writes all three.
-  - **Nothing is guessed.** The script names on stderr, with the commit,
-    and leaves out: a co-author that is no Claude model (Cursor's agent
-    co-wrote some of `startos/` in 1.2.x); a model with no harness or
-    effort to be found (in another harness "high" is not assumed, nor for
-    a model that is no Claude model); and `Agent-` lines with no one model
-    to belong to, with the co-author they were set apart from by a blank
-    line. A person completes those. GitHub's own list of co-authors at
-    the end of a squash's message repeats no agent its commits named, a
-    bare "Claude" there included.
+  - **Nothing is guessed.** The script names on stderr, and leaves out: a
+    co-author that is no Claude model (Cursor's agent co-wrote some of
+    `startos/` in 1.2.x); and, with the commit to look at, a model with
+    no harness or effort to be found (in another harness "high" is not
+    assumed, nor for a model that is no Claude model), `Agent-` lines
+    with no one model to belong to, and a co-author whose `Agent-` lines
+    a blank line sets apart from it. A person completes those. GitHub's
+    own list of co-authors at the end of a squash's message repeats no
+    agent its commits named, a bare "Claude" there included.
   - **Where the lines go.** The release workflow puts them, and anything
     left out, in the "Send vX.Y.Z to Start9" issue. While a pull request
     of ours is still open there, it reads that description's agent lines

@@ -391,7 +391,7 @@ jobs:
           # this log.
           if AGENTS="$(START9_FORK="$FORK" START9_BRANCH="$BRANCH" scripts/start9-models.sh --fork "$TAG" 2>agents.err)"; then :; else
             AGENTS=""
-            echo "it stopped before it could print the agent lines" >> agents.err
+            printf '\nit stopped before it could print the agent lines\n' >> agents.err
           fi
           LEFT="$(tr '\n' ' ' < agents.err)"
           CHECK=""
