@@ -114,16 +114,36 @@ package() {
   printf '%s\n' "stem=$stem" "dmg=$stem.dmg" "zip=$stem.zip"
 }
 
-# Right after hdiutil create, hdiutil verify can't always open the image yet
-# ("Resource temporarily unavailable", #946; the re-run passed): tried again
-# after a pause, five times in all, then it fails as before
+# Right after hdiutil create, hdiutil verify can't always open the image:
+# another process still holds a lock on the file ("Resource temporarily
+# unavailable", #946), and once it held it past all five tries (#1096). A
+# lock is on the file, not on its bytes: so a fresh copy is verified then,
+# and takes the image's place. The .dmg left behind has passed hdiutil
+# verify, or this fails
 verify_dmg() {
+  local copy="${1%.dmg}.copy.dmg"
+  verifies "$1" && return 0
+  echo "mac-app.sh: hdiutil verify never passed on $1: verifying a fresh copy of it" >&2
+  holders "$1"
+  cp "$1" "$copy"
+  verifies "$copy" || { rm -f "$copy"; fail "hdiutil verify failed on $1 and on a fresh copy of it"; }
+  mv -f "$copy" "$1"
+}
+
+# hdiutil verify passes on the image: five tries, a pause between them
+verifies() {
   local tries=5 pause="${DMG_VERIFY_PAUSE:-3}" i
-  for ((i = 1; ; i++)); do
+  for ((i = 1; i <= tries; i++)); do
     hdiutil verify "$1" >&2 && return 0
-    [ "$i" -lt "$tries" ] || fail "hdiutil verify failed $tries times: $1"
-    sleep "$pause"
+    [ "$i" = "$tries" ] || sleep "$pause"
   done
+  return 1
+}
+
+# Who has the image open: what #1096 couldn't say. Never a reason to fail.
+# Another user's processes show only with a GitHub runner's own sudo
+holders() {
+  if [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ]; then sudo -n lsof -- "$1"; else lsof -- "$1"; fi >&2 || true
 }
 
 # Run, not sourced (the tests source it for verify_dmg)
