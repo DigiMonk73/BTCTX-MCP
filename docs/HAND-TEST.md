@@ -291,7 +291,8 @@ Overseas the same.
     its box below. BitcoinTX has no IRS forms for 2023: its report is the check.
     2026's are the IRS's draft forms, a preview marked not for filing, offered
     until January 1, 2027. After that, until a version with the final forms,
-    the year says "no IRS forms yet", so skip this step for 2026.
+    the year says "IRS forms come in a newer BitcoinTX", so skip this step
+    for 2026.
 
 The report's **Market value** isn't listed, since it depends on the price
 source you chose.

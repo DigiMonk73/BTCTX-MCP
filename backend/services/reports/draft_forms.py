@@ -8,7 +8,8 @@ From two places, a test install's first:
 - the preview shipped with the app, backend/assets/irs_templates/drafts/
   <year>/ (the owner's decision, #53). It is offered only until January 1
   after its year, so nobody files a draft from an old version once the
-  final forms can be out; then Reports asks for an update.
+  final forms can be out; then Reports says a newer BitcoinTX brings them
+  (routers/reports.py, no_forms).
 A year with final forms ignores its drafts, so the yearly update replaces
 them (docs/IRS_ANNUAL_FORM_UPDATE.md).
 
