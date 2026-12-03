@@ -13,7 +13,7 @@ it.
 
 **Result: nothing goes out before the owner chooses, no request names a date or an hour, Tor carries every request to a public site whenever it's set (except Bitstamp's fixed history blocks once the owner answers Yes to downloading them without Tor, #241: below), the download checks its fingerprints and never changes a stored price, and nothing goes to Coinbase or CoinGecko.** Each row is pinned by the tests named (all in `backend/tests/` unless said), and was also observed: Claude drove a real app (temp database) through the price paths under 13 choices with a recording fake internet (table at the end).
 
-**What every request to a public site reveals:** the server's IP address (unless Tor, or a VPN such as StartOS's Set Outbound Gateway), the time (that BitcoinTX is open, or that a price was needed just then), and a generic client (`python-httpx`, the same for every install). Never a ledger date, hour, amount or address.
+**What every request to a public site reveals:** the server's IP address (unless Tor, or a VPN such as StartOS's Set Outbound Gateway), the time (that BitcoinTX is open, or that a price was needed just then), and a generic client (`python-httpx` and its version, the same for every install of a BitcoinTX release). Never a ledger date, hour, amount or address.
 
 | # | Request | When it can happen | Tor | Tests |
 |---|---|---|---|---|

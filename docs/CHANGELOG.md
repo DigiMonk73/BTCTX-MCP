@@ -538,6 +538,35 @@ All notable changes to BitcoinTX are documented in this file.
   any order, and four places that passed without checking anything (no
   transactions, no answer, no taxable disposals, no seed file) now assert.
   Tests only: no app code and no figure.
+- **December's updates, the rest: httpx 0.29.0 and uvicorn 0.55.0** (for
+  #1032). httpx carries every request BitcoinTX sends out (prices, your
+  own Mempool, through Tor when you set it) and the AI connector's
+  requests to BitcoinTX; uvicorn is the server BitcoinTX runs on, in
+  Docker, on StartOS and in the Mac app. Each release's notes and code
+  were read against the release before. httpx 0.29.0 changes no request
+  and no answer: it gives one more name to programs that use it, corrects
+  the wording of five of its own error messages and no longer runs on
+  Python 3.9 or older. The one thing a price source can see is the
+  library's own name on each request, `python-httpx/0.29.0` where it said
+  `0.28.1`: the same for every install of a BitcoinTX release, as before.
+  uvicorn 0.55.0 needs Python 3.11 or later, which BitcoinTX has asked for
+  since #546. The wait for open requests when the server stops is
+  written differently and is the same wait. Its other changes are in
+  parts BitcoinTX leaves off or doesn't have: the access log (it now
+  prints a request's address as the browser sent it; off in Docker, on
+  StartOS and in the Mac app, `test_privacy.py`), WebSockets, its
+  optional readers (`httptools`, HTTP/2) and its `--workers`, `--reload`
+  and `--header` options. Its version now lives in a module of
+  its own, which a program frozen with the Mac app's PyInstaller finds
+  without a new `hiddenimports` line (tried on a small server, which
+  answered on a socket handed to it, as the Mac app's is). No figure
+  moves: everything BitcoinTX produces for the before-and-after
+  snapshot's 43 test ledgers (database rows, API and AI connector
+  answers, form fields, CSV files, error messages, 766 PDFs) is the same
+  under the old pins and the new, but for the time each report prints,
+  and the reference test ledger's figures and the second calculation
+  agree under the new. pypdf stays at 7.1.1 (#1065). No app code changes
+  but one comment's wording.
 
 ## [v2.0.3] - 2026-11-28 - A maintenance update: eight tax-figure fixes, and the coins a sale uses shown before you save
 
