@@ -289,10 +289,9 @@ Overseas the same.
 10. For 2024, 2025 and 2026, also choose **IRS Reports (Form 8949, Schedule D,
     etc.)** and press **Export**. Each Schedule D line holds the same totals as
     its box below. BitcoinTX has no IRS forms for 2023: its report is the check.
-    2026's are the IRS's draft forms, a preview marked not for filing, offered
-    until January 1, 2027. After that, until a version with the final forms,
-    the year says "IRS forms come in a newer BitcoinTX", so skip this step
-    for 2026.
+    2026's are the IRS's draft forms, a preview marked not for filing, until
+    a version with the final 2026 forms (once 2026 is over, the year says
+    "still the IRS's draft").
 
 The report's **Market value** isn't listed, since it depends on the price
 source you chose.

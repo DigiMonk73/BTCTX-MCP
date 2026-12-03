@@ -290,7 +290,7 @@ def ship_draft(year: int, folder: Path) -> int:
     dest.mkdir(parents=True)
     for name in FORMS:
         shutil.copy(folder / name, dest / name)
-    print(f"  ✓ shipped as the {year} preview: {dest.relative_to(ROOT)} (offered until {year + 1}-01-01)")
+    print(f"  ✓ shipped as the {year} preview: {dest.relative_to(ROOT)} (offered until BitcoinTX has the final {year} forms)")
     return 0
 
 
@@ -309,7 +309,7 @@ Opened by the IRS forms watch (.github/workflows/irs-forms-watch.yml)."""
 
 DRAFT_DUE = """irs.gov has {what} the IRS's draft {year} Form 8949 and Schedule D.
 
-For Claude: `python scripts/irs_new_year.py --draft --ship` (it checks the draft against the app and ships it as the {year} preview, offered until January 1, {next}, marked DRAFT — DO NOT FILE). One pull request; it reaches users with the next release. """ + FORMS_RULE + """
+For Claude: `python scripts/irs_new_year.py --draft --ship` (it checks the draft against the app and ships it as the {year} preview, offered until BitcoinTX has the final {year} forms, marked DRAFT — DO NOT FILE). One pull request; it reaches users with the next release. """ + FORMS_RULE + """
 
 Opened by the IRS forms watch (.github/workflows/irs-forms-watch.yml)."""
 
@@ -337,7 +337,7 @@ def due() -> list[dict]:
             steps.append({"title": f"IRS forms: ship the {year} draft as the preview"
                                    + (" (the IRS revised it)" if revised else ""),
                           "body": DRAFT_DUE.format(what="a new revision of" if revised else "published",
-                                                   year=year, next=year + 1)})
+                                                   year=year)})
     return steps
 
 

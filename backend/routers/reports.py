@@ -262,7 +262,7 @@ def no_forms(year: int) -> str:
     """Why a year has no IRS forms here and what to do, in the Reports
     screen's own words (frontend/src/utils/irsForms.ts): the screen shows
     this answer as it is when the forms are asked for anyway, as from a page
-    left open over the end of a year's draft preview (#1110).
+    whose list of years didn't load (#1110).
 
     A year that is over (by the preview's clock, UTC) and newer than every
     year with forms is never told to "update" alone: the newest BitcoinTX may

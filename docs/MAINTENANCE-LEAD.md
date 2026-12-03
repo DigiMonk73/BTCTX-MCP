@@ -487,10 +487,11 @@ StartOS test VM and the fresh docs read, then the owner's "merge".
   the final Form 8949 and Schedule D are out (`docs/MAINTENANCE.md`,
   "Yearly: IRS forms"): the lead starts that release the same week,
   without waiting for a cycle or the quarter. The shipped draft of a
-  year stops on January 1 after it
-  (`backend/services/reports/draft_forms.py`), so if the final forms
-  aren't out by mid-December, the lead tells the owner and proposes
-  what to ship meanwhile.
+  year stays until BitcoinTX has that year's final forms
+  (`backend/services/reports/draft_forms.py`; the owner, 2026-12-03,
+  #1114), so a late IRS leaves users the preview, marked DRAFT — DO NOT
+  FILE. If the final forms aren't out by mid-December, the lead tells
+  the owner all the same.
 - **The StartOS test VM** runs for a release, as `docs/RELEASING.md`
   says, and in the StartOS lane where its item asks for it: a start-cli
   bump and a new StartOS are tried there first

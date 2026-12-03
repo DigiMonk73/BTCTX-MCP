@@ -421,7 +421,7 @@ again.
 `--setup-code` claims a fresh Docker install first. On the StartOS test VM,
 the lab's `tools/vmtest seed` loads it and installs the next year's draft
 forms (the app ships the IRS's drafts for the year after its newest final forms, as a
-preview until January 1 after that year; see
+preview until it has that year's final forms; see
 docs/IRS_FORM_GENERATION.md, "Draft forms: the preview, and test installs").
 For a box: export it there as CSV (Settings) and import that.
 
@@ -571,8 +571,10 @@ still counts the rows that release knew.
 templates; `backend/tests/test_irs_templates.py` runs the same checks for
 every bundled year on each test run. See docs/IRS_ANNUAL_FORM_UPDATE.md.
 `backend/tests/test_draft_forms.py` covers the draft forms (the shipped
-preview and its cut-off, a test install's) with a stand-in draft made from
-the newest bundled form, and checks the shipped draft itself.
+preview, a test install's) with a stand-in draft made from
+the newest bundled form, and checks the shipped draft itself;
+`test_drafts_after_the_year_1114.py` pins that the preview stays after its
+year, every page marked, with a test's clock on each side of 1 January.
 
 ## Testing: the rules every session keeps
 
