@@ -35,7 +35,7 @@ export const current = VersionInfo.of({
 
 - **The IRS's drafts stay until BitcoinTX has the final forms.** The IRS hasn't published the final 2026 Form 8949 and Schedule D yet, so Reports offers the IRS's drafts of them, marked DRAFT — DO NOT FILE on every page. It now keeps offering them after 1 January, until you have a BitcoinTX with the final forms: a draft is still useful if the final forms are late. Never file a draft. Once the year is over, Reports says the forms are still drafts.
 - A newer BitcoinTX brings the final forms once the IRS has published them (usually in December or January): update when one is offered.
-- A BitcoinTX not updated to this version stops offering 2026's drafts on 1 January, and has no 2026 IRS forms from then until it is updated.
+- A BitcoinTX not updated to this version stops offering 2026's drafts on 1 January (UTC: the evening of 31 December in the Americas), and has no 2026 IRS forms from then until it is updated.
 - The Complete Tax Report and Transaction History work for any year.
 
 **New**
@@ -62,13 +62,14 @@ export const current = VersionInfo.of({
 - The Complete Tax Report's note on self-employment income also prints for a year with mining Rewards.
 - A list or a report asked for while a save holds the database answers "BitcoinTX is busy saving something: try again in a moment."
 - The question before a change to an earlier tax year: its line about a choice of coins now reaches a screen reader and the AI connector, and shows for an add in a year you ticked "Don't ask again" for.
-- A date at the very edge of the calendar (year 1 or 9999) is refused in plain words everywhere.
+- A date at the very edge of the calendar (year 1 or 9999) now gets the same plain-words refusal from the AI connector and the River import as from the form.
 - **Security:** includes the latest security fixes of the software it's built on.
 
 **Known issues**
 
 - Only on a ledger holding a row whose value is blank in the database (blanked by hand, or left by an old version in a ledger not recalculated since), a save can need a second try, and a value dated after the price history's last hour can take the day's price, marked, instead of the hour's. Ledger Review lists such a value, and you can apply the hour's price there.
 - BitcoinTX can't yet match a Form 1099-DA that lists a transfer's or a gift's network fee, or a fee without its withdrawal, on Form 8949: the Complete Tax Report says how to correct it by hand.
+- Ledger Review doesn't yet list an inheritance saved at the old 00:00 UTC price: the fix above says what to do.
 
 [Everything in 2.0.4](${CHANGELOG})`,
     es_ES: `BitcoinTX 2.0.4 es una actualización de mantenimiento. Mantiene los borradores del IRS de los formularios de 2026 hasta que BitcoinTX tenga los definitivos, corrige cuatro errores que podían hacer incorrecta una cifra fiscal (abajo, cada uno con a quién puede afectar y qué hacer) y corrige algunos errores menores.
@@ -87,7 +88,7 @@ export const current = VersionInfo.of({
 
 - **Los borradores del IRS se mantienen hasta que BitcoinTX tenga los formularios definitivos.** El IRS aún no ha publicado el formulario 8949 ni el Schedule D definitivos de 2026, así que Reports ofrece los borradores del IRS, marcados DRAFT — DO NOT FILE en cada página. Ahora los sigue ofreciendo después del 1 de enero, hasta que tengas un BitcoinTX con los formularios definitivos: un borrador sigue siendo útil si los definitivos se retrasan. No presentes nunca un borrador. Cuando el año ha terminado, Reports dice que los formularios siguen siendo borradores.
 - Un BitcoinTX más nuevo trae los formularios definitivos cuando el IRS los haya publicado (normalmente en diciembre o enero): actualiza cuando se ofrezca uno.
-- Un BitcoinTX que no se actualice a esta versión deja de ofrecer los borradores de 2026 el 1 de enero, y desde entonces no tiene formularios del IRS de 2026 hasta que se actualice.
+- Un BitcoinTX que no se actualice a esta versión deja de ofrecer los borradores de 2026 el 1 de enero (UTC: la tarde del 31 de diciembre en América), y desde entonces no tiene formularios del IRS de 2026 hasta que se actualice.
 - El Complete Tax Report y el Transaction History funcionan para cualquier año.
 
 **Novedades**
@@ -109,18 +110,19 @@ export const current = VersionInfo.of({
 
 - Para un año del que no tiene formularios del IRS, Reports dice que un BitcoinTX más nuevo los trae cuando el IRS los haya publicado, en lugar de pedirte que actualices para obtener formularios que quizá el BitcoinTX más reciente aún no tenga.
 - Ledger Review escribe el dinero como el resto de BitcoinTX ($50,000.00), y cada fila tiene un botón Edit que abre su transacción. Su consejo para un valor vacío o de $0, cuando los sitios públicos de precios se consultan a través de Tor, dice ahora lo mismo que el formulario de edición.
-- La pantalla en la que relacionas las columnas de un archivo dice cuándo el encabezado nombra una columna dos veces, y qué columnas son.
+- La pantalla en la que relacionas las columnas de un archivo avisa cuando el encabezado nombra una columna dos veces, y dice qué columnas son.
 - Un guardado rechazado por falta de BTC nombra la transacción que se queda corta, su monedero o exchange y su fecha: "Not enough BTC to sell 1.00000000 BTC from Exchange BTC on 2025-06-01".
 - La nota del Complete Tax Report sobre los ingresos del trabajo por cuenta propia también se imprime para un año con Rewards de minería.
 - Una lista o un informe pedido mientras un guardado ocupa la base de datos responde "BitcoinTX is busy saving something: try again in a moment."
 - La pregunta previa a un cambio en un año fiscal anterior: su línea sobre una elección de monedas llega ahora a un lector de pantalla y al conector de IA, y se muestra al añadir en un año para el que marcaste "Don't ask again".
-- Una fecha en el límite mismo del calendario (el año 1 o el 9999) se rechaza con palabras sencillas en todas partes.
+- Una fecha en el límite mismo del calendario (el año 1 o el 9999) recibe ahora del conector de IA y de la importación de River el mismo rechazo en palabras sencillas que del formulario.
 - **Seguridad:** incluye las últimas correcciones de seguridad del software sobre el que está construido.
 
 **Problemas conocidos**
 
 - Solo en un libro contable con una fila cuyo valor está vacío en la base de datos (vaciado a mano, o dejado por una versión antigua en un libro contable no recalculado desde entonces), un guardado puede necesitar un segundo intento, y un valor con fecha posterior a la última hora del historial de precios puede tomar el precio del día, marcado, en lugar del de la hora. Ledger Review muestra un valor así, y allí puedes aplicar el precio de la hora.
 - BitcoinTX aún no puede cuadrar en el formulario 8949 un Form 1099-DA que incluya la comisión de red de una transferencia o de un regalo, o una comisión sin su retirada: el Complete Tax Report dice cómo corregirlo a mano.
+- Ledger Review aún no muestra una herencia guardada al antiguo precio de las 00:00 UTC: la corrección de arriba dice qué hacer.
 
 [Todo lo que trae la 2.0.4](${CHANGELOG})`,
     de_DE: `BitcoinTX 2.0.4 ist ein Wartungsupdate. Es behält die Entwürfe des IRS für die Formulare 2026, bis BitcoinTX die endgültigen hat, behebt vier Fehler, die eine Steuerzahl falsch machen konnten (unten, jeweils mit Angaben dazu, wen es betreffen kann und was zu tun ist), und behebt einige kleinere Fehler.
@@ -139,7 +141,7 @@ export const current = VersionInfo.of({
 
 - **Die Entwürfe des IRS bleiben, bis BitcoinTX die endgültigen Formulare hat.** Der IRS hat das endgültige Formular 8949 und den endgültigen Schedule D für 2026 noch nicht veröffentlicht, daher bietet Reports die Entwürfe des IRS an, auf jeder Seite markiert mit DRAFT — DO NOT FILE. Es bietet sie jetzt auch nach dem 1. Januar an, bis du ein BitcoinTX mit den endgültigen Formularen hast: Ein Entwurf ist weiterhin nützlich, wenn die endgültigen Formulare spät kommen. Reiche nie einen Entwurf ein. Ist das Jahr vorbei, sagt Reports, dass die Formulare noch Entwürfe sind.
 - Ein neueres BitcoinTX bringt die endgültigen Formulare, sobald der IRS sie veröffentlicht hat (meist im Dezember oder Januar): Aktualisiere, wenn eines angeboten wird.
-- Ein BitcoinTX, das nicht auf diese Version aktualisiert wird, bietet die Entwürfe für 2026 ab dem 1. Januar nicht mehr an und hat von da an keine IRS-Formulare für 2026, bis es aktualisiert wird.
+- Ein BitcoinTX, das nicht auf diese Version aktualisiert wird, bietet die Entwürfe für 2026 ab dem 1. Januar (UTC: in Nord- und Südamerika am Abend des 31. Dezember) nicht mehr an und hat von da an keine IRS-Formulare für 2026, bis es aktualisiert wird.
 - Der Complete Tax Report und die Transaction History funktionieren für jedes Jahr.
 
 **Neu**
@@ -148,14 +150,14 @@ export const current = VersionInfo.of({
 
 **Korrekturen, die eine Zahl ändern können**
 
-- **Ein Erbe ohne eingegebenen Wert wurde in Amerika zum Abend vor dem Todesdatum bewertet.** Ein leerer Wert nahm den Bitcoin-Preis um 00:00 UTC am Todesdatum: 19 Uhr am Vortag in New York, 16 Uhr in Los Angeles. Jetzt nimmt er den Preis vom Mittag des Todesdatums in deiner Steuer-Zeitzone; wo BitcoinTX für diesen Zeitpunkt keinen Stundenpreis hat, den Preis von 00:00 UTC dieses Datums, wie bisher. Dieser Wert ist die Kostenbasis der Coins und bestimmt damit den Gewinn oder Verlust im Steuerjahr, in dem sie verkauft oder ausgegeben werden oder eine Netzwerkgebühr zahlen; nie die Haltedauer oder das Einkommen. Durch das Update allein ändert sich nichts: Ein schon gespeicherter Wert bleibt, und Journal neu berechnen bewertet ihn nie neu. Ein Erbe, das du ab jetzt hinzufügst, nimmt den neuen Preis, ebenso ein gespeichertes, wenn du sein Todesdatum, seine Menge oder sein Konto änderst.
+- **Ein Erbe ohne eingegebenen Wert wurde in Nord- und Südamerika zum Abend vor dem Todesdatum bewertet.** Ein leerer Wert nahm den Bitcoin-Preis um 00:00 UTC am Todesdatum: 19 Uhr am Vortag in New York, 16 Uhr in Los Angeles. Jetzt nimmt er den Preis vom Mittag des Todesdatums in deiner Steuer-Zeitzone; wo BitcoinTX für diesen Zeitpunkt keinen Stundenpreis hat, den Preis von 00:00 UTC dieses Datums, wie bisher. Dieser Wert ist die Kostenbasis der Coins und bestimmt damit den Gewinn oder Verlust im Steuerjahr, in dem sie verkauft oder ausgegeben werden oder eine Netzwerkgebühr zahlen; nie die Haltedauer oder das Einkommen. Durch das Update allein ändert sich nichts: Ein schon gespeicherter Wert bleibt, und Journal neu berechnen bewertet ihn nie neu. Ein Erbe, das du ab jetzt hinzufügst, nimmt den neuen Preis, ebenso ein gespeichertes, wenn du sein Todesdatum, seine Menge oder sein Konto änderst.
   - **Was zu tun ist:** Hat der Nachlass die Coins bewertet (seine Steuererklärung, ein Schedule A von Form 8971, den er dir gegeben hat, oder ein Gutachten für die Erbschaftsteuer eines Bundesstaats), gib diesen Wert als Cost Basis ein: Er ist der Wert, auf den die Steuerregeln abstellen, und BitcoinTX ändert einen eingegebenen Wert nie. Hast du keinen und möchtest ein gespeichertes Erbe zum Mittagspreis, gib diesen Wert selbst ein.
 - **Die Datei einer Börse mit einer doppelt benannten Spalte** wurde ohne Meldung aus einer der beiden Spalten gelesen; wo sie sich unterscheiden, kamen Datum, Menge, Dollarbetrag oder Gebühr einer Zeile also aus einer von ihnen, in jedem Steuerjahr. Eine solche Datei wird jetzt abgelehnt, mit Angabe der Spalte und ihrer Position. Kein Börsenformat, das BitcoinTX liest, benennt eine Spalte doppelt: Dazu braucht es eine von Hand bearbeitete Datei oder zwei nebeneinander zusammengefügte Dateien. Nichts, was schon in einem Journal steht, ändert sich.
   - **Was zu tun ist:** Hast du die Datei einer Börse importiert, die du in einer Tabellenkalkulation bearbeitet oder zusammengefügt hattest, vergleiche Datum und Menge einiger ihrer Zeilen mit der Liste Transactions von BitcoinTX.
 - **Der eigene CSV-Import von BitcoinTX las einige von Hand erstellte Dateien ohne Meldung**, in jedem Steuerjahr: Eine doppelt benannte Spalte nahm ihren letzten Wert; eine Uhrzeit ohne Zeitzone, die die Uhren deiner Steuer-Zeitzone überspringen oder wiederholen (02:30 am Tag, an dem die Sommerzeit beginnt, 01:30 am Tag, an dem sie endet), wurde als die erste ihrer beiden Lesarten gelesen, eine Stunde, die die falsche sein kann, was den Preis dieser Stunde und nahe Mitternacht den Tag verschiebt; und ein Datum wie 05/03/2024 wurde als 3. Mai gelesen, ohne Hinweis, dass eine Datei, die den Tag zuerst schreibt, den 5. März meint. Jetzt führt eine doppelt benannte Spalte dazu, dass die Datei abgelehnt wird, mit Angabe der Spalte; eine solche Uhrzeit dazu, dass ihre Zeile abgelehnt wird, mit beiden Lesarten zur Auswahl; und eine Warnung in der Vorschau nennt die Zeilen, deren Datum sich auf zwei Arten lesen lässt (es wird weiter mit dem Monat zuerst gelesen). Eine Zeile nur aus Kommas, wie sie eine Tabellenkalkulation für eine Leerzeile schreibt, wird übersprungen, statt dass die ganze Datei abgelehnt wird. Der eigene Export von BitcoinTX schreibt nichts davon.
-  - **Was zu tun ist:** Hast du eine von Hand erstellte Datei importiert, mit Daten mit Schrägstrichen oder mit Uhrzeiten ohne Zeitzone, vergleiche Datum und Menge einiger ihrer Zeilen mit der Liste Transactions von BitcoinTX.
+  - **Was zu tun ist:** Hast du eine von Hand erstellte Datei importiert, mit Datumsangaben mit Schrägstrichen oder mit Uhrzeiten ohne Zeitzone, vergleiche Datum und Menge einiger ihrer Zeilen mit der Liste Transactions von BitcoinTX.
 - **Der KI-Connector las zwei Arten von Datum ohne Hinweis**, in jedem Steuerjahr: eine Uhrzeit in der Stunde der Zeitumstellung, wie oben, und ein Datum wie 05/03/2024. Beide werden jetzt abgelehnt, mit den zwei Lesarten, und die KI wird angewiesen, dich zu fragen, welche gemeint ist.
-  - **Was zu tun ist:** Aktualisiere den KI-Connector (oben). Hat eine KI für dich Zeilen aus einer Quelle eingetragen, die Daten mit Schrägstrichen oder Uhrzeiten ohne Zeitzone schreibt, vergleiche die Daten dieser Zeilen mit der Quelle.
+  - **Was zu tun ist:** Aktualisiere den KI-Connector (oben). Hat eine KI für dich Zeilen aus einer Quelle eingetragen, die Datumsangaben mit Schrägstrichen oder Uhrzeiten ohne Zeitzone schreibt, vergleiche das Datum dieser Zeilen mit der Quelle.
 
 **Weitere Korrekturen** (keine Zahl ändert sich)
 
@@ -166,13 +168,14 @@ export const current = VersionInfo.of({
 - Der Hinweis des Complete Tax Report zu Einkommen aus selbständiger Arbeit wird auch für ein Jahr mit Mining-Rewards gedruckt.
 - Eine Liste oder ein Bericht, angefordert, während ein Speichern die Datenbank belegt, antwortet "BitcoinTX is busy saving something: try again in a moment."
 - Die Frage vor einer Änderung in einem früheren Steuerjahr: Ihre Zeile zu einer Auswahl von Coins erreicht jetzt einen Screenreader und den KI-Connector und erscheint auch beim Hinzufügen in einem Jahr, für das du "Don't ask again" angekreuzt hast.
-- Ein Datum ganz am Rand des Kalenders (Jahr 1 oder 9999) wird überall in klaren Worten abgelehnt.
+- Ein Datum ganz am Rand des Kalenders (Jahr 1 oder 9999) wird jetzt vom KI-Connector und vom River-Import mit denselben klaren Worten abgelehnt wie vom Formular.
 - **Sicherheit:** enthält die neuesten Sicherheitskorrekturen der Software, auf der es aufbaut.
 
 **Bekannte Probleme**
 
 - Nur in einem Journal mit einer Zeile, deren Wert in der Datenbank leer ist (von Hand geleert oder von einer alten Version hinterlassen, in einem seither nicht neu berechneten Journal), kann ein Speichern einen zweiten Versuch brauchen, und ein Wert mit einem Datum nach der letzten Stunde der Preishistorie kann den Tagespreis nehmen, markiert, statt des Stundenpreises. Ledger Review listet einen solchen Wert auf, und dort kannst du den Stundenpreis anwenden.
 - BitcoinTX kann ein Form 1099-DA, das die Netzwerkgebühr eines Transfers oder eines Geschenks oder eine Gebühr ohne ihre Auszahlung aufführt, auf Formular 8949 noch nicht abgleichen: Der Complete Tax Report sagt, wie man es von Hand korrigiert.
+- Ledger Review listet ein Erbe, das zum alten Preis von 00:00 UTC gespeichert wurde, noch nicht auf: Die Korrektur oben sagt, was zu tun ist.
 
 [Alles in 2.0.4](${CHANGELOG})`,
     pl_PL: `BitcoinTX 2.0.4 to aktualizacja serwisowa. Zachowuje projekty formularzy IRS na 2026 r., dopóki BitcoinTX nie będzie miał ostatecznych, poprawia cztery błędy, które mogły zafałszować wynik podatkowy (poniżej, przy każdym to, kogo może dotyczyć i co zrobić), i poprawia kilka mniejszych błędów.
@@ -189,9 +192,9 @@ export const current = VersionInfo.of({
 
 **Formularze IRS na 2026 r.**
 
-- **Projekty IRS zostają, dopóki BitcoinTX nie ma ostatecznych formularzy.** IRS nie opublikował jeszcze ostatecznego formularza 8949 ani Schedule D na 2026 r., więc Reports oferuje projekty IRS, oznaczone DRAFT — DO NOT FILE na każdej stronie. Teraz oferuje je także po 1 stycznia, dopóki nie masz BitcoinTX z ostatecznymi formularzami: projekt nadal się przydaje, jeśli ostateczne formularze się spóźniają. Nigdy nie składaj projektu. Gdy rok się skończy, Reports mówi, że formularze to wciąż projekty.
+- **Projekty IRS zostają, dopóki BitcoinTX nie będzie miał ostatecznych formularzy.** IRS nie opublikował jeszcze ostatecznego formularza 8949 ani Schedule D na 2026 r., więc Reports oferuje projekty IRS, oznaczone DRAFT — DO NOT FILE na każdej stronie. Teraz oferuje je także po 1 stycznia, dopóki nie masz BitcoinTX z ostatecznymi formularzami: projekt nadal się przydaje, jeśli ostateczne formularze się spóźniają. Nigdy nie składaj projektu. Gdy rok się skończy, Reports mówi, że formularze to wciąż projekty.
 - Nowszy BitcoinTX przyniesie ostateczne formularze, gdy IRS je opublikuje (zwykle w grudniu lub styczniu): zaktualizuj, gdy zostanie zaoferowany.
-- BitcoinTX niezaktualizowany do tej wersji przestaje oferować projekty na 2026 r. 1 stycznia i od tego dnia nie ma formularzy IRS na 2026 r., dopóki nie zostanie zaktualizowany.
+- BitcoinTX niezaktualizowany do tej wersji 1 stycznia (UTC: wieczorem 31 grudnia w obu Amerykach) przestaje oferować projekty na 2026 r. i od tego dnia nie ma formularzy IRS na 2026 r., dopóki nie zostanie zaktualizowany.
 - Complete Tax Report i Transaction History działają dla każdego roku.
 
 **Nowości**
@@ -201,7 +204,7 @@ export const current = VersionInfo.of({
 **Poprawki, które mogą zmienić wynik**
 
 - **Spadek pozostawiony bez wartości był wyceniany na wieczór przed dniem śmierci, w obu Amerykach.** Pusta wartość brała cenę bitcoina z 00:00 UTC w dniu śmierci: to 19:00 poprzedniego dnia w Nowym Jorku, 16:00 w Los Angeles. Teraz bierze cenę z południa w dniu śmierci w Twojej podatkowej strefie czasowej; tam, gdzie BitcoinTX nie ma ceny godzinowej dla tego momentu, cenę z 00:00 UTC tego dnia, jak dotąd. Ta wartość to podstawa kosztowa monet, więc decyduje o zysku lub stracie w roku podatkowym, w którym zostaną sprzedane lub wydane albo pokryją opłatę sieciową; nigdy o okresie posiadania ani o dochodzie. Sama aktualizacja niczego nie zmienia: wartość już zapisana zostaje, a Przelicz księgę nigdy nie wycenia jej ponownie. Spadek dodany od teraz bierze nową cenę, podobnie jak zapisany, gdy zmienisz jego dzień śmierci, ilość lub konto.
-  - **Co zrobić:** jeśli monety zostały wycenione w ramach spadku (jego zeznanie podatkowe, przekazany Ci Schedule A formularza Form 8971 albo wycena na potrzeby stanowego podatku od spadków), wpisz tę wartość jako Cost Basis: to wartość, na którą patrzą przepisy podatkowe, a BitcoinTX nigdy nie zmienia wpisanej wartości. Jeśli jej nie masz i chcesz, by zapisany spadek miał cenę z południa, wpisz tę wartość samodzielnie.
+  - **Co zrobić:** jeśli monety zostały wycenione w ramach spadku (jego zeznanie podatkowe, przekazany Ci Schedule A do Form 8971 albo wycena na potrzeby stanowego podatku od spadków), wpisz tę wartość jako Cost Basis: to wartość, na którą patrzą przepisy podatkowe, a BitcoinTX nigdy nie zmienia wpisanej wartości. Jeśli jej nie masz i chcesz, by zapisany spadek miał cenę z południa, wpisz tę wartość samodzielnie.
 - **Plik giełdy z kolumną nazwaną dwa razy** był odczytywany z jednej z dwóch kolumn bez słowa, więc tam, gdzie się różnią, data, ilość, kwota w dolarach lub opłata wiersza pochodziły z jednej z nich, w każdym roku podatkowym. Taki plik jest teraz odrzucany, ze wskazaniem kolumny i jej położenia. Żaden format giełdy, który czyta BitcoinTX, nie nazywa kolumny dwa razy: potrzeba do tego pliku edytowanego ręcznie albo dwóch plików połączonych obok siebie. Nic, co już jest w księdze, się nie zmienia.
   - **Co zrobić:** jeśli importowałeś plik giełdy, który edytowałeś lub łączyłeś w arkuszu kalkulacyjnym, porównaj daty i ilości kilku jego wierszy z listą Transactions w BitcoinTX.
 - **Własny import CSV BitcoinTX odczytywał bez słowa niektóre pliki tworzone ręcznie**, w każdym roku podatkowym: kolumna nazwana dwa razy brała ostatnią wartość; godzina bez strefy czasowej, którą zegary Twojej podatkowej strefy czasowej pomijają lub powtarzają (02:30 w dniu rozpoczęcia czasu letniego, 01:30 w dniu jego zakończenia), była odczytywana jako pierwsze z dwóch możliwych odczytań, czyli godzina, która może być błędna, co zmienia cenę tej godziny, a w pobliżu północy dzień; a data taka jak 05/03/2024 była odczytywana jako 3 maja, bez uwagi, że plik zapisujący najpierw dzień oznacza 5 marca. Teraz kolumna nazwana dwa razy powoduje odrzucenie pliku, ze wskazaniem kolumny; taka godzina powoduje odrzucenie wiersza, z oboma odczytaniami do wyboru; a ostrzeżenie w podglądzie wskazuje wiersze, których datę da się odczytać na dwa sposoby (nadal jest odczytywana z miesiącem na początku). Wiersz z samych przecinków, jaki arkusz kalkulacyjny zapisuje dla pustej linii, jest pomijany zamiast powodować odrzucenie całego pliku. Własny eksport BitcoinTX nie zapisuje żadnej z tych rzeczy.
@@ -218,13 +221,14 @@ export const current = VersionInfo.of({
 - Uwaga Complete Tax Report o dochodzie z samozatrudnienia jest drukowana także dla roku z Rewards z kopania.
 - Lista lub raport, o które poproszono, gdy zapis zajmuje bazę danych, odpowiada "BitcoinTX is busy saving something: try again in a moment."
 - Pytanie przed zmianą we wcześniejszym roku podatkowym: jego wiersz o wyborze monet dociera teraz do czytnika ekranu i do łącznika AI oraz pokazuje się przy dodawaniu w roku, dla którego zaznaczyłeś "Don't ask again".
-- Data na samym skraju kalendarza (rok 1 lub 9999) jest wszędzie odrzucana prostymi słowami.
+- Data na samym skraju kalendarza (rok 1 lub 9999) jest teraz odrzucana przez łącznik AI i import z River tymi samymi prostymi słowami co przez formularz.
 - **Bezpieczeństwo:** zawiera najnowsze poprawki bezpieczeństwa oprogramowania, na którym jest zbudowany.
 
 **Znane problemy**
 
 - Tylko w księdze z wierszem, którego wartość jest pusta w bazie danych (wyczyszczona ręcznie albo pozostawiona przez starą wersję w księdze nieprzeliczanej od tamtej pory), zapis może wymagać drugiej próby, a wartość z datą późniejszą niż ostatnia godzina historii cen może wziąć cenę dnia, oznaczoną, zamiast ceny godziny. Ledger Review wymienia taką wartość i można tam zastosować cenę godziny.
 - BitcoinTX nie potrafi jeszcze dopasować na formularzu 8949 Form 1099-DA, który podaje opłatę sieciową transferu lub prezentu albo opłatę bez jej wypłaty: Complete Tax Report mówi, jak poprawić to ręcznie.
+- Ledger Review nie wymienia jeszcze spadku zapisanego po dawnej cenie z 00:00 UTC: poprawka powyżej mówi, co zrobić.
 
 [Wszystko w 2.0.4](${CHANGELOG})`,
     fr_FR: `BitcoinTX 2.0.4 est une mise à jour de maintenance. Elle garde les brouillons de l’IRS pour les formulaires 2026 jusqu’à ce que BitcoinTX ait les définitifs, corrige quatre bugs qui pouvaient fausser un chiffre fiscal (ci-dessous, chacun avec qui peut être concerné et que faire), et corrige quelques bugs mineurs.
@@ -243,7 +247,7 @@ export const current = VersionInfo.of({
 
 - **Les brouillons de l’IRS restent jusqu’à ce que BitcoinTX ait les formulaires définitifs.** L’IRS n’a pas encore publié le formulaire 8949 ni le Schedule D définitifs de 2026 ; Reports propose donc les brouillons de l’IRS, marqués DRAFT — DO NOT FILE sur chaque page. Il continue maintenant de les proposer après le 1er janvier, jusqu’à ce que vous ayez un BitcoinTX avec les formulaires définitifs : un brouillon reste utile si les formulaires définitifs tardent. Ne déposez jamais un brouillon. Une fois l’année terminée, Reports dit que les formulaires sont encore des brouillons.
 - Un BitcoinTX plus récent apporte les formulaires définitifs une fois que l’IRS les a publiés (en général en décembre ou en janvier) : mettez à jour quand il est proposé.
-- Un BitcoinTX qui n’est pas mis à jour vers cette version cesse de proposer les brouillons de 2026 le 1er janvier, et n’a plus de formulaires de l’IRS pour 2026 jusqu’à sa mise à jour.
+- Un BitcoinTX qui n’est pas mis à jour vers cette version cesse de proposer les brouillons de 2026 le 1er janvier (UTC : le soir du 31 décembre sur le continent américain), et n’a plus de formulaires de l’IRS pour 2026 jusqu’à sa mise à jour.
 - Le Complete Tax Report et le Transaction History fonctionnent pour toute année.
 
 **Nouveautés**
@@ -270,13 +274,14 @@ export const current = VersionInfo.of({
 - La note du Complete Tax Report sur le revenu d’un travail indépendant s’imprime aussi pour une année avec des Rewards de minage.
 - Une liste ou un rapport demandé pendant qu’un enregistrement occupe la base de données répond "BitcoinTX is busy saving something: try again in a moment."
 - La question posée avant un changement dans une année fiscale antérieure : sa ligne sur un choix de bitcoins atteint maintenant un lecteur d’écran et le connecteur IA, et s’affiche pour un ajout dans une année pour laquelle vous avez coché "Don't ask again".
-- Une date à l’extrême bord du calendrier (l’an 1 ou 9999) est refusée en termes clairs partout.
+- Une date à l’extrême bord du calendrier (l’an 1 ou 9999) reçoit maintenant du connecteur IA et de l’import de River le même refus en termes clairs que du formulaire.
 - **Sécurité :** inclut les derniers correctifs de sécurité des logiciels sur lesquels il repose.
 
 **Problèmes connus**
 
 - Uniquement dans un registre avec une ligne dont la valeur est vide dans la base de données (vidée à la main, ou laissée par une ancienne version dans un registre non recalculé depuis), un enregistrement peut demander un second essai, et une valeur datée après la dernière heure de l’historique des prix peut prendre le prix du jour, marqué, au lieu de celui de l’heure. Ledger Review liste une telle valeur, et vous pouvez y appliquer le prix de l’heure.
 - BitcoinTX ne peut pas encore rapprocher sur le formulaire 8949 un Form 1099-DA qui indique les frais de réseau d’un transfert ou d’un don, ou des frais sans leur retrait : le Complete Tax Report dit comment le corriger à la main.
+- Ledger Review ne liste pas encore un héritage enregistré à l’ancien prix de 00:00 UTC : la correction ci-dessus dit que faire.
 
 [Tout ce que contient la 2.0.4](${CHANGELOG})`,
   },
