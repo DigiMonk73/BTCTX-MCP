@@ -339,6 +339,10 @@ a 2.0 pre-release, never the installed app's name, bundle id or port; and
 that its data went into its own folder (a pre-release's never into
 BitcoinTX's). `scripts/mac-app.sh package` then makes the zipped `.app`
 and an unsigned `.dmg`, named after the app, uploaded as a build artifact.
+The `.dmg` must pass `hdiutil verify`: tried five times, since right after
+it is made another process can still hold the file ("Resource temporarily
+unavailable", #946), and then on a fresh copy, which takes its place when
+it passes (#1096). A `.dmg` that never verified is never uploaded.
 Both run only on GitHub's own runners: they open the build on its own data
 folder, which for a 1.x build is the installed app's.
 
