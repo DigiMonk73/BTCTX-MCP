@@ -100,9 +100,12 @@ make hooks          # installs the pre-push gate
   branch took its place: our own rule, nothing to do. With "The job was
   not acquired by Runner of type hosted even after multiple attempts",
   after about 15 minutes and no step run, GitHub had no Mac runner for
-  it (#1101): nothing in the change or in `ci.yml` causes that (it sets
-  no time limit), and `gh run rerun <run id> --failed` runs that job
-  again and no other, for a run of your own.
+  it (#1101): nothing in the change or in `ci.yml` causes that (the Mac
+  jobs have no time limit of ours), and `gh run rerun <run id> --failed`
+  runs again the jobs that failed or were cancelled, never one that
+  passed. A session re-runs only its own pull request's newest run: a
+  re-run of an older one takes a place in line and can cancel the
+  newer.
 
 ## The Python suite across machines
 

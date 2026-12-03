@@ -91,15 +91,18 @@ the rules.
    - **The Mac job is "cancelled" after about 15 minutes with no step
      run**: GitHub had no Mac runner for it (#1101). Its page says "The
      job was not acquired by Runner of type hosted even after multiple
-     attempts". Nothing of ours can shorten it: re-run as above, each
-     try waits those 15 minutes again; if
-     [githubstatus.com](https://www.githubstatus.com) reports a problem
-     with Actions or its macOS runners, wait for it to clear first.
+     attempts". Nothing of ours can shorten it: re-run as above. Each
+     try waits those 15 minutes again and can end the same way (both
+     re-runs in December 2026's shortage did, 15 hours after their
+     first tries): leave time between tries, and
+     if [githubstatus.com](https://www.githubstatus.com) reports a
+     problem with Actions or its macOS runners, wait for it to clear.
    - **The Mac job fails at "Unsigned .dmg and .zip"**: the step prints
-     why. A `.dmg` another process holds is verified as a fresh copy
-     (#1096, `scripts/mac-app.sh`), so a failure there now means
-     neither the image nor its copy passed `hdiutil verify`: re-run as
-     above, and if it fails again, stop and read the step's output.
+     why. If it is `hdiutil verify failed on … and on a fresh copy of
+     it`, neither the image nor a copy of it passed (#1096,
+     `scripts/mac-app.sh`): re-run as above once, and if it fails
+     again, stop and read the step's output, since the image may be
+     broken. Any other failure of that step is read first.
    - **The attestation's signing service is down** (Sigstore, at
      2.0.1: the PyPI and release jobs passed on the third try, with the
      first try's Mac and StartOS builds): re-run as above once it

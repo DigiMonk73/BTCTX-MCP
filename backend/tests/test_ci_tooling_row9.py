@@ -13,6 +13,7 @@ and the last tests here hold their words to the workflows.
 """
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -175,9 +176,16 @@ def test_the_guides_say_what_a_mac_job_without_a_runner_looks_like_and_needs():
     assert "Never push the branch again" in releasing
 
 
+def job(workflow: str, name: str) -> str:
+    """One job of a workflow file: from its name to the next job's."""
+    assert f"\n  {name}:\n" in workflow, name
+    return re.split(r"\n  [\w-]+:\n", workflow.split(f"\n  {name}:\n", 1)[1], maxsplit=1)[0]
+
+
 def test_what_the_guides_say_of_the_workflows_is_so():
-    # "it sets no time limit": no limit of ours ends a Mac job that waits for a runner
-    assert "timeout-minutes" not in CI and "timeout-minutes" not in RELEASE
+    # "the Mac jobs have no time limit of ours": none that could be taken for GitHub's 15 minutes
+    for mac_job in (job(CI, "macos-app"), job(CI, "audit-macos"), job(RELEASE, "macos")):
+        assert "runs-on: macos-latest" in mac_job and "timeout-minutes" not in mac_job
     # "nothing is tagged or released until the Mac and StartOS builds have both passed"
     assert "  release:\n    needs: [check, macos, s9pk]\n" in RELEASE
     # A release run is never cancelled by a newer one; a re-run takes its place in line
