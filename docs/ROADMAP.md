@@ -26,7 +26,7 @@ downloadable. No dates are promised.
 - [ ] **2026 IRS forms** once the IRS publishes the final revision (the
       `irs-forms-watch` workflow opens an issue): `python scripts/irs_new_year.py 2026`.
       Expected around Dec 2026–Jan 2027; planned for 2.0.5 (#949; the
-      owner, 2026-12-03), no longer 2.0.4.
+      owner, 2026-12-03).
 - [ ] **The AI connector follows the app's version** (after Start9's review):
       at start it reads BitcoinTX's version (`/api/health`) and, when it
       differs, restarts itself as `uvx btctx-mcp==<that version>`, so nobody

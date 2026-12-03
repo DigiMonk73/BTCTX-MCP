@@ -560,9 +560,8 @@ and sent to Start9 (`docs/RELEASING.md`, step 4):
    next release's.
 
 The two private fixes' advisories were published on 2026-12-03
-(GHSA-6239-49g9-f2wr and GHSA-rg8p-vrmr-3v47), so their branches on the
-Mac mini are no longer needed, and the lead deletes them there (the
-project's lead by Remote Control, once it has taken over).
+(GHSA-6239-49g9-f2wr and GHSA-rg8p-vrmr-3v47), and their branches on the
+Mac mini have been deleted: nothing of them is left to hand over.
 
 ## At each release
 
