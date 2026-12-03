@@ -6,6 +6,10 @@ and January, when the next year's final forms usually come.
 And #1096: another process held a lock on the image past every try, so a
 fresh copy is verified then and takes the image's place. The .dmg that's
 left has always passed hdiutil verify.
+
+And #1101: a Mac job GitHub never gave a runner. Nothing of ours causes or
+mends it, so the guides say how to tell it and what to do in a release run,
+and the last tests here hold their words to the workflows.
 """
 
 import os
@@ -16,9 +20,14 @@ from pathlib import Path
 
 import pytest
 
+from backend.tests.test_texts_2_0_357 import flat
+
 ROOT = Path(__file__).resolve().parents[2]
 MAC_APP = ROOT / "scripts" / "mac-app.sh"
 IRS_WATCH = (ROOT / ".github" / "workflows" / "irs-forms-watch.yml").read_text()
+CI = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
+RELEASE = (ROOT / ".github" / "workflows" / "release.yml").read_text()
+NO_RUNNER = "The job was not acquired by Runner of type hosted even after multiple attempts"
 DMG = "BitcoinTX-macOS.dmg"
 COPY = "BitcoinTX-macOS.copy.dmg"
 
@@ -155,3 +164,25 @@ def test_the_package_step_verifies_through_it():
 def test_the_irs_watch_runs_daily_in_december_and_january():
     assert 'cron: "0 14 * 12,1 *"' in IRS_WATCH
     assert 'cron: "0 14 * 2-11 1"' in IRS_WATCH
+
+
+def test_the_guides_say_what_a_mac_job_without_a_runner_looks_like_and_needs():
+    testing = flat((ROOT / "docs" / "TESTING.md").read_text())
+    releasing = flat((ROOT / "docs" / "RELEASING.md").read_text())
+    for guide in (testing, releasing):
+        for words in (NO_RUNNER, "#1101", "`gh run rerun <run id> --failed`"):
+            assert flat(words) in guide, words
+    assert "Never push the branch again" in releasing
+
+
+def test_what_the_guides_say_of_the_workflows_is_so():
+    # "it sets no time limit": no limit of ours ends a Mac job that waits for a runner
+    assert "timeout-minutes" not in CI and "timeout-minutes" not in RELEASE
+    # "nothing is tagged or released until the Mac and StartOS builds have both passed"
+    assert "  release:\n    needs: [check, macos, s9pk]\n" in RELEASE
+    # A release run is never cancelled by a newer one; a re-run takes its place in line
+    assert "group: release-${{ github.ref }}\n  cancel-in-progress: false\n" in RELEASE
+    # The step the release guide names, and the same script in both workflows
+    assert "name: Unsigned .dmg and .zip (same steps as ci.yml)" in RELEASE
+    assert RELEASE.count('scripts/mac-app.sh package >> "$GITHUB_OUTPUT"') == 1
+    assert CI.count('scripts/mac-app.sh package >> "$GITHUB_OUTPUT"') == 1

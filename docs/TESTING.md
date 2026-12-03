@@ -92,6 +92,17 @@ make hooks          # installs the pre-push gate
   its own folder (`scripts/mac-app.sh`), and attaches the
   zipped `.app` and an unsigned `.dmg` to the run; `audit-macos` audits the
   Mac app's dependency locks.
+  A Mac job that ends "cancelled" is one of two things, told apart by
+  the note on the job's page (or
+  `gh api repos/DigiMonk73/BTCTX-MCP/check-runs/<job id>/annotations`).
+  With no note, or with "Canceling since a higher priority waiting
+  request for ci-… exists", a newer run of the same pull request or
+  branch took its place: our own rule, nothing to do. With "The job was
+  not acquired by Runner of type hosted even after multiple attempts",
+  after about 15 minutes and no step run, GitHub had no Mac runner for
+  it (#1101): nothing in the change or in `ci.yml` causes that (it sets
+  no time limit), and `gh run rerun <run id> --failed` runs that job
+  again and no other, for a run of your own.
 
 ## The Python suite across machines
 

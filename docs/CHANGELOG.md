@@ -550,6 +550,28 @@ All notable changes to BitcoinTX are documented in this file.
   and the reference test ledger's figures and the second calculation
   agree under the new. pypdf stays at 7.1.1 (#1065). No app code changes
   but one comment's wording.
+- **The Mac build's two failures on GitHub: one mended, one GitHub's own**
+  (for #1096, #1101). *The `.dmg` check.* Once, `hdiutil verify` said
+  "Resource temporarily unavailable" on all five tries #946 gave it, 12
+  seconds in all, and failed the Mac build. That is what it says while
+  another process holds a lock on the image file (made again on a Mac,
+  word for word, with a test image and a lock), and the five tries
+  checked the same file. Now, when they all fail, `scripts/mac-app.sh`
+  copies the image, verifies the copy and puts it in the image's place:
+  a lock is on the file, not on its bytes. The `.dmg` that's left has
+  passed `hdiutil verify`, or the step fails as before, as it does for a
+  broken image. The step also prints who has the image open, which
+  nobody could say this time. Tests: a stand-in `hdiutil` on every
+  machine, the real one with a real lock on a Mac. *The cancelled
+  jobs.* A Mac job that ends "cancelled" after about 15 minutes with no
+  step run was never given a runner: GitHub's note on it says "The job
+  was not acquired by Runner of type hosted even after multiple
+  attempts". Nothing in `ci.yml` causes it (it sets no time limit) and
+  nothing of ours can shorten it, so no workflow changes: `docs/TESTING.md`
+  tells it apart from a run a newer one replaced, and `docs/RELEASING.md`
+  says what to do if a release run meets either (`gh run rerun <run id>
+  --failed`: the failed and cancelled jobs again, on the same commit,
+  never one that passed, as at 2.0.1).
 
 ## [v2.0.3] - 2026-11-28 - A maintenance update: eight tax-figure fixes, and the coins a sale uses shown before you save
 
