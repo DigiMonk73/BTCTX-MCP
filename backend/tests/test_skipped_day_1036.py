@@ -7,7 +7,9 @@ no moment is on that day. A date originally acquired of 2011-12-30 is
 counted as the 31st there (#1036): the imports store the 31st, and a
 deposit that keeps the 30th as typed still has a lot whose day is the
 31st, since a lot holds a moment (the date's noon) and the holding period
-and Form 8949's date acquired are that moment's day.
+and Form 8949's date acquired are that moment's day. Noon on the 30th
+there is the very moment noon on the 31st is, so a lot can't tell them
+apart.
 
 Known and left as it is (the owner, 2026-12-02: only an easy mend, and
 reading it as the 30th would take a lot with a calendar date of its own);
@@ -29,7 +31,7 @@ from backend.services.tax_time import local_date, local_noon_utc
 
 CLIENT = None
 ENGINE = None
-EXCHANGE_USD, EXCHANGE_BTC = 3, 4
+EXCHANGE_USD, EXCHANGE_BTC, EXTERNAL = 3, 4, 99
 LEFT_IT_OUT = ["Pacific/Apia", "Pacific/Fakaofo"]
 KEPT_IT = ["Pacific/Pago_Pago", "America/Chicago", "UTC"]  # American Samoa's is Pago Pago
 THE_30TH, THE_31ST = date(2011, 12, 30), date(2011, 12, 31)
@@ -48,6 +50,7 @@ def _setup(auth_client, test_engine):
 @pytest.fixture(autouse=True)
 def _clean():
     CLIENT.delete("/api/transactions/delete_all?confirm=DELETE")
+    set_tz("UTC")
     yield
     CLIENT.delete("/api/transactions/delete_all?confirm=DELETE")
 
@@ -65,7 +68,7 @@ def post(**transaction) -> dict:
 
 def deposit_acquired_the_30th() -> dict:
     """As the form saves it: the date as typed."""
-    return post(type="Deposit", timestamp="2012-06-01T10:00:00Z", from_account_id=99, to_account_id=EXCHANGE_BTC,
+    return post(type="Deposit", timestamp="2012-06-01T10:00:00Z", from_account_id=EXTERNAL, to_account_id=EXCHANGE_BTC,
                 amount="0.1", source="MyBTC", cost_basis_usd="5", acquired_at="2011-12-30")
 
 
@@ -92,6 +95,7 @@ def test_no_moment_is_on_the_30th_there(zone):
         days.add(local_date(minute, tz))
         minute += timedelta(minutes=1)
     assert THE_30TH not in days and {date(2011, 12, 29), THE_31ST} <= days
+    assert local_noon_utc(THE_30TH, tz) == local_noon_utc(THE_31ST, tz)  # one moment for both
 
 
 @pytest.mark.parametrize("zone", LEFT_IT_OUT)
@@ -107,6 +111,7 @@ def test_the_imports_store_the_31st_there(zone):
 def test_the_imports_store_the_30th_everywhere_else(zone):
     tz = ZoneInfo(zone)
     [prepared] = validate_rows([EntryRow(**ENTRY)], tz)
+    assert prepared.result.errors == []
     assert prepared.tx_data["acquired_at"] == THE_30TH
     assert csv_import._optional_acquired_at({"acquired_at": "2011-12-30", "source": "MyBTC"}, 1, tz) == THE_30TH
 
