@@ -83,7 +83,9 @@ migrations="$(echo "$changed" | grep -E '^backend/migrations/versions/.*\.py$' |
 reference="$(echo "$changed" | grep -Fx -e "${REFERENCE[0]}" -e "${REFERENCE[1]}" || true)"
 [ -z "$reference" ] || STOPS+=("the reference test ledger or its figures changed: merge develop in a 2.0-merge-develop branch and make reference_1x.db and its figures again ($FIXTURE_SCRIPT)")
 set +e
-g merge-tree --write-tree --quiet "$OURS" "$THEIRS" >/dev/null 2>&1
+# No --quiet: git 2.43 (Ubuntu 24.04, the cloud's) lacks it and exits 129;
+# the output is discarded anyway, and the exit code says it all
+g merge-tree --write-tree "$OURS" "$THEIRS" >/dev/null 2>&1
 merged=$?
 set -e
 case "$merged" in

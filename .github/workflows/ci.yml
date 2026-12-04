@@ -146,8 +146,21 @@ jobs:
       # module marked xdist_group on one worker (test_printed_forms.py)
       - name: This shard's tests (incl. slow stress tests)
         run: pytest -q -n auto --dist loadgroup --durations=10 --shard ${{ matrix.shard }}/3 --ran-list ran.json
-      # Also after a failed test: what ran, and how long it took. A re-run
-      # of a failed shard replaces its record
+      # The folder-lock test skips as root (chmod 000 doesn't stop root;
+      # Claude Code's cloud runs as root). GitHub runs it as a normal user,
+      # so a skip here means it lost its only place to run: fail
+      - name: The folder-lock test ran, not skipped as root
+        if: ${{ matrix.shard == 1 }}
+        run: |
+          mkdir -p frontend/dist
+          # No pipe into tee: the default shell has no pipefail
+          pytest -q -rs "backend/tests/test_desktop_paths.py::test_a_folder_it_cant_open_is_refused" > folder-lock-test.txt || failed=1
+          cat folder-lock-test.txt
+          if [ -n "${failed:-}" ]; then exit 1; fi
+          if grep -q SKIPPED folder-lock-test.txt; then
+            echo "::error::test_a_folder_it_cant_open_is_refused was skipped as root: CI must run it as a normal user"
+            exit 1
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:

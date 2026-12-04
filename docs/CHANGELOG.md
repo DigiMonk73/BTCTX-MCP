@@ -6,6 +6,13 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Development
 
+- **The pre-push hook passes in Claude Code's cloud** (2.0.5's first
+  item). `scripts/catch-up-2.0.sh` no longer passes `--quiet` to `git
+  merge-tree`, which git 2.43 lacks; the proxy tests' stand-in for a Mac
+  drops every `*_proxy` variable Python reads, not four; the folder-lock
+  test skips as root, and CI fails if it ever skips there. Cloud threads
+  run `npm ci` in `frontend/` before pushing a frontend change.
+
 - **2.0.4's fixture database** (#1018).
   `backend/tests/fixtures/reference_v2_0_4.db` is the reference test
   ledger as v2.0.4's own code saved it, with this code's figures for it in
