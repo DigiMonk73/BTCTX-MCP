@@ -49,13 +49,13 @@ workflow keeps up to date by itself. We don't touch it.)
   already merged: pull requests merge one at a time, each brought up to
   date after the one before it merges. Every merge runs the full tests
   again on the result.
-- **`staging`**: retired on 2026-11-04 (the owner's go-ahead, that
-  day). It let many pull requests from the 2.0
-  build merge side by side, and `develop` took it once a day. With one
-  or two changes at a time, that was more work than it saved. Nothing
-  uses it any more: GitHub's Dependabot reads its settings from `main`,
-  which has had the new ones since 2.0.1's release. What's left is the
-  owner's: deleting it and its safety rule (#901).
+- **`staging`**: retired on 2026-11-04 (the owner's go-ahead, that day).
+  It let many pull requests from the 2.0 build merge side by side, and
+  `develop` took it once a day. With one or two changes at a time, that
+  was more work than it saved. Nothing uses it any more: GitHub's
+  Dependabot reads its settings from `main`, which has had the new ones
+  since 2.0.1's release. What's left is the owner's: deleting it and its
+  safety rule (#901).
 - **`main`**: released code only, what users get. It moves only by
   *fast-forwarding* to `develop`: at a release, or when everything new is
   only docs, tests or tooling. Never pulled from Start9.
@@ -411,16 +411,16 @@ another effort, in another harness or by another agent writes them.
   a red `develop` is fixed before anything else merges into it.
   Dependabot targets it. Never commit on a local `develop`: GitHub
   refuses the push.
-- **`staging`**: retired (#901; the owner's go-ahead, 2026-11-04).
-  It let a night's pull requests merge
-  side by side on a medium set of checks, and a daily cycle ("develop
-  into staging", "staging into develop") carried them on to `develop`.
-  In maintenance, with one or two changes at a time, that was overhead,
-  so every change now goes straight into `develop`. The pre-push hook
-  refuses any push to it but its deletion. GitHub reads `dependabot.yml`
-  only from `main`, which carries the new one since 2.0.1's release, so
-  Dependabot opens its pull requests into `develop`. What's left is the
-  owner's: delete the "Protect staging" ruleset, then the branch (#901).
+- **`staging`**: retired (#901; the owner's go-ahead, 2026-11-04). It
+  let a night's pull requests merge side by side on a medium set of
+  checks, and a daily cycle ("develop into staging", "staging into
+  develop") carried them on to `develop`. In maintenance, with one or
+  two changes at a time, that was overhead, so every change now goes
+  straight into `develop`. The pre-push hook refuses any push to it but
+  its deletion. GitHub reads `dependabot.yml` only from `main`, which
+  carries the new one since 2.0.1's release, so Dependabot opens its
+  pull requests into `develop`. What's left is the owner's: delete the
+  "Protect staging" ruleset, then the branch (#901).
 - **`main`**: released code only; it is what users get (the `:main` Docker
   image; releases are cut from it). Never commit on `main`, never
   force-push or rewind it. It moves only by fast-forwarding to GitHub's
@@ -626,12 +626,12 @@ One home for each kind of information, so nothing is kept twice:
   (Central is the owner's time; name the place it was given: the project
   chat, a thread, a session), then one line, in your own words, that
   says exactly what was approved. A doc or a comment that cites an
-  earlier decision gives its date and what was decided, in our words.
-  A word that names a gate (the owner's "merge") is a term, not a
-  quotation. This holds for every AI and every way of working: a thread
-  of the Claude project, a Claude Code session on any computer, Grok.
-  What was posted on GitHub before that day stays as it is, and so do
-  the released entries of `docs/CHANGELOG.md` and the papers kept as
+  earlier decision gives its date and what was decided, in our words. A
+  word that names a gate (the owner's "merge" or "release") is a term,
+  not a quotation. This holds for every AI and every way of working: a
+  thread of the Claude project, a Claude Code session on any computer,
+  Grok. What was posted on GitHub before that day stays as it is, and so
+  do the released entries of `docs/CHANGELOG.md` and the papers kept as
   written in `docs/archive/` and `docs/spec/`. The lead's version, with
   the headings of the comments that gate a merge:
   `docs/MAINTENANCE-LEAD.md`, "Who talks to whom".

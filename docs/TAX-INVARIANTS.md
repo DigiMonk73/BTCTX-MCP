@@ -155,7 +155,7 @@ map.
   the price of noon on that date in the tax timezone, the hour's opening
   price, as every date without a time is read; where no hour has a price,
   that date's own 00:00 UTC price, never the price of noon's UTC day
-  (`transaction.date_of_death_price`, #1042, the owner's "Yes, midday",
+  (`transaction.date_of_death_price`, #1042; the owner chose midday,
   2026-12-01). Before 2.0.4 it was always the date's 00:00 UTC price, the
   evening before west of UTC: a value saved then stays, marked "day", until
   an edit prices it again (the date of death, the amount or the account

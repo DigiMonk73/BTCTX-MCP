@@ -5,7 +5,7 @@ app itself runs with. It then asked by the app's stored choice: public
 sites without the server's Tor (BTCTX_TOR_PROXY_URL), or despite the
 action's Nobody (BTCTX_PRICE_SOURCE) over a choice once made in the app.
 
-The owner's design, "Ask no one" (2026-10-17, on #461): the app's start
+The owner's design (2026-10-17, on #461), ask no one: the app's start
 notes which of the server's price settings it has, and a command lacking
 them asks no one and says so on stderr. With them it asks as it did. The
 outside sites are faked; each request carries the proxy it took

@@ -47,18 +47,17 @@ one session. Claude suggests this setup when a request is that big.
   commits of its own, or one the fast-forward refuses, takes `git merge
   origin/develop`, never a rebase.
 - **A bug found on the way gets its own session** (the owner,
-  2026-10-16: every bug we find is fixed by a new session started for
-  it). When anyone finds one during big work (a
-  session, a review, a test, the owner), it's filed as usual ("Bugs and
-  security"); then the lead adds a session for it to the umbrella (its
-  issue, kickoff prompt and footprint; bugs found together may share
-  one), starts it as the merge plan allows, and has the release wait for
-  it, unless the owner leaves it for a later release. Two cases stay as
-  "Bugs and security" says: a bug in an open pull request, found by its
-  review or its tests, is fixed in that pull request; and a security
-  problem goes to a draft advisory, never onto the umbrella or any
-  issue, and its fix is released the same day rather than held for the
-  release.
+  2026-10-16: the bugs we find are fixed by new sessions started for
+  them). When anyone finds one during big work (a session, a review, a
+  test, the owner), it's filed as usual ("Bugs and security"); then the
+  lead adds a session for it to the umbrella (its issue, kickoff prompt
+  and footprint; bugs found together may share one), starts it as the
+  merge plan allows, and has the release wait for it, unless the owner
+  leaves it for a later release. Two cases stay as "Bugs and security"
+  says: a bug in an open pull request, found by its review or its tests,
+  is fixed in that pull request; and a security problem goes to a draft
+  advisory, never onto the umbrella or any issue, and its fix is
+  released the same day rather than held for the release.
 - **Planned ahead, detailed just in time** (the owner, 2026-10-22): the
   plan gives every session its scope, "Done when", footprint and owner
   points up front; a session's micro-steps are written only when it

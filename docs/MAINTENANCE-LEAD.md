@@ -15,21 +15,22 @@ one of its lanes, keep working from that version; from this one, read
 only "The switch after 2.0.4".
 
 **Where it runs, from the cycle after 2.0.4** (the owner, 2026-12-02:
-the Claude project is where maintenance is done from now on):
-maintenance runs in a Claude project on claude.ai, not in sessions
-started on the Mac mini. The project's main chat is **the lead**. It is
-one standing conversation: when it grows long, the project condenses it and carries
-on from the project's saved notes, so it isn't replaced at each release.
-Each lane is a **thread** of its own, started by the lead, fresh for
-each release. The Mac mini stays as the machine for what only it can do
-("The Mac mini", below), reached from a thread by Remote Control.
+the Claude project is for maintenance only, and is where it is done from
+now on): maintenance runs in a Claude project on claude.ai, not in
+sessions started on the Mac mini. The project's main chat is **the
+lead**. It is one standing conversation: when it grows long, the project
+condenses it and carries on from the project's saved notes, so it isn't
+replaced at each release. Each lane is a **thread** of its own, started
+by the lead, fresh for each release. The Mac mini stays as the machine
+for what only it can do ("The Mac mini", below), reached from a thread
+by Remote Control.
 
 **Why lanes at all** (the owner, 2026-11-09, after 2.0.2 cost 15 sessions
 and about 54,000 words of plans, prompts and reviews for 173 shipped
-lines): maintenance should mostly be safe library updates and the
-StartOS packaging, kept simple, with a lead that puts the work on the
-board and hands it to sub-sessions, so the owner can look after
-maintenance from anywhere.
+lines): maintenance should be little more than safe library updates,
+as needed, and the StartOS packaging, kept simple, with a lead that
+puts the work on the board and hands it to sub-sessions, so the owner
+can look after maintenance from anywhere.
 
 ## What maintenance means
 
@@ -40,8 +41,8 @@ maintenance from anywhere.
 - **Stable, in maintenance mode for the most part** (the owner,
   2026-11-09: 2.0 should run stable for a while, probably through the
   whole tax season, without calling it a freeze). No release is
-  forbidden: a small improvement the owner has
-  agreed goes out with the next one.
+  forbidden: a small improvement the owner has agreed goes out with the
+  next one.
 - **The order of work:** a security problem or a `tax-figures` bug
   first, then outside reports (each answered within a week), then
   updates, then other bugs.
@@ -243,11 +244,11 @@ outgrown its lane.
 
 ### Which model
 
-The owner, 2026-12-02: Fable 5.2 for the difficult tasks, Opus 5.5 for
-most of the rest, and the lead is trusted to judge which a piece of work
-needs. It replaces the owner's instruction of 2026-11-28 to run every
-session on Fable 5.2 at high effort, which was for 2.0.4's Mac mini
-sessions.
+The owner, 2026-12-02: Fable 5.2 for the difficult tasks, Opus 5.5 at
+extra-high effort for most of the rest, and the lead is trusted to judge
+which a piece of work needs. It replaces the owner's instruction of
+2026-11-28 to run every session on Fable 5.2 at high effort, which was
+for 2.0.4's Mac mini sessions.
 
 - **The lead runs on Fable 5.2 at high effort.**
 - **A thread runs on Opus 5.5 (or a later Opus release) unless there is
@@ -319,8 +320,8 @@ docs, the comments in code and the instruction files (`AGENTS.md` and
 the like) quote the owner nowhere either: a citation there gives the
 date and, in our words, what was decided, as "(the owner, 2026-11-14:
 the time between releases may grow)". A word that names a gate (the
-owner's "merge", "start the cycle") is a term of this guide, not a
-quotation. If the owner gave the approval
+owner's "merge", "release" or "start the cycle") is a term of this
+guide, not a quotation. If the owner gave the approval
 in a lane's thread, the lead reads the owner's own words in that thread
 before it writes the record, never the lane's retelling of them. A
 working answer to a lane (skip the screen look, say) is noted by the
