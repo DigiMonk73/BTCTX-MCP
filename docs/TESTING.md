@@ -189,15 +189,24 @@ For a change that must not change behaviour (a refactor, a cleanup, a type
 hint pass), compare everything the app produces with a release:
 
 ```bash
-python scripts/equivalence_check.py            # against v1.2.2-1, ~5 min
+python scripts/equivalence_check.py            # against the last release (5 to 20 min, by the machine)
 python scripts/equivalence_check.py --bench    # plus recalculation time (fails if >5% slower)
-python scripts/equivalence_check.py --against v1.2.10
-python scripts/equivalence_check.py --against origin/2.0   # on 2.0: its tip, or a step's pin
+python scripts/equivalence_check.py --against origin/develop
+python scripts/equivalence_check.py --against v2.0.3
 ```
 
-On `2.0`, compare against `2.0` itself (its tip, or `pin/2.0-step-N`): a
-build from before 2.0's coin choice (dc2cab07) refuses the chosen-coins
-ledger below, the default release included.
+`--against` takes any name git knows: a branch, a release, a rollback pin
+(`pin/<next version>-before-<N>`, `docs/MAINTENANCE-LEAD.md`).
+
+With no `--against` it compares with the last release: the highest version
+tag (`v…`; a pre-release counts, below its release) in this checkout's
+history, which it names as it starts (`git fetch --tags` if it finds
+none, and `git fetch --unshallow` in a shallow clone). Never a fixed old release: the snapshot code comes to ask for what
+an old one doesn't have (a build from before 2.0's coin choice, dc2cab07,
+refuses the chosen-coins ledger below; v1.2.2-1, once the default, has no
+table of hourly prices), and its snapshot stops running (#1064). A
+snapshot that doesn't run is said in plain words and ends the check with
+exit status 2, never the 1 of a difference found.
 
 It checks out the release in a temporary git worktree and snapshots both
 it and this checkout on the same inputs:
@@ -224,12 +233,55 @@ Everything the app produces is compared:
 - the CSV instructions PDF
 
 The snapshots are JSON files in `.equivalence/` (gitignored). The release's
-is reused while `scripts/equivalence_*.py` are unchanged and it's still the
-same day in each of the ledgers' tax timezones (`equivalence_inputs.ZONES`,
-#630). Any difference is printed as a short diff per item and makes it
-exit 1. The API descriptions (text only the API docs show, with DEBUG)
-are listed but not counted; MCP tool descriptions are, since the AI reads
-them.
+is reused while `scripts/equivalence_*.py` and the reference test ledger
+are unchanged, the same Python, SQLite, zlib and libraries are installed
+(#1064) and it's still the same day in
+each of the ledgers' tax timezones (`equivalence_inputs.ZONES`, #630);
+`--fresh` takes it again whatever is kept. Any difference is printed as a
+short diff per item and makes it exit 1; so does a file only one of the
+two snapshots holds. The API descriptions (text only the API docs show,
+with DEBUG) are listed but not counted; MCP tool descriptions are, since
+the AI reads them.
+
+### A library update: the same code under two sets of libraries
+
+The check above takes both snapshots with the libraries installed now, so
+by itself it never sees what a library update changes (#571). For that,
+keep one snapshot of the same checkout under each set of libraries and
+compare the two (#1064). From the update's branch, two virtual
+environments built the same way, one after the other, the first from
+`develop`'s lock and the second from the branch's:
+
+```bash
+git show origin/develop:backend/requirements.txt > /tmp/requirements-before.txt
+cp backend/requirements.txt /tmp/requirements-after.txt
+for side in before after; do
+  python3 -m venv /tmp/env-$side
+  /tmp/env-$side/bin/pip install --require-hashes -r /tmp/requirements-$side.txt
+  /tmp/env-$side/bin/pip install -r requirements-dev.txt ./mcp_server
+  /tmp/env-$side/bin/python scripts/equivalence_check.py --keep /tmp/$side
+done
+python scripts/equivalence_check.py --compare-kept /tmp/before /tmp/after
+```
+
+`--compare-kept` first prints what the two were taken with that differs
+(`pypdf: 7.1.1 → 7.2.0`; the code, Python, SQLite, zlib and every installed
+package are compared), then compares as above: "No difference." and exit
+0, or each difference and exit 1. Read that list first: it should name the
+update and nothing else. The connector's libraries
+(`mcp_server/pyproject.toml`) and what they bring are ranges in no lock,
+so one can move between two environments built at different times, and an
+environment built another way (the one the tests run in) differs in many.
+For an update of a development tool, give the first environment
+`develop`'s `requirements-dev.txt` the same way.
+
+Take both before the next midnight in any of the ledgers' tax timezones
+(New York, UTC, Chicago, Tokyo): a report prints its date, so
+`--compare-kept` refuses (exit 2) two snapshots taken on different dates
+in one of them. It also refuses two taken with different snapshot code or
+test ledgers, one folder given twice, and a folder without a finished
+snapshot. `--keep` takes a new or an empty folder, never one that holds
+something.
 
 For the frontend, `frontend/e2e/ui-snapshot.e2e.ts` records every page and
 each variant of the transaction form, as the accessibility tree (the labels,

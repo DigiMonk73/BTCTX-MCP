@@ -6,6 +6,33 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Development
 
+- **The before-and-after check runs again, and sees a library update**
+  (#1064). `scripts/equivalence_check.py` shows that a change moved
+  nothing the app produces. Three things were wrong with the tool itself;
+  no figure and nothing in the app changes.
+  - With no `--against` it compared with a fixed old release, v1.2.2-1,
+    whose snapshot no longer runs: the snapshot code asks for what that
+    release doesn't have. The default is now the last release (the highest
+    version tag in the checkout's history), and a snapshot that doesn't
+    run is said in plain words, exit status 2, where it ended in a Python
+    trace with the 1 of a difference found.
+  - The release's kept snapshot was reused after a library changed, so a
+    second run on that day compared against a snapshot made under the old
+    library unless `--fresh` was given. It is now kept by the installed
+    Python, SQLite, zlib and libraries too. A retake that failed part way also
+    left the earlier snapshot's "done" beside its half-written files; a
+    snapshot's folder is now emptied before it is taken.
+  - It takes both snapshots under one set of libraries, so by itself it
+    can't see a library update (#571; #1026's review compared by hand).
+    `--keep FOLDER` takes this checkout's snapshot under the libraries
+    installed now, and `--compare-kept BEFORE AFTER` compares two of
+    them, naming the libraries that differ and refusing two taken on
+    different dates or by different snapshot code (`docs/TESTING.md`, "A
+    library update"; `docs/MAINTENANCE.md`, step 4).
+  - A file only the second snapshot held was never compared, and two
+    empty folders compared as "No difference."; both are now reported,
+    and so is an entry one side lacks where the other holds an empty one.
+
 - **The pre-push hook passes in Claude Code's cloud** (2.0.5's first
   item). `scripts/catch-up-2.0.sh` no longer passes `--quiet` to `git
   merge-tree`, which git 2.43 lacks; the proxy tests' stand-in for a Mac

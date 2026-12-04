@@ -194,13 +194,15 @@ the hashes of what it fetches for an isolated build.
 4. If the package affects PDFs (pypdf, reportlab, Pillow), open a generated
    Form 8949, Schedule D and Complete Tax Report and look at them. `make test`
    also reads the printed forms back (`test_printed_forms.py`), but not how the
-   page looks. Compare them with the old version's too: load the reference
-   test ledger (`scripts/seed_ledger.py`) into a throwaway server
-   (`scripts/smoke_test.py --serve`) from `develop`'s environment and from
-   the update's, print the same years' PDFs from each, and compare them byte
-   for byte (the forms) and by text (the reports, whose "Generated" time
-   differs). `scripts/equivalence_check.py` can't: it runs both sides in one
-   environment, so it never sees a package change (#571).
+   page looks. Compare them with the old version's too: one snapshot of
+   everything the app produces under `develop`'s libraries and one under
+   the update's, then the two compared (`scripts/equivalence_check.py
+   --keep` twice, then `--compare-kept`: `docs/TESTING.md`, "A library
+   update"). It compares every form and report byte for byte (the reports
+   with their "Generated" time fixed) and by text, with every database
+   row, API answer and CSV. Without `--keep`, the check takes both of its
+   snapshots under the libraries installed now and never sees a package
+   change (#571).
 5. If it's a new package used by the backend, add it to `hiddenimports` in
    `desktop/BitcoinTX.spec`.
 6. Commit one package (or one coupled group) per commit, e.g.
@@ -307,7 +309,8 @@ first (AGENTS.md, "Pull requests"). Two cases need more than that:
   versions and risk" (`pypdf`, `reportlab`), or one that could move a figure
   (`sqlalchemy`, `alembic`, `tzdata`), gets the before-and-after comparison
   in two environments (step 4 of "Updating a dependency":
-  `scripts/equivalence_check.py` can't see a package change). An update
+  `scripts/equivalence_check.py --keep` under each, then `--compare-kept`;
+  without them it can't see a package change). An update
   is never meant to move a figure: if none moves, it merges like any
   other; if one does, it stops until the cause is found (AGENTS.md,
   "Reviews", the figures rule).
