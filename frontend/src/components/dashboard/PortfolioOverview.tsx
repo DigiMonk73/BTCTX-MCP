@@ -1,5 +1,7 @@
 import React from "react";
-import { accountTotals, balanceLines, noPriceWords, unrealizedGain, type LivePrice } from "../../utils/dashboard";
+import {
+  accountTotals, AVERAGE_COST_FAILED, balanceLines, noPriceWords, unrealizedGain, type LivePrice,
+} from "../../utils/dashboard";
 import { formatBtc, formatSignedUsd, formatUsd } from "../../utils/format";
 import BalanceLineRow from "./BalanceLineRow";
 import FigureRow from "./FigureRow";
@@ -8,6 +10,8 @@ import { useOpenLines } from "./useOpenLines";
 interface PortfolioOverviewProps {
   balances: AccountBalance[];
   averageCostBasis: number | null;
+  /** The server didn't give the average cost: nothing to wait for */
+  averageCostFailed?: boolean;
   price: LivePrice;
 }
 
@@ -30,12 +34,19 @@ function unrealizedGains(price: LivePrice, balances: AccountBalance[]): React.Re
   );
 }
 
+/** The average cost per BTC, or why it isn't there: a failed request says
+ * so, since "Loading..." would never end. */
+function averageCost(averageCostBasis: number | null, failed: boolean): string {
+  if (averageCostBasis !== null) return formatUsd(averageCostBasis);
+  return failed ? AVERAGE_COST_FAILED : "Loading...";
+}
+
 /** Each kind's balance, with a caret listing its accounts where there's
  * something to list (#674: more than one, or a hidden one still holding
  * something; a bitcoin account's with its own cost and gain, #709), then
  * the BTC held in all of them, what it cost on average and what it would
  * gain. */
-const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({ balances, averageCostBasis, price }) => {
+const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({ balances, averageCostBasis, averageCostFailed = false, price }) => {
   const [open, toggle] = useOpenLines();
   const totals = accountTotals(balances);
   return (
@@ -51,7 +62,7 @@ const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({ balances, average
 
       <FigureRow label="Total BTC">{formatBtc(totals.totalBtc)}</FigureRow>
       <FigureRow label="Avg. Cost per BTC">
-        {averageCostBasis !== null ? formatUsd(averageCostBasis) : "Loading..."}
+        {averageCost(averageCostBasis, averageCostFailed)}
       </FigureRow>
       <FigureRow label="Unrealized Gains/Losses">
         {unrealizedGains(price, balances)}

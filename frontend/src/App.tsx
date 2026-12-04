@@ -19,7 +19,6 @@ import LogoutPage from './pages/Logout';
 import RegisterPage from './pages/Register';
 
 // Components
-import TransactionForm from './components/TransactionForm';
 import ToastContainer from './components/ToastContainer';
 
 // Context providers
@@ -56,16 +55,6 @@ const App: React.FC = () => {
                 <PrivateRoute>
                   <AppLayout>
                     <Transactions />
-                  </AppLayout>
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/transactions/new"
-              element={
-                <PrivateRoute>
-                  <AppLayout>
-                    <TransactionForm />
                   </AppLayout>
                 </PrivateRoute>
               }

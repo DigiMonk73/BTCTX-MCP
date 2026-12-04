@@ -4,6 +4,26 @@ All notable changes to BitcoinTX are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- **The Dashboard's gains card is titled "Realized Gains/Losses"**
+  (#1133), where it said "Realized Gains/Losses (Per-wallet FIFO)": a
+  sale takes a wallet's oldest coins or the ones you chose in it, so the
+  title no longer named how every figure under it was reached. No figure
+  changes. The transaction form's own "Per-wallet FIFO: your oldest
+  coins…" line stays, where it's true.
+
+### Fixed
+
+- **The Dashboard no longer waits forever for the average cost** (#1133).
+  When the server couldn't give Avg. Cost per BTC, Portfolio Overview
+  showed "Loading..." for good. It now says "Couldn't load: reload the
+  page." The rest of the Dashboard shows as before.
+- **The address `/transactions/new` is gone** (#1133). Nothing linked to
+  it, but typed by hand it opened the transaction form with no Save
+  button. It now opens the Dashboard, like any other unknown address;
+  the form is on the Transactions page, as always.
+
 ### Development
 
 - **2.0.4's fixture database** (#1018).

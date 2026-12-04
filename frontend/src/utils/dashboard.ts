@@ -54,6 +54,9 @@ export function noPriceReason(status: number | undefined, detail: unknown): NoPr
   return typeof detail === "string" && detail.startsWith("Prices: not chosen yet") ? "unchosen" : "off";
 }
 
+/** The average cost's place when the server couldn't give it (#1133). */
+export const AVERAGE_COST_FAILED = "Couldn't load: reload the page.";
+
 /** The live price's place when there's none, in a word or two (never $0.00). */
 export function noPriceWords(price: LivePrice): string {
   if (price.waiting) return "Confirm your choice";
