@@ -244,11 +244,11 @@ outgrown its lane.
 
 ### Which model
 
-The owner, 2026-12-02: Fable 5.2 for the difficult tasks, Opus 5.5 at
-extra-high effort for most of the rest, and the lead is trusted to judge
-which a piece of work needs. It replaces the owner's instruction of
-2026-11-28 to run every session on Fable 5.2 at high effort, which was
-for 2.0.4's Mac mini sessions.
+The owner, 2026-12-02: Fable 5.2 for the difficult tasks, Opus 5.5 for
+most of the rest, and the lead is trusted to judge which a piece of work
+needs. It replaces the owner's instruction of 2026-11-28 to run every
+session on Fable 5.2 at high effort, which was for 2.0.4's Mac mini
+sessions.
 
 - **The lead runs on Fable 5.2 at high effort.**
 - **A thread runs on Opus 5.5 (or a later Opus release) unless there is
