@@ -19,8 +19,10 @@ And it still reports a planted difference, of every kind.
 
 import importlib.util
 import json
+import sqlite3
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -222,6 +224,8 @@ def test_the_environment_is_what_is_installed_here():
     assert environment["packages"]["reportlab"] == version("reportlab")
     assert environment["packages"]["sqlalchemy"] == version("sqlalchemy")
     assert environment["python"] == ".".join(str(part) for part in sys.version_info[:3])
+    assert environment["sqlite"] == sqlite3.sqlite_version
+    assert environment["zlib"] == zlib.ZLIB_RUNTIME_VERSION  # it compresses every PDF's streams
     # One name however a package spells its own (python-multipart, python_multipart)
     assert all(name == name.lower() and "_" not in name and "." not in name for name in environment["packages"])
 
@@ -245,6 +249,14 @@ def test_an_upgrade_that_left_the_old_versions_folder_names_both(monkeypatch, tm
     assert check._environment_digest() != alone
 
 
+def test_a_package_folder_without_a_version_is_named_not_an_error(monkeypatch, tmp_path):
+    info = tmp_path / "half_installed-0.dist-info"
+    info.mkdir()
+    (info / "METADATA").write_text("Metadata-Version: 2.1\nName: half-installed\n")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    assert check._environment()["packages"]["half-installed"] == "no version"
+
+
 def test_the_environment_reads_the_same_twice():
     assert check._environment_digest() == check._environment_digest()
 
@@ -262,7 +274,7 @@ def _kept(folder: Path, environment: dict | None = None, ledger: dict | None = N
 
 
 def test_keep_takes_this_checkouts_snapshot_and_says_how_it_was_taken(monkeypatch, tmp_path):
-    monkeypatch.setattr(check, "_git", lambda *args, **kwargs: "" if args[0] in ("status", "diff") else f"{COMMIT}\n")
+    monkeypatch.setattr(check, "_git", lambda *args, **kwargs: f"{COMMIT}\n")
     monkeypatch.setattr(check, "_environment", _environment)
     monkeypatch.setattr(check.subprocess, "run", _child(0, lambda out: (out / "golden.json").write_text("{}")))
     out = tmp_path / "before"
@@ -275,30 +287,120 @@ def test_keep_takes_this_checkouts_snapshot_and_says_how_it_was_taken(monkeypatc
     assert about["dates"] == check._dates_today()
 
 
-def _code_with(monkeypatch, tmp_path, diff: str) -> str:
-    answers = {"status": " M backend/main.py\n" if diff else "", "diff": diff, "rev-parse": COMMIT}
-    monkeypatch.setattr(check, "_git", lambda *args, **kwargs: answers[args[0]])
-    return check._about(tmp_path)["code"]
+def _checkout(tmp_path, monkeypatch) -> Path:
+    """A repository with one committed file."""
+    (tmp_path / "checkout").mkdir()
+    repo = _repo(tmp_path / "checkout", monkeypatch)
+    (repo / "main.py").write_text("RATE = 1\n")
+    _git(repo, "add", "main.py")
+    _commit(repo, "the app")
+    return repo
 
 
-def test_keep_says_when_the_checkout_has_uncommitted_changes_and_tells_them_apart(monkeypatch, tmp_path):
-    assert _code_with(monkeypatch, tmp_path, "") == COMMIT[:12]
-    changed = _code_with(monkeypatch, tmp_path, "+one line")
-    assert changed.startswith(f"{COMMIT[:12]} with uncommitted changes (")
-    assert _code_with(monkeypatch, tmp_path, "+one line") == changed
-    assert _code_with(monkeypatch, tmp_path, "+another line") != changed  # never "the same code"
+def _status(repo: Path) -> str:
+    return subprocess.run(["git", "status", "--porcelain"], cwd=repo, check=True, capture_output=True, text=True).stdout
+
+
+def test_a_checkout_with_uncommitted_changes_says_so_and_tells_them_apart(tmp_path, monkeypatch):
+    repo = _checkout(tmp_path, monkeypatch)
+    commit = check._code(repo)
+    assert len(commit) == 12 and "uncommitted" not in commit
+
+    (repo / "main.py").write_text("RATE = 2\n")
+    changed = check._code(repo)
+    assert changed.startswith(f"{commit} with uncommitted changes (tree ")
+    assert check._code(repo) == changed
+    (repo / "main.py").write_text("RATE = 3\n")
+    assert check._code(repo) not in (commit, changed)  # never "the same code"
+
+    (repo / "main.py").write_text("RATE = 1\n")
+    assert check._code(repo) == commit  # put back: the commit's files again
+
+
+def test_a_new_files_content_counts_and_the_checkouts_own_index_is_left_alone(tmp_path, monkeypatch):
+    repo = _checkout(tmp_path, monkeypatch)
+    (repo / "new_module.py").write_text("RATE = 1\n")
+    one = check._code(repo)
+    assert "uncommitted changes" in one
+    (repo / "new_module.py").write_text("RATE = 2\n")
+    assert check._code(repo) != one  # by what the file holds, never its name alone
+    assert _status(repo) == "?? new_module.py\n"  # still untracked, nothing staged
+
+
+def test_a_changed_file_that_isnt_text_is_no_error(tmp_path, monkeypatch):
+    """A PDF made again during a library update: its bytes read as text
+    would end the run in a decoding error after the whole snapshot."""
+    repo = _checkout(tmp_path, monkeypatch)
+    (repo / "instructions.pdf").write_bytes(b"%PDF-1.4\n\xe9\xff caf\xe9")
+    _git(repo, "add", "instructions.pdf")
+    _commit(repo, "the instructions")
+    (repo / "instructions.pdf").write_bytes(b"%PDF-1.4\n\xe9\xfe caf\xe9")
+    (repo / "main.py").write_bytes(b"RATE = 1  # caf\xe9\n")
+    assert "uncommitted changes" in check._code(repo)
+
+
+def _real_git_and(child):
+    """git as it is, and `child` standing in for the snapshot's own process."""
+    run = subprocess.run
+
+    def either(command, **kwargs):
+        return run(command, **kwargs) if command[0] == "git" else child(command, **kwargs)
+
+    return either
+
+
+def test_a_snapshot_kept_inside_the_checkout_isnt_a_change_of_its_own(monkeypatch, tmp_path):
+    repo = _checkout(tmp_path, monkeypatch)
+    monkeypatch.setattr(check, "_environment", _environment)
+    monkeypatch.setattr(check, "_snapshot_code_digest", lambda: "aaaaaaaa")
+    wrote = _child(0, lambda out: (out / "golden.json").write_text("{}"))
+    monkeypatch.setattr(check.subprocess, "run", _real_git_and(wrote))
+    check._take(repo, repo / "kept", bench=False)
+    assert json.loads((repo / "kept" / check.ABOUT).read_text())["code"] == check._git("rev-parse", "HEAD").strip()[:12]
 
 
 def test_keep_takes_a_relative_folder_from_where_it_was_asked(monkeypatch, tmp_path):
     """The snapshot's own process runs from the checkout: a relative folder
     handed on as given would be written there, beside the code."""
     written = []
-    monkeypatch.setattr(check, "_git", lambda *args, **kwargs: "" if args[0] in ("status", "diff") else f"{COMMIT}\n")
+    monkeypatch.setattr(check, "_git", lambda *args, **kwargs: f"{COMMIT}\n")
     monkeypatch.setattr(check.subprocess, "run", _child(0, written.append))
     monkeypatch.chdir(tmp_path)
     assert _main(monkeypatch, "--keep", "before") == 0
     assert written == [tmp_path / "before"]
     assert (tmp_path / "before" / "done").exists()
+
+
+def test_keep_into_the_folder_it_was_started_in_keeps_that_folder(monkeypatch, tmp_path):
+    """Named "" or ".": emptied, never removed and made again, which would
+    leave the shell in a folder that is no longer there. And no folder
+    named is never taken for no --keep at all."""
+    written = []
+    monkeypatch.setattr(check, "_git", lambda *args, **kwargs: f"{COMMIT}\n")
+    monkeypatch.setattr(check.subprocess, "run", _child(0, written.append))
+    monkeypatch.setattr(check, "_both_snapshots", lambda *args: pytest.fail("a comparison was run"))
+    here = tmp_path / "here"
+    here.mkdir()
+    monkeypatch.chdir(here)
+    folder = here.stat().st_ino
+    assert _main(monkeypatch, "--keep", "") == 0
+    assert written == [here] and (here / "done").exists()
+    assert here.stat().st_ino == folder
+
+
+def test_a_folder_that_cant_be_emptied_stops_the_snapshot_in_plain_words(monkeypatch, tmp_path, capsys):
+    """Its old "done" would otherwise stay beside the new snapshot's files."""
+    _stores(monkeypatch, tmp_path)
+    monkeypatch.setattr(check.subprocess, "run", _child(0, lambda out: (out / "golden.json").write_text("{}")))
+    kept = check._baseline_snapshot("v2.0.4", bench=False, fresh=False)
+
+    def refuse(path):
+        raise PermissionError(13, "Permission denied", str(path))
+
+    monkeypatch.setattr(Path, "unlink", refuse)
+    monkeypatch.setattr(check.subprocess, "run", lambda *args, **kwargs: pytest.fail("the snapshot was taken"))
+    assert _main(monkeypatch, "--against", "v2.0.4", "--fresh") == 2
+    assert f"{kept} can't be emptied for a new snapshot: Permission denied." in capsys.readouterr().err
 
 
 def test_keep_never_empties_a_folder_that_holds_something(monkeypatch, tmp_path, capsys):
@@ -322,10 +424,14 @@ def test_keep_takes_it_again_when_a_midnight_falls_during_it(monkeypatch, tmp_pa
 
 def test_two_kept_snapshots_are_compared_and_the_libraries_that_differ_named(monkeypatch, tmp_path, capsys):
     before = _kept(tmp_path / "before")
-    after = _kept(tmp_path / "after", _environment(pypdf="7.2.0", pillow="13.0.0"))
+    after = _kept(tmp_path / "after", {**_environment(pypdf="7.2.0", pillow="13.0.0"), "zlib": "1.3.2"},
+                  code="fedcba987654")
     assert _main(monkeypatch, "--compare-kept", str(before), str(after)) == 0
     said = capsys.readouterr().out
-    assert "pypdf: 7.1.1 → 7.2.0" in said
+    # What each is of, so a pair left from an earlier day is seen for what it is
+    assert f"Before: {before} (code {COMMIT[:12]})" in said and f"After:  {after} (code fedcba987654)" in said
+    assert "Taken on 2026-12-04 in the ledgers' tax timezones." in said
+    assert "pypdf: 7.1.1 → 7.2.0" in said and "zlib: 1.3.1 → 1.3.2" in said
     assert "pillow: not installed → 13.0.0" in said
     assert "reportlab" not in said  # the same in both
     assert "No difference." in said
@@ -351,6 +457,8 @@ def test_one_snapshot_given_twice_isnt_compared_with_itself(monkeypatch, tmp_pat
     monkeypatch.chdir(tmp_path)
     assert _main(monkeypatch, "--compare-kept", str(before), "before") == 2  # however it is spelled
     assert "given twice" in capsys.readouterr().err
+    (tmp_path / "link").symlink_to(before, target_is_directory=True)
+    assert _main(monkeypatch, "--compare-kept", str(before), str(tmp_path / "link")) == 2
 
 
 def test_snapshots_from_different_days_arent_compared(monkeypatch, tmp_path, capsys):
@@ -376,12 +484,30 @@ def test_an_unfinished_snapshot_isnt_compared(monkeypatch, tmp_path, capsys):
     assert _main(monkeypatch, "--compare-kept", str(before), str(tmp_path / "nowhere")) == 2
 
 
-@pytest.mark.parametrize("about", ["", "not json", "[]", "{}", '{"code": "0123", "packages": {}}'])
+WHOLE = {"code": "0123", "snapshot_code": "aaaaaaaa", "dates": "2026-12-04", "python": "3", "sqlite": "3", "zlib": "1",
+         "machine": "linux", "packages": {}}
+
+
+@pytest.mark.parametrize("about", [
+    "", "not json", "[]", "{}", '{"code": "0123", "packages": {}}',
+    json.dumps(sorted(WHOLE)),                 # the names alone, in a list
+    json.dumps({**WHOLE, "packages": None}),   # no packages named
+])
 def test_a_snapshot_that_doesnt_say_how_it_was_taken_isnt_compared(monkeypatch, tmp_path, capsys, about):
     before, after = _kept(tmp_path / "before"), _kept(tmp_path / "after")
     (after / check.ABOUT).write_text(about)
     assert _main(monkeypatch, "--compare-kept", str(before), str(after)) == 2
     assert f"{after} holds no finished snapshot" in capsys.readouterr().err
+    (after / check.ABOUT).write_text(json.dumps(WHOLE))
+    assert _main(monkeypatch, "--compare-kept", str(after), str(after)) == 2  # whole: read, then refused as one folder
+    assert "given twice" in capsys.readouterr().err
+
+
+def test_a_snapshot_cant_say_it_is_kept_somewhere_else(tmp_path):
+    kept = _kept(tmp_path / "before")
+    about = json.loads((kept / check.ABOUT).read_text())
+    (kept / check.ABOUT).write_text(json.dumps({**about, "folder": "/somewhere/else"}))
+    assert check._about_kept(kept)["folder"] == str(kept)
 
 
 def test_a_recalculation_time_that_wasnt_taken_isnt_compared(monkeypatch, tmp_path, capsys):
@@ -459,6 +585,14 @@ def test_a_ledger_only_one_side_has_is_reported(tmp_path, capsys):
         folder.rmdir()
     status, said = _compared(tmp_path, capsys, {"golden": LEDGER}, {"golden": LEDGER, "chosen": LEDGER})
     assert status == 1 and "✗ chosen.json: missing before" in said
+
+
+@pytest.mark.parametrize("empty", [{}, []])
+def test_a_file_that_holds_nothing_on_both_sides_is_reported(tmp_path, capsys, empty):
+    """The same snapshot code writes both sides: one that wrote nothing
+    would otherwise compare equal, ledger after ledger."""
+    status, said = _compared(tmp_path, capsys, {"golden": empty, "meta": {"a": 1}}, {"golden": empty, "meta": {"a": 1}})
+    assert status == 1 and "✗ golden.json: empty before and after" in said and "✓ meta" in said
 
 
 def test_nothing_to_compare_is_never_no_difference(tmp_path):

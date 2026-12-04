@@ -31,7 +31,8 @@ All notable changes to BitcoinTX are documented in this file.
     library update"; `docs/MAINTENANCE.md`, step 4).
   - A file only the second snapshot held was never compared, and two
     empty folders compared as "No difference."; both are now reported,
-    and so is an entry one side lacks where the other holds an empty one.
+    and so are an entry one side lacks where the other holds an empty
+    one, and a file that holds nothing on both sides.
 
 - **The pre-push hook passes in Claude Code's cloud** (2.0.5's first
   item). `scripts/catch-up-2.0.sh` no longer passes `--quiet` to `git

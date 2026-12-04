@@ -189,7 +189,7 @@ For a change that must not change behaviour (a refactor, a cleanup, a type
 hint pass), compare everything the app produces with a release:
 
 ```bash
-python scripts/equivalence_check.py            # against the last release (5 to 20 min, by the machine)
+python scripts/equivalence_check.py            # against the last release (5 to 20 min)
 python scripts/equivalence_check.py --bench    # plus recalculation time (fails if >5% slower)
 python scripts/equivalence_check.py --against origin/develop
 python scripts/equivalence_check.py --against v2.0.3
@@ -250,30 +250,34 @@ by itself it never sees what a library update changes (#571). For that,
 keep one snapshot of the same checkout under each set of libraries and
 compare the two (#1064). From the update's branch, two virtual
 environments built the same way, one after the other, the first from
-`develop`'s lock and the second from the branch's:
+`develop`'s lock and the second from the branch's, in a new folder outside
+the checkout:
 
 ```bash
-git show origin/develop:backend/requirements.txt > /tmp/requirements-before.txt
-cp backend/requirements.txt /tmp/requirements-after.txt
+work=$(mktemp -d)   # new each time: nothing of an earlier comparison in it
+git show origin/develop:backend/requirements.txt > $work/requirements-before.txt
+cp backend/requirements.txt $work/requirements-after.txt
 for side in before after; do
-  python3 -m venv /tmp/env-$side
-  /tmp/env-$side/bin/pip install --require-hashes -r /tmp/requirements-$side.txt
-  /tmp/env-$side/bin/pip install -r requirements-dev.txt ./mcp_server
-  /tmp/env-$side/bin/python scripts/equivalence_check.py --keep /tmp/$side
+  python3 -m venv $work/env-$side &&
+  $work/env-$side/bin/pip install --require-hashes -r $work/requirements-$side.txt &&
+  $work/env-$side/bin/pip install -r requirements-dev.txt ./mcp_server &&
+  $work/env-$side/bin/python scripts/equivalence_check.py --keep $work/$side || break
 done
-python scripts/equivalence_check.py --compare-kept /tmp/before /tmp/after
+python scripts/equivalence_check.py --compare-kept $work/before $work/after
 ```
 
-`--compare-kept` first prints what the two were taken with that differs
-(`pypdf: 7.1.1 → 7.2.0`; the code, Python, SQLite, zlib and every installed
-package are compared), then compares as above: "No difference." and exit
-0, or each difference and exit 1. Read that list first: it should name the
-update and nothing else. The connector's libraries
-(`mcp_server/pyproject.toml`) and what they bring are ranges in no lock,
-so one can move between two environments built at different times, and an
-environment built another way (the one the tests run in) differs in many.
-For an update of a development tool, give the first environment
-`develop`'s `requirements-dev.txt` the same way.
+`--compare-kept` first prints what each snapshot is of (its folder, its
+commit, the date) and what the two were taken with that differs (`pypdf:
+7.1.1 → 7.2.0`; the code, Python, SQLite, zlib and every installed package
+are compared), then compares as above: "No difference." and exit 0, or
+each difference and exit 1. Read those first lines before the verdict:
+they should name today's commit and date, the update and nothing else.
+The connector's libraries (`mcp_server/pyproject.toml`) and what they
+bring are ranges in no lock, so one can move between two environments
+built at different times, and an environment built another way (the one
+the tests run in) differs in many. For an update of a development tool,
+give the first environment `develop`'s `requirements-dev.txt` the same
+way.
 
 Take both before the next midnight in any of the ledgers' tax timezones
 (New York, UTC, Chicago, Tokyo): a report prints its date, so

@@ -72,6 +72,10 @@ class CannotCompare(Exception):
     1 of a difference found."""
 
 
+class DidNotRun(CannotCompare):
+    """The snapshot's own process failed: its error is already on the screen."""
+
+
 def main() -> int:
     args = _arguments()
     if args.command == "snapshot":
@@ -118,7 +122,7 @@ def _run(args) -> int:
 
 def _last_release() -> str:
     """The highest version tag in this checkout's history, a pre-release
-    counted below its release. Never a fixed release: the snapshot code
+    or a package revision (vX.Y.Z-1) counted below its release. Never a fixed release: the snapshot code
     comes to ask an old one for what it doesn't have (a table, a ledger
     with chosen coins), and its snapshot stops running (#1064). By version,
     not by nearness: a 1.x release merged in last is not 2.0's latest."""
@@ -157,8 +161,8 @@ def _baseline_snapshot(ref: str, bench: bool, fresh: bool) -> Path:
         _git("worktree", "add", "--detach", str(worktree), commit)
         try:
             _take(worktree, out, bench)
-        except CannotCompare:
-            raise CannotCompare(
+        except DidNotRun:
+            raise DidNotRun(
                 f"The snapshot of {ref} did not run: its error is above. This checkout's snapshot code may ask "
                 "it for what it doesn't have, or it may need a library that isn't installed. Compare with a "
                 "later version (--against; the last release if not given)."
@@ -197,12 +201,12 @@ def _about_kept(folder: Path) -> dict:
     """How the snapshot kept in `folder` was taken."""
     try:
         about = json.loads((folder / ABOUT).read_text())
-        finished = (folder / "done").exists() and {*TAKEN_WITH, "packages", "snapshot_code", "dates"} <= set(about)
-    except (OSError, ValueError, TypeError):
-        finished = False
-    if not finished or not isinstance(about, dict):
+    except (OSError, ValueError):
+        about = None
+    told = isinstance(about, dict) and {*TAKEN_WITH, "snapshot_code", "dates"} <= set(about)
+    if not (told and isinstance(about.get("packages"), dict) and (folder / "done").exists()):
         raise CannotCompare(f"{folder} holds no finished snapshot: --keep takes one.")
-    return {"folder": str(folder), **about}
+    return {**about, "folder": str(folder)}
 
 
 def _refuse_unlike(old: dict, new: dict) -> None:
@@ -210,7 +214,7 @@ def _refuse_unlike(old: dict, new: dict) -> None:
     change: one folder given twice, or two that would differ whatever the
     libraries (other snapshot code or test ledgers, or another date printed
     on every report)."""
-    if old["folder"] == new["folder"]:
+    if Path(old["folder"]).samefile(new["folder"]):
         raise CannotCompare(f"{old['folder']} was given twice: a snapshot never differs from itself.")
     if old["snapshot_code"] != new["snapshot_code"]:
         raise CannotCompare(
@@ -223,11 +227,12 @@ def _refuse_unlike(old: dict, new: dict) -> None:
 
 
 def _say_what_differs(old: dict, new: dict) -> None:
-    """Prints what two kept snapshots were taken with that differs, so the
-    comparison below is seen to be of that and nothing else."""
-    print(f"Before: {old['folder']}\nAfter:  {new['folder']}")
-    nothing = ["Nothing differs in how the two were taken (the same code, Python, SQLite and libraries): "
-               "a difference below is no library's."]
+    """Prints what each kept snapshot is of and what the two were taken
+    with that differs, so the comparison below is seen to be of that and
+    nothing else, never of a pair left from an earlier day."""
+    print(f"Before: {old['folder']} (code {old['code']})\nAfter:  {new['folder']} (code {new['code']})")
+    print(f"Taken on {' / '.join(sorted(set(old['dates'].split('_'))))} in the ledgers' tax timezones.")
+    nothing = ["Nothing differs in how the two were taken: a difference below is no library's."]
     for line in _environment_changes(old, new) or nothing:
         print(f"  {line}")
     print(flush=True)
@@ -274,7 +279,8 @@ def _environment() -> dict:
     found: dict[str, set[str]] = {}
     for dist in metadata.distributions():
         if dist.metadata.get("Name"):
-            found.setdefault(re.sub(r"[-_.]+", "-", dist.metadata["Name"]).lower(), set()).add(dist.version)
+            name = re.sub(r"[-_.]+", "-", dist.metadata["Name"]).lower()
+            found.setdefault(name, set()).add(dist.metadata.get("Version") or "no version")
     return {
         "python": platform.python_version(),
         "sqlite": sqlite3.sqlite_version,
@@ -293,27 +299,47 @@ def _take(root: Path, out: Path, bench: bool) -> Path:
     emptied `out`: nothing an earlier snapshot left there is compared, and
     its "done" never vouches for one that failed part way."""
     print(f"Snapshot of {root} ...", flush=True)
-    if out.exists():
-        shutil.rmtree(out)
+    _empty(out)
+    code = _code(root)  # before `out` holds anything: kept inside the checkout, it would be a change itself
     command = [sys.executable, str(Path(__file__).resolve()), "snapshot", "--root", str(root), "--out", str(out)]
     if bench:
         command.append("--bench")
     if subprocess.run(command, cwd=root).returncode:
-        raise CannotCompare(f"The snapshot of {root} did not run: its error is above.")
-    (out / ABOUT).write_text(json.dumps(_about(root), indent=1) + "\n")
+        raise DidNotRun(f"The snapshot of {root} did not run: its error is above.")
+    about = {"code": code, "snapshot_code": _snapshot_code_digest(), "dates": _dates_today(), **_environment()}
+    (out / ABOUT).write_text(json.dumps(about, indent=1) + "\n")
     (out / "done").touch()
     return out
 
 
-def _about(root: Path) -> dict:
-    """What the snapshot just taken of `root` is of and was made with:
-    --compare-kept refuses two that can't be compared by it, and says which
-    libraries differ."""
-    code = _git("rev-parse", "HEAD", cwd=root).strip()[:12]
-    changes = _git("status", "--porcelain", cwd=root) + _git("diff", "HEAD", cwd=root)
-    if changes.strip():  # with their digest: two checkouts changed differently aren't "the same code"
-        code += f" with uncommitted changes ({hashlib.sha256(changes.encode()).hexdigest()[:8]})"
-    return {"code": code, "snapshot_code": _snapshot_code_digest(), "dates": _dates_today(), **_environment()}
+def _empty(out: Path) -> None:
+    """Removes what `out` holds, never the folder: it may be the one the
+    check was started in."""
+    try:
+        for item in out.iterdir() if out.is_dir() else ():
+            if item.is_dir() and not item.is_symlink():
+                shutil.rmtree(item)
+            else:
+                item.unlink()
+    except OSError as error:
+        raise CannotCompare(f"{out} can't be emptied for a new snapshot: {error.strerror or error}.") from None
+
+
+def _code(root: Path) -> str:
+    """`root`'s commit and, where its files aren't that commit's, the id of
+    the tree they would make, untracked files included: two checkouts
+    changed differently are never "the same code". Through an index of its
+    own, so the checkout's is left as it was, and by git's own hashing: a
+    changed PDF is no text to read."""
+    commit = _git("rev-parse", "HEAD", cwd=root).strip()[:12]
+    with tempfile.TemporaryDirectory(prefix="btctx-index-") as folder:
+        index = {**os.environ, "GIT_INDEX_FILE": str(Path(folder) / "index")}
+        _git("read-tree", "HEAD", cwd=root, env=index)
+        _git("add", "--all", cwd=root, env=index)
+        tree = _git("write-tree", cwd=root, env=index).strip()
+    if tree == _git("rev-parse", "HEAD^{tree}", cwd=root).strip():
+        return commit
+    return f"{commit} with uncommitted changes (tree {tree[:8]})"
 
 
 def _snapshot(root: Path, out: Path, bench: bool) -> int:
@@ -345,9 +371,10 @@ def _compare(base: Path, here: Path, bench: bool) -> int:
     names = sorted({path.name for side in (base, here) for path in side.glob("*.json")} - {ABOUT, BENCH})
     if not names:
         raise CannotCompare(f"Nothing to compare: neither {base} nor {here} holds a snapshot's files.")
-    for side in (base, here) if bench else ():
-        if not (side / BENCH).exists():
-            raise CannotCompare(f"{side} was taken without --bench: no recalculation time to compare.")
+    if bench:
+        for side in (base, here):
+            if not (side / BENCH).exists():
+                raise CannotCompare(f"{side} was taken without --bench: no recalculation time to compare.")
     differences = sum(_compare_file(base / name, here / name) for name in names)
     if bench:
         differences += _compare_bench(base / BENCH, here / BENCH)
@@ -362,6 +389,9 @@ def _compare_file(before: Path, after: Path) -> int:
             print(f"✗ {path.name}: missing {side}")
             return 1
     old, new = json.loads(before.read_text()), json.loads(after.read_text())
+    if not old and not new:  # every file of a snapshot holds entries: an empty check is no pass
+        print(f"✗ {before.name}: empty before and after")
+        return 1
     differences = 0
     for key in sorted(set(old) | set(new)):
         # An entry one side lacks is no entry holding nothing (null)
@@ -393,8 +423,8 @@ def _compare_bench(before: Path, after: Path) -> int:
     return 0 if verdict == "✓" else 1
 
 
-def _git(*args: str, cwd: Path | None = None) -> str:
-    return subprocess.run(["git", *args], cwd=cwd or ROOT, check=True, capture_output=True, text=True).stdout
+def _git(*args: str, cwd: Path | None = None, env: dict | None = None) -> str:
+    return subprocess.run(["git", *args], cwd=cwd or ROOT, env=env, check=True, capture_output=True, text=True).stdout
 
 
 if __name__ == "__main__":
