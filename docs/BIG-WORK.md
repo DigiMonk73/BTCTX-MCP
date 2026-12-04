@@ -77,8 +77,10 @@ one session. Claude suggests this setup when a request is that big.
   the issue's checklist is seen by all.
 - **The main session** carries the owner's decisions to the sessions, on
   their issues or by a message to one that's running. The owner's
-  "merge", or OK on a before-and-after, is quoted on its pull request,
-  with the date, by the session the owner said it to. The main session starts the next session when what it
+  "merge", or OK on a before-and-after, is recorded on its pull request,
+  with the date and one line on what was approved, never the owner's own
+  words (`docs/MAINTENANCE-LEAD.md`, "Who talks to whom"), by the session
+  the owner said it to. The main session starts the next session when what it
   waits for is done, and keeps #41's "Next", linking to the umbrella
   issue instead of repeating its order.
 - **The footprint and merge plan** (owner, 2026-10-12): planned up front,
@@ -117,7 +119,7 @@ one session. Claude suggests this setup when a request is that big.
   finds it too. The lead keeps the queue on the umbrella issue (the
   order, what each needs, its state). For each ready pull request into
   `develop` (or `2.0` during the 2.0 build), it checks that the owner's
-  "merge", or the OK the figures rule asks for, is quoted on it where
+  "merge", or the OK the figures rule asks for, is recorded on it where
   one is needed (none for a change that moves no figure: "Reviews", the
   figures rule), then turns on auto-merge (`gh pr merge N --auto
   --squash --match-head-commit <sha>`). `develop` asks a pull request to

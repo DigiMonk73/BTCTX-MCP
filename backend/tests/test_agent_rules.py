@@ -107,7 +107,7 @@ def test_the_maintenance_leads_job_has_its_own_doc():
                   "before anything is pushed", "Never turn on auto-merge", "About an hour after each",
                   "nothing here loosens them",
                   "says why in one line",
-                  "Never a Sonnet or a Haiku", "### Who talks to whom", "quoted by the lead", "## Releases",
+                  "Never a Sonnet or a Haiku", "### Who talks to whom", "recorded by the lead", "never quoted on GitHub", "## Releases",
                   "go out as soon as the IRS publishes", "I don't necessarily want to claim a freeze", "three rounds in a row",
                   "## What always needs the owner", "## At each release", "## The switch after 2.0.4",
                   "Not in force until 2.0.4 has shipped", "The lead runs them itself, never a lane",
