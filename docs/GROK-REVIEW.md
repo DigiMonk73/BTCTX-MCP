@@ -20,6 +20,9 @@ routine. `docs/PRIVACY_AUDIT.md`'s first table, with the notes under it, is the 
   of eyes when the owner asks. Read-only unless the owner names one job
   (see "A small fix"). A finding is a claim until Claude checks it.
   Comments end `— Grok (Cursor)`.
+- **Nobody quotes the owner on GitHub**, Grok included: an approval or
+  a decision is written as its date, time and place and what was
+  decided, in your own words (`AGENTS.md`, "Public, and on GitHub").
 - **Grok Build** is the spare workshop when Claude is out of tokens, for a
   job the owner already chose. It may write docs, tests, and small fixes
   outside the money path, the doors (login and security), the database,

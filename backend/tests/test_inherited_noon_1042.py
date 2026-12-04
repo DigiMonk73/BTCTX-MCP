@@ -2,8 +2,8 @@
 backend/tests/test_inherited_noon_1042.py
 
 An inherited deposit left without a typed value is valued at the price of
-noon on the date of death in the tax timezone (#1042, the owner's "Yes,
-midday", 2026-12-01): the opening price of that hour, as every other date
+noon on the date of death in the tax timezone (#1042; the owner chose
+midday, 2026-12-01): the opening price of that hour, as every other date
 without a time is read. Before, it took the date of death's 00:00 UTC
 price, which west of UTC is the evening before the date of death (7 pm the
 day before in New York): IRC §1014(a)(1) asks for the value "at the date of

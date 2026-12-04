@@ -187,7 +187,7 @@ def test_a_hidden_exchange_is_still_named(client):
 
 
 def test_a_dollar_row_is_never_flagged_this_way(fresh_app, client):
-    """Bitcoin amounts only (the owner's words): a dollar deposit into
+    """Bitcoin amounts only (the owner's rule): a dollar deposit into
     Kraken USD beside one into Exchange USD stays new (an exchange's file
     can hold one: dollars in, #581)."""
     record(client, "Deposit", EXTERNAL, EXCHANGE_USD, "500")
