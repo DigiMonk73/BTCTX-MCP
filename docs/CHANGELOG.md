@@ -4,6 +4,16 @@ All notable changes to BitcoinTX are documented in this file.
 
 ## [Unreleased]
 
+### Development
+
+- **2.0.4's fixture database** (#1018).
+  `backend/tests/fixtures/reference_v2_0_4.db` is the reference test
+  ledger as v2.0.4's own code saved it, with this code's figures for it in
+  `reference_v2_0_4_figures.json`: the same figures as 2.0.3's ledger
+  gives. `test_reference_2x.py` now migrates and recalculates a copy of
+  each, so the next migration has two 2.x releases' ledgers to prove
+  itself on.
+
 ## [v2.0.4] - 2026-12-03 - A maintenance update: the IRS's draft 2026 forms stay until the final ones, and four tax-figure fixes
 
 **In short.** 2.0.4 is the fourth maintenance update of 2.0. The IRS's
