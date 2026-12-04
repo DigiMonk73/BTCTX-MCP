@@ -39,7 +39,13 @@ All notable changes to BitcoinTX are documented in this file.
   file "Download your Bitcoin activity CSV from river.com, then upload it
   here.": neither lists River's menus click by click any more, which River
   can rearrange. A Bitcoin activity file is read exactly as before, and
-  nothing already saved changes.
+  nothing already saved changes. River's import has taken the Account
+  activity file since 0.8.0, and the column matcher since 2.0.0, for any
+  tax year (`tax-figures`). **What to do:** if you imported a River CSV
+  whose preview warned "Unrecognized row pattern" for its buys and
+  sells, check that your River buys and sells are in the Transactions
+  list. If they aren't, download River's Bitcoin activity file and
+  import it: the rows already in your ledger are found and left out.
 - **The Dashboard no longer waits forever for the average cost** (#1133).
   When the server couldn't give Avg. Cost per BTC, Portfolio Overview
   showed "Loading..." for good. It now says "Couldn't load: reload the
