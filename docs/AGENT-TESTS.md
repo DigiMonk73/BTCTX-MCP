@@ -2448,8 +2448,9 @@ exchange's published format, never from a real export. From 2.0.5 the
 screen offers none of them (#1131): each keeps its code and its tests,
 and comes back to **Exchange file** only once a real export has passed
 MAP-1 (its `checked` in `backend/services/exchange_mappings.py`, with the
-owner's OK). Until then such a file is imported through **Other exchange
-CSV (match its columns)**. Anyone
+owner's OK). Until then a file with one row per transaction and a column
+for its kind is imported through **Other exchange CSV (match its
+columns)**; Kraken's ledger (a trade over two lines) can't be. Anyone
 who holds a real export of one of them runs MAP-1 for it, on a test
 install only (the Preview app through `desktop/run-test-build.sh`, a
 throwaway Docker container or the VM), never on their own ledger. The

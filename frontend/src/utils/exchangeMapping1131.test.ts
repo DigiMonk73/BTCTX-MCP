@@ -4,7 +4,7 @@
 // the file says itself (a column named for UTC, cells only one format reads).
 import { describe, expect, it } from "vitest";
 import {
-  draftFrom, emptyDraft, mappingFrom, reading, stillToAnswer, type Draft,
+  draftFrom, emptyDraft, mappingFrom, namedForUtc, reading, stillToAnswer, type Draft,
 } from "./exchangeMapping";
 
 const file = (more: Partial<FileColumnsResponse> = {}): FileColumnsResponse => ({
@@ -61,7 +61,8 @@ describe("the file's time zone", () => {
       zone: "America/Chicago", zoneFromColumn: false });
   });
 
-  it.each(["Date (UTC)", "Time (UTC)", "Date & Time (UTC)", "timestamp_utc", "UTC date", "Created At UTC"])(
+  it.each(["Date (UTC)", "Time (UTC)", "Date & Time (UTC)", "timestamp_utc", "UTC date", "Created At UTC", "Date(UTC)",
+    "Date [UTC]", " date and time utc "])(
     "is UTC when the date's column is named %s", (name) => {
       const draft = { ...MATCHED, columns: { ...MATCHED.columns, date: name } };
       expect(reading(draft, file())).toMatchObject({ zone: "UTC", zoneFromColumn: true });
@@ -69,16 +70,34 @@ describe("the file's time zone", () => {
       expect(mappingFrom(draft, file()).zone).toBe("UTC");
     });
 
-  it("is UTC when the time's own column is named for it", () => {
-    const draft = { ...MATCHED, columns: { ...MATCHED.columns, time: "Time (UTC)" } };
+  it("is UTC when the time's own column is named for it, beside a date column of plain words", () => {
+    const draft = { ...MATCHED, columns: { ...MATCHED.columns, date: "Date", time: "Time (UTC)" } };
     expect(reading(draft, file())).toMatchObject({ zone: "UTC", zoneFromColumn: true });
+    expect(namedForUtc(["Date (UTC)", "Time"])).toBe(true);
+    expect(namedForUtc(["Date (UTC)", "Time (UTC)"])).toBe(true);
   });
 
-  it.each(["Timestamp", "Date", "Date (UTC+2)", "Date (UTC -05:00)", "Date (local)", "Outcome"])(
-    "is still asked when the date's column is named %s", (name) => {
-      const draft = { ...MATCHED, columns: { ...MATCHED.columns, date: name } };
-      expect(reading(draft, file())).toMatchObject({ zone: "", zoneFromColumn: false });
-    });
+  // The strictest rule that knows a genuine name: plain words for a date or a time, and UTC. Each of these was
+  // taken for UTC, or could be, by a looser one (the review of #1131): a wrong zone moves every time by hours
+  it.each([
+    "Timestamp", "Date", "Outcome", "Date (local)", "Date (GMT)",
+    "Date (UTC+2)", "Date (UTC -05:00)", "Date (UTC+0)", "Date UTC-5", "Date (EST/UTC-5)",
+    "Date (UTC\u22125)", "Date (UTC\u201305:00)", "Time (UTC \u2014 5)", "Datum (UTC\uFF0B2)",
+    "Date (UTC offset -5)", "Date (UTC, +02:00)", "Date (UTC) +2", "Date (UTC plus 2)",
+    "Date (non-UTC)", "Local time (not UTC)", "Date (UTC/GMT+8)", "UTC8", "Date UTC2",
+    "Date (UTC) (UTC)", "Date-UTC", "(UTC", "Settled (UTC)",
+  ])("is still asked when the date's column is named %s", (name) => {
+    const draft = { ...MATCHED, columns: { ...MATCHED.columns, date: name } };
+    expect(reading(draft, file())).toMatchObject({ zone: "", zoneFromColumn: false });
+    expect(stillToAnswer(draft, file())).toEqual(["Time zone"]);
+  });
+
+  it.each([
+    [["Date (local)", "Time UTC"]], [["Date (UTC)", "Time (EST)"]], [["When", "Time (UTC)"]],
+    [["Date (UTC)", "Time (UTC+1)"]], [["Date", "Time"]], [[undefined, null]],
+  ])("is still asked when the date's and the time's columns are named %j: both must be plain", (names) => {
+    expect(namedForUtc(names)).toBe(false);
+  });
 
   it("is the owner's answer over the column's name, and the name's again once they take it back", () => {
     const named = { ...MATCHED, columns: { ...MATCHED.columns, date: "Date (UTC)" } };
@@ -168,6 +187,26 @@ describe("a saved mapping", () => {
     expect(mappingFrom(draftFrom(saved), file())).toEqual(saved);
   });
 
+  // The review of #1131: the file's cells took a saved mapping's place, and a figure moved that nobody declared
+  it.each<[string, Partial<FileColumnsResponse>]>([
+    ["settle them the other way", { numbers: { Coins: "point", Dollars: "point" }, date_orders: { When: "month" } }],
+    ["leave them unclear", { numbers: { Dollars: "unclear" }, date_orders: { When: "unclear" } }],
+    ["agree", { numbers: { Dollars: "comma" }, date_orders: { When: "day" } }],
+    ["don't depend on them", {}],
+  ])("reads its numbers and dates as it was saved, when a file's cells %s", (_, said) => {
+    expect(mappingFrom(draftFrom(saved), file(said))).toEqual(saved);
+    const other = { ...saved, decimal_comma: false, day_first: false };
+    const opposite = { numbers: { Dollars: "comma" as const }, date_orders: { When: "day" as const } };
+    expect(mappingFrom(draftFrom(other), file(opposite))).toEqual(other);
+  });
+
+  it("shows both answers, to see and to change: the owner's change is what's read, and taken back it's asked", () => {
+    const settled = file({ numbers: { Dollars: "point" }, date_orders: { When: "month" } });
+    expect(reading(draftFrom(saved), settled).asked).toEqual(["buy", "sell", "zone", "numbers", "dates"]);
+    expect(mappingFrom({ ...draftFrom(saved), decimalComma: false }, settled)).toMatchObject({ decimal_comma: false, day_first: true });
+    expect(stillToAnswer({ ...draftFrom(saved), dayFirst: null }, settled)).toEqual(["How dates are written"]);
+  });
+
   it("is asked a fee question that never applied to it, once an edit makes it apply", () => {
     const draft = draftFrom(saved);
     expect([draft.buyAfterFee, draft.sellAfterFee, draft.sendFeeIncluded]).toEqual([true, false, null]);
@@ -181,10 +220,5 @@ describe("a saved mapping", () => {
     expect(stillToAnswer(draft, file())).toEqual([]);
     const feeMatched = { ...draft, columns: { ...draft.columns, fee: "Charge" } };
     expect(stillToAnswer(feeMatched, file())).toEqual(["A buy's fee", "A sell's fee"]);
-  });
-
-  it("reads a file whose cells settle its numbers or dates as they say", () => {
-    const settled = file({ numbers: { Coins: "point" }, date_orders: { When: "month" } });
-    expect(mappingFrom(draftFrom(saved), settled)).toMatchObject({ decimal_comma: false, day_first: false });
   });
 });

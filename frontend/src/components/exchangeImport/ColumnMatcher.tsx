@@ -3,7 +3,7 @@
 // never where its rows go: the exchange and the wallet are chosen apart.
 
 import React from "react";
-import { reading, stillToAnswer, withKind, type Draft, type Role } from "../../utils/exchangeMapping";
+import { STILL_TO_ANSWER_ID, reading, stillToAnswer, withKind, type Draft, type Role } from "../../utils/exchangeMapping";
 import MatchColumns from "./MatchColumns";
 import MatchFormat from "./MatchFormat";
 import MatchKinds from "./MatchKinds";
@@ -50,7 +50,7 @@ const ColumnMatcher: React.FC<ColumnMatcherProps> = ({ file, draft, disabled, sa
       <MatchFormat draft={draft} read={reading(draft, file)} disabled={disabled}
         onChange={(patch) => onChange({ ...draft, ...patch })} />
       {missing.length > 0 && (
-        <p className="note note-warning" role="status">Still to answer: {missing.join(", ")}.</p>
+        <p id={STILL_TO_ANSWER_ID} className="note note-warning" role="status">Still to answer: {missing.join(", ")}.</p>
       )}
       <div className="field match-save">
         <label htmlFor="match-name">Mapping's name</label>

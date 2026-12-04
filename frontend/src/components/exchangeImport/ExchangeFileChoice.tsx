@@ -2,7 +2,7 @@
 // one of the owner's saved mappings) the column matcher (B5b, #567).
 
 import React from "react";
-import { MATCH_COLUMNS, mappingFrom, type Draft } from "../../utils/exchangeMapping";
+import { MATCH_COLUMNS, mappingFrom, stillToAnswer, type Draft } from "../../utils/exchangeMapping";
 import type { ExchangeFile } from "../../utils/useExchangeFile";
 import ColumnMatcher from "./ColumnMatcher";
 import ExchangeFilePicker from "./ExchangeFilePicker";
@@ -16,9 +16,12 @@ interface ExchangeFileChoiceProps {
   onMappingChanged: () => void;
 }
 
+/** How a draft reads the file, and what it has yet to be told: an answer taken back reads no file. */
+const read = (draft: Draft, file: FileColumnsResponse) =>
+  JSON.stringify([mappingFrom({ ...draft, name: "" }, file), stillToAnswer(draft, file)]);
+
 /** Whether a draft reads the file another way than the one before: its name alone doesn't. */
-const readsOtherwise = (before: Draft, after: Draft, file: FileColumnsResponse) =>
-  JSON.stringify(mappingFrom({ ...before, name: "" }, file)) !== JSON.stringify(mappingFrom({ ...after, name: "" }, file));
+const readsOtherwise = (before: Draft, after: Draft, file: FileColumnsResponse) => read(before, file) !== read(after, file);
 
 const ExchangeFileChoice: React.FC<ExchangeFileChoiceProps> = ({ exchange, file, disabled, onMappingChanged }) => {
   const choose = (id: string) => {

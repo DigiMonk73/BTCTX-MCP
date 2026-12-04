@@ -14,6 +14,7 @@ a trade for another asset, a repeat) gives one warning naming its rows.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -555,7 +556,8 @@ def _words_by_name(header: Header, data: list[list[str]]) -> dict[str, list[str]
     return words
 
 
-def _said_by_cells(header: Header, data: list[list[str]], said) -> dict[str, str]:
+def _said_by_cells(header: Header, data: list[list[str]],
+                   said: Callable[[Iterable[str]], str | None]) -> dict[str, str]:
     """What `said` (number_format, date_order) finds in each column's
     cells, every row's, by the column's name as _words_by_name gives it;
     a column whose cells don't depend on it has no entry."""

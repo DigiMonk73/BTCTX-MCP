@@ -16,15 +16,25 @@ All notable changes to BitcoinTX are documented in this file.
   then your saved mappings, then **Other exchange CSV (match its
   columns)** (it was "Another exchange: match its columns"). The six
   keep their code and their tests, and each comes back to the list once
-  a real export of it has been checked; until then such a file is
-  imported by matching its columns. A file being matched is no longer
+  a real export of it has been checked. Until then, a file that writes
+  each transaction on one row, with a column that says what the row is,
+  can be imported by matching its columns (check its fees in the
+  preview: a ready-made import could work a fee out from two columns,
+  where a matching reads the fee column you name). One of the six
+  isn't written that way and can't be imported until its own import is
+  back: **Kraken's ledger**, which writes a trade over two lines.
+  (Swan's withdrawals file has no column for a row's kind: match its
+  Status column as the kind, with "completed" as a send.) A file being
+  matched is no longer
   recognised as one of the six ("This looks like Kraken's file", with a
   button to read it so): it would point to an option that isn't shown.
   River's file still is.
   - Matching columns, nothing is answered for you any more. "What time
     zone are the file's times in?" starts at "Choose…" (it started at
-    UTC), and UTC is picked only when the date column's name says so,
-    with "Set from the column name" beside it. The three fee questions
+    UTC), and UTC is picked only when the date's or the time's column is
+    named for it in plain words ("Date (UTC)", "timestamp_utc"), with
+    "Set from the column name" beside it; a name with anything more to
+    it ("UTC+2", "UTC offset") is asked. The three fee questions
     were tick boxes that started unticked, which read as "No" without
     anyone saying so; each is now a question with a Yes and a No, asked
     only when a fee column is matched and the file has that kind of row:
@@ -35,10 +45,16 @@ All notable changes to BitcoinTX are documented in this file.
     them, leave it unclear (`1,234`; `03/04/2025`), and is otherwise
     read from the file. "Still to answer: …" names what's left, and
     **Preview** and **Save this mapping** stay off until it's empty.
-  - A mapping you saved keeps every answer it was saved with and reads
-    its file as it did. Opened for editing, it asks a fee question it
-    never had to answer only once a change (a fee column matched now)
-    makes that question apply.
+  - A mapping you saved keeps the answers it was saved with and reads
+    its files as it did: how it writes numbers and dates is shown with
+    its saved answer, yours to change, whatever a file's values look
+    like. It asks a fee question it never had to answer only once a
+    change (a fee column matched now) makes that question apply.
+  - Known, and kept as it was: a mapping saved from a file whose values
+    don't depend on how numbers or dates are written (no decimal or
+    thousands mark, no `03/04/2025`) is saved as `1,234.56` and month
+    first, as every mapping was before. Its saved answers show whenever
+    it's used.
   - One line on each screen says which import is which: the exchange
     import "adds transactions to the ledger you already have", and
     Data Management's import is "A fresh start: loads BitcoinTX's own

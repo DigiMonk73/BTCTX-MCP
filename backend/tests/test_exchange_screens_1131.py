@@ -156,6 +156,20 @@ def test_a_name_is_kept_from_new_mappings_once_its_mapping_is_back(client, coinb
     assert r.status_code == 409 and r.json()["detail"] == "A ready-made mapping has that name."
 
 
+def test_the_owners_mapping_keeps_its_name_when_saved_again_once_its_names_mapping_is_back(client, monkeypatch):
+    """Its name was its own before the ready-made one came back: an edit is saved under it, and only a
+    mapping taking the name anew is refused."""
+    mine, other = saved(client), saved(client, {**OWN, "name": "Elsewhere"})
+    monkeypatch.setitem(exchange_mappings.READY_MADE, "coinbase", replace(exchange_mappings.COINBASE, checked=True))
+    edited = {**OWN, "name": "coinbase", "zone": "America/Chicago"}
+    r = client.put(f"/api/import/exchange/mappings/{mine}", json=edited)
+    assert r.status_code == 200, r.text
+    assert next(m for m in listed(client) if m["id"] == mine)["mapping"]["zone"] == "America/Chicago"
+    r = client.put(f"/api/import/exchange/mappings/{other}", json={**OWN, "name": "Coinbase"})
+    assert r.status_code == 409 and r.json()["detail"] == "A ready-made mapping has that name."
+    assert next(m for m in listed(client) if m["id"] == other)["name"] == "Elsewhere"
+
+
 # How a column writes its numbers
 
 @pytest.mark.parametrize("cells, expected", [

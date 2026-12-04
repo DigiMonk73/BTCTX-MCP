@@ -10,7 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import api from "../../api";
 import { ToastProvider } from "../../contexts/ToastContext";
-import { emptyDraft, type Draft } from "../../utils/exchangeMapping";
+import { draftFrom, emptyDraft, type Draft } from "../../utils/exchangeMapping";
 import DataManagement from "../DataManagement";
 import RiverImport from "../RiverImport";
 import ColumnMatcher from "./ColumnMatcher";
@@ -126,6 +126,35 @@ describe("the matcher's number and date questions", () => {
     expect(seen.mock.lastCall?.[0]).toMatchObject({ decimalComma: true, dayFirst: true });
     expect(screen.queryByRole("status")).toBeNull();
   });
+
+  it("show a saved mapping's own answers, whatever the file's values say", () => {
+    const saved: OwnMapping = {
+      name: "Example Exchange", columns: { date: "When", kind: "Type", btc: "Coins", usd: "Dollars" },
+      kinds: { Bought: "buy" }, zone: "UTC", dollars_after_fee: [], send_fee_included: false, decimal_comma: true,
+      day_first: true, btc_assets: ["BTC"], done: [],
+    };
+    render(<Matcher file={{ ...FILE, date_orders: { When: "month" } }} start={draftFrom(saved)} />);
+    expect((screen.getByLabelText("Numbers are written") as HTMLSelectElement).value).toBe("comma");
+    expect((screen.getByLabelText("Dates are written") as HTMLSelectElement).value).toBe("day");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+});
+
+describe("the matcher's Save", () => {
+  const save = () => screen.getByRole("button", { name: "Save this mapping" }) as HTMLButtonElement;
+
+  it("waits, like Preview, for every answer: a mapping is never saved with one nobody gave", async () => {
+    const user = userEvent.setup();
+    render(<Matcher start={{ ...MATCHED, name: "Example Exchange", kinds: { Bought: "buy" } }} />);
+    expect(screen.getByRole("status").textContent).toBe("Still to answer: A buy's fee, Time zone.");
+    expect(save().disabled).toBe(true);
+    await user.click(screen.getByLabelText("No, the fee is on top"));
+    expect(save().disabled).toBe(true);
+    await user.selectOptions(screen.getByLabelText(ZONE), "UTC");
+    expect(save().disabled).toBe(false);
+    await user.selectOptions(screen.getByLabelText(ZONE), "");
+    expect(save().disabled).toBe(true);
+  });
 });
 
 const PREVIEW = {
@@ -138,12 +167,12 @@ const PREVIEW = {
   }],
 };
 
-function card() {
+function card(columns: FileColumnsResponse = { ...FILE, values: { Type: ["Bought"] } }) {
   vi.restoreAllMocks();
   const mappings = { data: { mappings: [{ id: "river", name: "River", ready_made: true, help: "" }] } };
   vi.spyOn(api, "get").mockResolvedValue(mappings);
   const post = vi.spyOn(api, "post").mockImplementation(async (url) => ({
-    data: url === "/import/exchange/columns" ? { ...FILE, values: { Type: ["Bought"] } } : PREVIEW }));
+    data: url === "/import/exchange/columns" ? columns : PREVIEW }));
   render(<ToastProvider><RiverImport onPreviewShown={() => undefined} /></ToastProvider>);
   return { user: userEvent.setup(), post };
 }
@@ -175,14 +204,35 @@ describe("the import's card", () => {
     const previewButton = screen.getByRole("button", { name: "Preview" }) as HTMLButtonElement;
     expect(screen.getByRole("status").textContent).toBe("Still to answer: A buy's fee, Time zone.");
     expect(previewButton.disabled).toBe(true);
+    // The line that says why is the button's description
+    expect(previewButton.getAttribute("aria-describedby")).toBe(screen.getByRole("status").id);
     await user.click(screen.getByLabelText("Yes, it's the total I paid"));
     expect(previewButton.disabled).toBe(true);
     await user.selectOptions(screen.getByLabelText(ZONE), "UTC");
     expect(previewButton.disabled).toBe(false);
+    expect(previewButton.getAttribute("aria-describedby")).toBeNull();
     await user.click(previewButton);
     const sent = post.mock.calls.find(([url]) => url === "/import/exchange/preview")!;
     expect(JSON.parse(String((sent[1] as FormData).get("mapping")))).toMatchObject({
       zone: "UTC", dollars_after_fee: ["buy"], send_fee_included: false, decimal_comma: false, day_first: false });
+  });
+
+  it("drops a preview when an answer is taken back, even one the mapping would send the same without", async () => {
+    const unclear = { ...FILE, values: { Type: ["Bought"] }, numbers: { Coins: "point" as const, Dollars: "unclear" as const } };
+    const { user } = card(unclear);
+    await user.selectOptions(screen.getByLabelText("Exchange file"),
+      await screen.findByRole("option", { name: "Other exchange CSV (match its columns)" }));
+    await user.upload(screen.getByLabelText("Exchange CSV file"), new File(["a"], "x.csv", { type: "text/csv" }));
+    await user.selectOptions(await screen.findByLabelText("Date"), "Date (UTC)");
+    await user.selectOptions(screen.getByLabelText("Bitcoin amount"), "Coins");
+    await user.selectOptions(screen.getByLabelText("Dollar amount (if any)"), "Dollars");
+    await user.selectOptions(screen.getByLabelText("Numbers are written"), "point");
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    expect(await screen.findByRole("button", { name: "Import 1 Transaction(s)" })).toBeTruthy();
+    // "1,234.56" is what an unanswered question is sent as: the mapping is the same, the answer is gone
+    await user.selectOptions(screen.getByLabelText("Numbers are written"), "");
+    expect(screen.queryByRole("button", { name: "Import 1 Transaction(s)" })).toBeNull();
+    expect((screen.getByRole("button", { name: "Preview" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 

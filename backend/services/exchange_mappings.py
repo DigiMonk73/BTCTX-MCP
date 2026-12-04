@@ -314,7 +314,9 @@ def save_mapping(db: Session, own: OwnMapping, mapping_id: str | None = None) ->
         last_id, mappings = _stored(db)
         if mapping_id is not None and mapping_id not in mappings:
             raise HTTPException(status_code=404, detail=MAPPING_NOT_FOUND)
-        if any(m.name.casefold() == own.name.casefold() for m in listed()):
+        # A name the owner's mapping already has stays its own, whatever is offered ready-made since (#1131)
+        renamed = mapping_id is None or mappings[mapping_id].name.casefold() != own.name.casefold()
+        if renamed and any(m.name.casefold() == own.name.casefold() for m in listed()):
             raise HTTPException(status_code=409, detail=READY_MADE_NAME)
         if any(m.name.casefold() == own.name.casefold() for i, m in mappings.items() if i != mapping_id):
             raise HTTPException(status_code=409, detail=NAME_TAKEN)

@@ -53,6 +53,9 @@ type FeeKind = "buy" | "sell" | "send";
  * null for the others): a wrong zone, fee or format moves a figure, so none
  * is assumed (#1131). */
 export interface Draft {
+  /** A mapping the owner saved, being used or edited: its number and date
+   * answers are the stored ones, whatever a file's cells say. */
+  saved: boolean;
   name: string;
   columns: Partial<Record<Role, string>>;
   kinds: Record<string, MappingKind | "">;
@@ -68,7 +71,7 @@ export interface Draft {
 
 export function emptyDraft(): Draft {
   return {
-    name: "", columns: {}, kinds: {}, zone: "", buyAfterFee: null, sellAfterFee: null,
+    saved: false, name: "", columns: {}, kinds: {}, zone: "", buyAfterFee: null, sellAfterFee: null,
     sendFeeIncluded: null, decimalComma: null, dayFirst: null, btcAssets: ["BTC"], done: [],
   };
 }
@@ -81,8 +84,24 @@ const QUESTION_LABELS: Record<Question, string> = {
 
 // The columns whose cells are numbers
 const NUMBER_ROLES: Role[] = ["btc", "usd", "fee", "fee_btc"];
-// "Date (UTC)", "Time UTC": never "UTC+2", nor a word that only holds the letters
-const SAYS_UTC = /(^|[^a-z])utc(?![a-z]|\s*[+-]\s*\d)/i;
+// The only words a date's or a time's column may have beside "UTC" for its name to say the zone
+const PLAIN_TIME_WORDS = new Set(["date", "time", "datetime", "timestamp", "created", "completed", "executed", "at", "and", "&"]);
+
+/** A column name's words, "(UTC)" and "[UTC]" as the word itself. */
+const nameWords = (name: string) => name.toLowerCase().replace(/[([]utc[)\]]/g, " utc ").split(/[\s_]+/).filter(Boolean);
+
+/** Whether the columns the times are read from are named for UTC: "Date
+ * (UTC)", "timestamp_utc", "Date" beside "Time (UTC)". The strictest rule
+ * that knows those: each name is plain words for a date or a time, with
+ * "UTC" once in one of them at least. Any other word, digit, sign or
+ * punctuation ("UTC+2", "UTC−5", "non-UTC", "UTC offset", "Time (EST)") and
+ * the zone is asked: a name that does say UTC another way costs one answer. */
+export function namedForUtc(names: (string | null | undefined)[]): boolean {
+  const words = names.filter((name): name is string => Boolean(name)).map(nameWords);
+  const plain = words.every((name) => name.every((word) => word === "utc" || PLAIN_TIME_WORDS.has(word))
+    && name.filter((word) => word === "utc").length <= 1);
+  return plain && words.some((name) => name.includes("utc"));
+}
 
 /** Whether a kind's fee question applies: a word is read as that kind, and
  * a column is matched that its fee is read from (a buy's or a sell's from
@@ -107,7 +126,9 @@ function said(verdicts: (string | undefined)[], second: string): boolean | null 
 /** How the file is read, as far as it's known: each answer the owner gave,
  * or what the file says itself (its numbers and dates where its cells
  * settle them, UTC where the date's column is named for it); `asked` lists
- * the questions that apply, and an answer still "" or null is one to give. */
+ * the questions that apply, and an answer still "" or null is one to give.
+ * A saved mapping's numbers and dates are its stored answers, always shown:
+ * a file's cells never take their place (it reads its files as it did). */
 export interface Reading {
   asked: Question[];
   zone: string;
@@ -123,9 +144,9 @@ export interface Reading {
 export function reading(draft: Draft, file: FileColumnsResponse): Reading {
   const { columns, kinds } = draft;
   const fee = (kind: FeeKind, answer: boolean | null) => (feeAsked(columns, kinds, kind) ? answer : false);
-  const numbers = said(NUMBER_ROLES.map((role) => file.numbers?.[columns[role] ?? ""]), "comma");
-  const dates = said([file.date_orders?.[columns.date ?? ""]], "day");
-  const zoneFromColumn = !draft.zone && [columns.date, columns.time].some((name) => SAYS_UTC.test(name ?? ""));
+  const numbers = draft.saved ? null : said(NUMBER_ROLES.map((role) => file.numbers?.[columns[role] ?? ""]), "comma");
+  const dates = draft.saved ? null : said([file.date_orders?.[columns.date ?? ""]], "day");
+  const zoneFromColumn = !draft.zone && namedForUtc([columns.date, columns.time]);
   const asked: Question[] = [
     ...(["buy", "sell", "send"] as const).filter((kind) => feeAsked(columns, kinds, kind)),
     "zone", ...(numbers === null ? ["numbers" as const] : []), ...(dates === null ? ["dates" as const] : []),
@@ -143,8 +164,9 @@ export function reading(draft: Draft, file: FileColumnsResponse): Reading {
 }
 
 /** A format as the file is read: what its cells settle; the owner's answer
- * where they leave it unclear (null until given); and where no cell
- * depends on it, a saved mapping's, else the usual one. */
+ * where they leave it unclear, or for a saved mapping (null until given);
+ * and where no cell depends on it, the answer given, else the usual one
+ * (either reads this file the same). */
 function format(cells: boolean | null | undefined, answer: boolean | null): boolean | null {
   return cells ?? (cells === null ? answer : answer ?? false);
 }
@@ -244,12 +266,14 @@ export function mappingFrom(draft: Draft, file: FileColumnsResponse): OwnMapping
   };
 }
 
-/** A saved mapping, to edit: its answers are the owner's. A fee question
- * that didn't apply to it as saved (no fee column, no word of that kind)
- * was never asked, so it has no answer: an edit that makes it apply asks. */
+/** A saved mapping, to use or edit: its answers are the owner's, its
+ * numbers' and dates' too. A fee question that didn't apply to it as saved
+ * (no fee column, no word of that kind) was never asked, so it has no
+ * answer: an edit that makes it apply asks. */
 export function draftFrom(mapping: OwnMapping): Draft {
   const fee = (kind: FeeKind, answer: boolean) => (feeAsked(mapping.columns, mapping.kinds, kind) ? answer : null);
   return {
+    saved: true,
     name: mapping.name,
     columns: { ...mapping.columns },
     kinds: { ...mapping.kinds },
@@ -263,6 +287,9 @@ export function draftFrom(mapping: OwnMapping): Draft {
     done: [...mapping.done],
   };
 }
+
+/** The id of the matcher's "Still to answer" line: why Preview can't be clicked. */
+export const STILL_TO_ANSWER_ID = "match-still-to-answer";
 
 /** What the draft still needs before it can read `file`, each by its
  * label: the columns required, then a word read as a kind, then each

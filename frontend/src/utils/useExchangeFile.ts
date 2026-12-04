@@ -8,7 +8,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import api from "../api";
 import { detailOr } from "./apiError";
 import {
-  MATCH_COLUMNS, draftFrom, emptyDraft, guessColumns, guessKinds, mappingFrom, stillToAnswer, type Draft,
+  MATCH_COLUMNS, STILL_TO_ANSWER_ID, draftFrom, emptyDraft, guessColumns, guessKinds, mappingFrom, stillToAnswer,
+  type Draft,
 } from "./exchangeMapping";
 
 interface Toasts {
@@ -42,6 +43,20 @@ function refusal(columns: FileColumnsResponse | null) {
   return { refused, refusedId: refused ? REFUSED_ID : undefined };
 }
 
+/** Whether the chosen file can be previewed, and where the card says why not. A matched file previews
+ * once its columns are read and say what each holds, and every question about how it writes things has
+ * its answer (#1131); never one the import refuses whole. */
+function standing(matching: boolean, columns: FileColumnsResponse | null, draft: Draft) {
+  const { refused, refusedId } = refusal(columns);
+  const unanswered = matching && columns && !refused ? stillToAnswer(draft, columns) : [];
+  return {
+    refused, refusedId,
+    ready: !matching || (columns !== null && !refused && unanswered.length === 0),
+    // The refusal, or the matcher's line of what's still to answer
+    previewExplainedBy: refusedId ?? (unanswered.length > 0 ? STILL_TO_ANSWER_ID : undefined),
+  };
+}
+
 export function useExchangeFile(toast: Toasts) {
   const [mappings, setMappings] = useState<ExchangeMapping[] | undefined>();
   const [chosenId, setChosenId] = useState("river");
@@ -66,7 +81,7 @@ export function useExchangeFile(toast: Toasts) {
   const matches = (id: string) => id === MATCH_COLUMNS || listed(id)?.ready_made === false;
   const chosen = listed(chosenId);
   const matching = matches(chosenId);
-  const { refused, refusedId } = refusal(columns);
+  const { refused, refusedId, ready, previewExplainedBy } = standing(matching, columns, draft);
 
   /** The file's columns, for the matcher: the saved mapping's for one of the owner's; for another
    * exchange's, the matching so far when the file has its columns, else what their names say. */
@@ -126,6 +141,7 @@ export function useExchangeFile(toast: Toasts) {
       await reload();
       setChosenId(saved.id);
       setDraftOf(saved.id);
+      if (saved.mapping) setDraft(draftFrom(saved.mapping)); // a saved mapping from here on: its answers are the stored ones
       toast.success(`Saved “${saved.name}”.`);
     } catch (err) {
       toast.error(detailOr(err, "Couldn't save the mapping."));
@@ -154,9 +170,7 @@ export function useExchangeFile(toast: Toasts) {
     // The exchange the file is from by the mapping's name, none for one not yet named: never 1.x's "Exchange" (#707)
     fileExchange: chosenId === "river" ? "River" : chosen?.name ?? draft.name.trim(),
     urls: chosenId === "river" ? RIVER_URLS : EXCHANGE_URLS,
-    // A matched file previews once its columns are read and say what each holds, and every question about how it
-    // writes things has its answer (#1131); never one the import refuses whole
-    ready: !matching || (columns !== null && !refused && stillToAnswer(draft, columns).length === 0),
+    ready, previewExplainedBy,
   };
 }
 

@@ -72,8 +72,9 @@ and **Schedule D**, including the Form 1099-DA boxes that start with tax year 20
   once the IRS publishes them; until you have them, the IRS's draft of that
   year is a preview, marked DRAFT — DO NOT FILE on every page.
 - **Imports**: an exchange's own CSV export into a ledger in use, ready-made
-  for River (built from a real export), or any other exchange's once you
-  match its columns and answer how it writes its fees and times (a
+  for River (built from a real export), or another exchange's that has
+  one row per transaction, once you match its columns and answer how it
+  writes its fees and times (a
   ready-made import for another exchange is added once a real export of
   it has been checked:
   [a sample of yours with made-up values](https://github.com/DigiMonk73/BTCTX-MCP/issues/new?template=exchange_sample.yml)

@@ -33,9 +33,12 @@ const FILE = new File(["Timestamp,Type,Amount BTC\n"], "f.csv", { type: "text/cs
 function setUp() {
   vi.restoreAllMocks();
   vi.spyOn(api, "get").mockResolvedValue(answered({ mappings: MAPPINGS }));
-  return vi.spyOn(api, "post").mockImplementation(async (url) => {
+  return vi.spyOn(api, "post").mockImplementation(async (url, body) => {
     if (url === "/import/exchange/columns") return answered(COLUMNS);
-    if (url === "/import/exchange/mappings") return answered({ ...MAPPINGS[2], id: "own-2" });
+    if (url === "/import/exchange/mappings") { // as the server answers: the mapping saved, under its new id
+      const mapping = body as OwnMapping;
+      return answered({ id: "own-2", name: mapping.name, ready_made: false, help: "", mapping });
+    }
     throw new Error(`unexpected ${url}`);
   });
 }
@@ -94,6 +97,36 @@ describe("useExchangeFile", () => {
     await act(async () => result.current.save());
     expect(posted).toHaveBeenCalledWith("/import/exchange/mappings", expect.objectContaining({ name: "Another one" }));
     expect(result.current.chosenId).toBe("own-2");
+  });
+
+  // #1131's review: a saved mapping reads its files as it was saved, whatever a file's own values say
+  it("sends and saves a saved mapping's own number and date answers, never what the file's cells say", async () => {
+    const stored = { ...OWN, decimal_comma: false, day_first: true };
+    setUp();
+    vi.spyOn(api, "get").mockResolvedValue(answered({ mappings: [{ ...MAPPINGS[2], mapping: stored }] }));
+    vi.spyOn(api, "post").mockResolvedValue(answered({
+      ...COLUMNS, columns: ["When", "Type", "Coins"], numbers: { Coins: "comma" }, date_orders: { When: "month" } }));
+    const put = vi.spyOn(api, "put").mockResolvedValue(answered({ ...MAPPINGS[2], mapping: stored }));
+    const { result } = renderHook(() => useExchangeFile(toast));
+    await waitFor(() => expect(result.current.mappings).toBeDefined());
+    await act(async () => result.current.choose("own-1", FILE));
+    expect(result.current.ready).toBe(true);
+    const form = new FormData();
+    result.current.addMapping(form);
+    expect(JSON.parse(String(form.get("mapping")))).toEqual(stored);
+    await act(async () => result.current.save());
+    expect(put).toHaveBeenCalledWith("/import/exchange/mappings/own-1", stored);
+  });
+
+  it("holds a mapping just saved as a saved one: its answers are the stored ones from then on", async () => {
+    setUp();
+    const { result } = renderHook(() => useExchangeFile(toast));
+    await waitFor(() => expect(result.current.mappings).toBeDefined());
+    await act(async () => result.current.choose(MATCH_COLUMNS, FILE));
+    expect(result.current.draft.saved).toBe(false);
+    act(() => result.current.setDraft({ ...result.current.draft, name: "Another one" }));
+    await act(async () => result.current.save());
+    expect(result.current.draft).toMatchObject({ saved: true, name: "Another one" });
   });
 
   it("keeps the owner's matching for a new file with the same columns, and guesses again for other columns", async () => {
