@@ -569,6 +569,14 @@ figure Form 8949 needs, for your tax professional or tax software.
   which word is bitcoin's and which is a completed row's (other rows are
   left out); and what each kind of row is. **Save this mapping**, under a
   name, puts it in the list for next time; you can preview without saving.
+  - River offers more than one CSV: BitcoinTX reads **Bitcoin activity**.
+    On river.com (the website, not the app), open Documents, make a custom
+    statement, and choose Document type: Bitcoin activity, covering all of
+    your history. Its **Account activity** file is refused, whichever way
+    you try to import it, matching its columns included: it writes its buys
+    and sells another way, and would be read without them. Its **Bitcoin
+    sale history** isn't a River activity file either, and is refused as
+    one.
   - With more than one exchange or wallet, choose the **Exchange** the file
     is from and the **Wallet for sends and receives**: no exchange's file
     says which of your wallets a send went to or a receive came from, and

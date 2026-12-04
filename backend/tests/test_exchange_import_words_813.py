@@ -82,8 +82,9 @@ def test_a_row_of_a_dollar_word_that_carries_bitcoin_says_so(auth_client):
 
 
 @pytest.mark.parametrize("mapping_id, words", [
-    ("river", ("river.com", "not the app", "Documents", "Statements", "Custom", "Bitcoin activity",
-               "not Account activity", "all of your history")),
+    # River's steps in words that hold whichever way its Documents page lays them out (#1130)
+    ("river", ("river.com", "not the app", "Documents", "custom statement", "Document type: Bitcoin activity",
+               "not Account activity or Bitcoin sale history", "all of your history")),
     ("coinbase", ("not Advanced", "Accounts", "Statements", "Transactions", "all assets, all transactions",
                   "CSV")),
     ("kraken", ("Documents", "Create export", "Ledgers", "first day to today", "all assets, types and fields",

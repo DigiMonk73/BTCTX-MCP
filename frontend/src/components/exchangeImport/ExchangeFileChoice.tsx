@@ -25,6 +25,8 @@ const ExchangeFileChoice: React.FC<ExchangeFileChoiceProps> = ({ exchange, file,
     onMappingChanged();
     void exchange.choose(id, file);
   };
+  // A file no mapping reads (River's Account activity file, #1130): its refusal stands where its columns would be matched
+  const refused = exchange.matching ? exchange.columns?.refused : undefined;
   // A file matched by hand whose columns are a ready-made mapping's
   const looksLike = exchange.chosenId === MATCH_COLUMNS && exchange.columns?.looks_like
     ? exchange.mappings?.find((m) => m.id === exchange.columns?.looks_like) : undefined;
@@ -47,7 +49,8 @@ const ExchangeFileChoice: React.FC<ExchangeFileChoiceProps> = ({ exchange, file,
           </button>
         </p>
       )}
-      {exchange.matching && exchange.columns && (
+      {refused && <p className="note note-error" role="alert">{refused}</p>}
+      {exchange.matching && exchange.columns && !refused && (
         <ColumnMatcher file={exchange.columns} draft={exchange.draft} disabled={disabled} saving={exchange.saving}
           onChange={(draft) => {
             if (readsOtherwise(exchange.draft, draft)) onMappingChanged();

@@ -1605,6 +1605,18 @@ Set `KEY` to the key from AI-3, and use
   …"; with `Kraken`, "This does not look like a file for “Kraken”. Missing
   columns: txid, refid, time, asset, fee" (no row number: it's the file's
   header). Nothing is saved.
+- **IMP-7b** Preview River's Account activity file (#1130): a CSV whose
+  first line is `Date,Reference Code,Transaction Type,Sent Amount,Sent
+  Currency,Received Amount,Received Currency,Fee Amount,Fee Currency,Total
+  Amount,Total Currency,Method,Source,Destination,Cost Basis,Cost Basis
+  Currency,Bitcoin Price Amount,Bitcoin Price Currency,Transaction
+  ID,Recurring,Tag`, plus one row. With **Exchange file** `River`, expect
+  only "This is River's Account activity file. BitcoinTX reads the Bitcoin
+  activity file instead: on river.com, open Documents, make a custom
+  statement, and choose Bitcoin activity as the document type.", with no
+  row listed. With `Another exchange: match its columns`, expect the same
+  sentence on the card as soon as the file is chosen, no columns to match,
+  and **Preview** greyed out. Nothing is saved.
 - **BAK-4** Restore BAK-2's backup again, which removes the rows IMP-4 to
   IMP-6 imported. Expect every golden figure, Coldcard and Kraken at $0.00
   and 0.00000000 BTC, and **Exchange file** still listing `Example

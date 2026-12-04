@@ -142,8 +142,8 @@ export function useExchangeFile(toast: Toasts) {
     // The exchange the file is from by the mapping's name, none for one not yet named: never 1.x's "Exchange" (#707)
     fileExchange: chosenId === "river" ? "River" : chosen?.name ?? draft.name.trim(),
     urls: chosenId === "river" ? RIVER_URLS : EXCHANGE_URLS,
-    // A matched file previews once its columns are read and say what each holds
-    ready: !matching || (columns !== null && missingRoles(draft).length === 0),
+    // A matched file previews once its columns are read and say what each holds; never one the import refuses whole
+    ready: !matching || (columns !== null && !columns.refused && missingRoles(draft).length === 0),
   };
 }
 
