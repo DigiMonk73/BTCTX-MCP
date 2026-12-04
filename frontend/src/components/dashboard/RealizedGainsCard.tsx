@@ -3,11 +3,12 @@ import { gainClass } from "../../utils/dashboard";
 import { formatSignedUsd, formatUsd } from "../../utils/format";
 import FigureRow from "./FigureRow";
 
-/** Realized gains and losses (per-wallet FIFO), short and long term, all time and this
- * year. */
+/** Realized gains and losses, short and long term, all time and this year.
+ * The title names no method: a sale takes the wallet's oldest coins or the
+ * ones chosen in it (#711). */
 const RealizedGainsCard: React.FC<{ gains: GainsAndLosses }> = ({ gains }) => (
   <div className="card realized-gains-container">
-    <h3 className="card-title">Realized Gains/Losses (Per-wallet FIFO)</h3>
+    <h3 className="card-title">Realized Gains/Losses</h3>
 
     <FigureRow label="Short-Term Gains" className={gains.short_term_gains > 0 ? "text-gain" : ""}>
       {formatSignedUsd(gains.short_term_gains)}

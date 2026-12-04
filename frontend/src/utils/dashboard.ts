@@ -61,6 +61,9 @@ export function noPriceWords(price: LivePrice): string {
   return price.off || price.invalid ? "Offline" : "No answer";
 }
 
+/** The average cost's place when the server couldn't give it (#1133). */
+export const AVERAGE_COST_FAILED = "Couldn't load: reload the page.";
+
 function siteName(source: string): string {
   return `${source.charAt(0).toUpperCase()}${source.slice(1)}`;
 }
