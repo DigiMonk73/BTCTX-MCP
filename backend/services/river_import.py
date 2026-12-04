@@ -66,16 +66,16 @@ RIVER_REQUIRED_COLUMNS = {
 # own (River's help page "How do I download my account activity?"). It
 # says a row's kind in Transaction Type and leaves Tag blank but for
 # interest, so read by Tag its buys and sells would be left out (#1130):
-# no import reads it. A header with two more of its 21 names than a Bitcoin
-# activity file has is that file, so it is still known with columns renamed
-# or removed, while a Bitcoin activity file with one more column, whatever
-# its name, is read.
+# no import reads it. It is known by all 21 names together (the owner,
+# 2026-12-04): fewer are common words another exchange's file has too, and
+# looser rules each took a file that reads correctly for this one. So an
+# Account activity file with a column renamed or removed isn't known, and
+# is read as any file is.
 ACCOUNT_ACTIVITY_COLUMNS = RIVER_REQUIRED_COLUMNS | {
     "reference code", "transaction type", "total amount", "total currency", "method", "source", "destination",
     "cost basis", "cost basis currency", "bitcoin price amount", "bitcoin price currency", "transaction id",
     "recurring",
 }
-ACCOUNT_ACTIVITY_KNOWN_BY = len(RIVER_REQUIRED_COLUMNS) + 2
 ACCOUNT_ACTIVITY = (
     "This is River's Account activity file. BitcoinTX reads the Bitcoin activity file instead: on river.com, open "
     "Documents, make a custom statement, and choose Bitcoin activity as the document type."
@@ -252,8 +252,8 @@ def rows_in_file(rows: list[RiverRow], errors: list[CSVParseError]) -> int:
 
 def is_account_activity(names: Collection[str]) -> bool:
     """Whether a header's names (lowercase, trimmed) are those of River's
-    Account activity file: enough of its 21."""
-    return len(ACCOUNT_ACTIVITY_COLUMNS & set(names)) >= ACCOUNT_ACTIVITY_KNOWN_BY
+    Account activity file: all 21 of them, in any order."""
+    return ACCOUNT_ACTIVITY_COLUMNS <= set(names)
 
 
 def account_activity_refused() -> CSVParseError:
@@ -263,8 +263,7 @@ def account_activity_refused() -> CSVParseError:
 
 def _header_errors(fieldnames) -> list[CSVParseError]:
     """What stops a file being read by its header: none, River's Account
-    activity file (said first: one with a column of River's eight removed
-    is that file still, never one to add the column to), not River's, or a
+    activity file (which has River's eight columns), not River's, or a
     column River's rows are read from named more than once, each said once
     (#1033: the reader keeps the last, so a second "Received Amount" would
     replace the first without a word)."""

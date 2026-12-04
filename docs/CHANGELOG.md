@@ -26,16 +26,18 @@ All notable changes to BitcoinTX are documented in this file.
   River's Account activity file. BitcoinTX reads the Bitcoin activity file
   instead: on river.com, open Documents, make a custom statement, and
   choose Bitcoin activity as the document type." It is known by its
-  header: ten or more of Account activity's 21 column names, two more
-  than a Bitcoin activity file has, so it is still known with columns
-  renamed or removed, and a Bitcoin activity file with one more column is
-  read as before. **Another exchange: match its columns** refuses it in
-  the same words, on the card as soon as the file is chosen (it no longer
-  offers "Read it as River's"), and so does every other exchange's
-  mapping. River's line under **Exchange file** now reads "On river.com
-  (the website, not the app), open Documents, make a custom statement, and
-  choose Document type: Bitcoin activity (not Account activity or Bitcoin
-  sale history), covering all of your history.", and the line beside the
+  header: all 21 of Account activity's column names, in any order, so no
+  other exchange's file and no Bitcoin activity file is taken for it. An
+  Account activity file with a column renamed or removed first isn't
+  known, and is read as before: the names are common ones, and a looser
+  rule would refuse other exchanges' files. **Another exchange: match
+  its columns** refuses it in the same words, on the card as soon as the
+  file is chosen (it no longer offers "Read it as River's"), and so does
+  every other exchange's mapping. River's line under **Exchange file**
+  now reads "On river.com (the website, not the app), open Documents, make
+  a custom statement, and choose Document type: Bitcoin activity (not
+  Account activity or Bitcoin sale history), covering all of your
+  history.", and the line beside the
   file "Download your Bitcoin activity CSV from river.com, then upload it
   here.": neither lists River's menus click by click any more, which River
   can rearrange. A Bitcoin activity file is read exactly as before, and

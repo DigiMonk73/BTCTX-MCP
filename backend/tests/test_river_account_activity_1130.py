@@ -168,25 +168,67 @@ def test_its_columns_are_the_21_of_rivers_help_page():
     assert len(river_import.ACCOUNT_ACTIVITY_COLUMNS) == 21
 
 
-@pytest.mark.parametrize("gone", [
-    ("Reference Code",), ("Transaction Type",), ("Reference Code", "Transaction Type"),
-    tuple(name for name in OWN_COLUMNS if name not in ("Cost Basis", "Recurring")),
-    ("Tag",), ("Sent Currency", "Received Currency"), ("Sent Amount", "Received Amount"),
-], ids=["Reference Code", "Transaction Type", "both of them", "all but two of its own", "Tag, blank on most rows",
-        "the currencies", "the amounts, as another tool wants them renamed"])
-def test_it_is_still_known_with_columns_renamed_or_removed(client, gone):
-    """A file edited before the import, or one River has renamed a column
-    of, still has no kinds in Tag: with ten of its 21 names it's refused,
-    on every route, never said to lack a column of River's."""
-    renamed, removed = ACCOUNT_ACTIVITY, ACCOUNT_ACTIVITY
-    for name in gone:
-        renamed = renamed.replace(f",{name},".encode(), f",Other {name},".encode())
-        removed = without_column(removed, name)
-    for content in (renamed, removed):
-        assert_refused_unread(preview(client, "/api/import/river/preview", content))
-        found = columns(client, content)
-        assert (found["looks_like"], found["refused"]) == (None, REFUSAL)
-        assert_refused_unread(preview(client, "/api/import/exchange/preview", content, mapping=json.dumps(BY_TAG)))
+def said(answer: dict) -> list[str]:
+    return [error["message"] for error in answer["errors"]]
+
+
+def edited(name: str) -> tuple[bytes, bytes]:
+    """The file with one column renamed, and with it cut out."""
+    names = HEADER.split(",")
+    names[names.index(name)] = f"Other {name}"
+    return ACCOUNT_ACTIVITY.replace(HEADER.encode(), ",".join(names).encode()), without_column(ACCOUNT_ACTIVITY, name)
+
+
+@pytest.mark.parametrize("name", HEADER.split(","))
+def test_without_any_one_of_its_21_names_it_isnt_taken_for_that_file(client, name):
+    """The line the owner chose (2026-12-04): all 21 names. Fewer are names
+    another exchange's file has too, so a file with one renamed or removed
+    is read as any file is, never refused in River's words."""
+    for content in edited(name):
+        assert REFUSAL not in said(preview(client, "/api/import/river/preview", content))
+        assert columns(client, content).get("refused") is None
+        by_hand = preview(client, "/api/import/exchange/preview", content, mapping=json.dumps(BY_TAG))
+        assert REFUSAL not in said(by_hand)
+
+
+def test_an_account_activity_file_edited_first_is_read_as_it_always_was(client):
+    """What that line costs, accepted with it: without its Reference Code
+    the file is River's by its eight columns again, read by Tag, its buy
+    and its sale left out with a warning each, its cash rows too."""
+    content = without_column(ACCOUNT_ACTIVITY, "Reference Code")
+    assert columns(client, content)["looks_like"] == "river"
+    answer = preview(client, "/api/import/river/preview", content)
+    assert (answer["success"], answer["errors"], answer["total_rows"]) == (True, [], 7)
+    assert [(p["row_number"], p["type"]) for p in answer["proposals"]] == [
+        (5, "Deposit"), (6, "Transfer"), (7, "Transfer")]
+    assert [w["row_number"] for w in answer["warnings"] if "Unrecognized row pattern" in w["message"]] == [2, 3, 4, 8]
+
+
+OTHER_EXCHANGE = (
+    "Date,Transaction Type,Transaction ID,Total Amount,Total Currency,Fee Amount,Fee Currency,Method,Source,"
+    "Destination,Asset,Quantity\n"
+    "2025-01-06 15:30:00,Buy,T-1,400.00,USD,2.00,USD,Card,Bank,Exchange,BTC,0.00400000\n"
+    "2025-02-03 16:00:00,Buy,T-2,100.00,USD,0.50,USD,Card,Bank,Exchange,BTC,0.00100000\n").encode()
+OTHER_MAPPING = {
+    "name": "Another exchange",
+    "columns": {"date": "Date", "kind": "Transaction Type", "btc": "Quantity", "usd": "Total Amount",
+                "fee": "Fee Amount", "fee_currency": "Fee Currency", "row_id": "Transaction ID"},
+    "kinds": {"Buy": "buy"},
+}
+
+
+def test_another_exchanges_file_with_ten_of_those_names_is_matched_and_read(client):
+    """Ten of the 21 are words any exchange uses, and none of these is one
+    of River's sent and received columns: the file isn't River's, and its
+    columns matched by hand read both of its buys."""
+    names = {name.lower() for name in OTHER_EXCHANGE.decode().splitlines()[0].split(",")}
+    assert len(names & {name.lower() for name in HEADER.split(",")}) == 10
+    found = columns(client, OTHER_EXCHANGE)
+    assert (found["looks_like"], found.get("refused")) == (None, None)
+    answer = preview(client, "/api/import/exchange/preview", OTHER_EXCHANGE, mapping=json.dumps(OTHER_MAPPING))
+    assert (answer["success"], answer["errors"]) == (True, [])
+    assert [(p["row_number"], p["type"], p["amount"]) for p in answer["proposals"]] == [
+        (2, "Buy", "0.00400000"), (3, "Buy", "0.00100000")]
 
 
 def test_a_bitcoin_activity_file_is_read_as_before(client):
@@ -223,11 +265,22 @@ def test_a_bitcoin_activity_file_with_one_more_column_is_still_read(client, extr
     assert (found["looks_like"], found.get("refused")) == ("river", None)
 
 
-def test_two_of_account_activitys_columns_make_any_river_file_that_one(client):
-    """Where the line is drawn: ten of the 21 names, River's eight and two
-    of Account activity's own, are taken for that file, whatever the rows
-    hold. A ledger missing its buys and sells is the worse mistake, and
-    such a file is read again with one of the two columns removed."""
-    content = widened("Transaction Type", "Reference Code")
+@pytest.mark.parametrize("left_out", OWN_COLUMNS)
+def test_a_bitcoin_activity_file_with_twelve_of_the_thirteen_is_still_read(client, left_out):
+    content = widened(*(name for name in OWN_COLUMNS if name != left_out))
+    assert preview(client, "/api/import/river/preview", content) == preview(
+        client, "/api/import/river/preview", BITCOIN_ACTIVITY.read_bytes())
+    found = columns(client, content)
+    assert (found["looks_like"], found.get("refused")) == ("river", None)
+
+
+@pytest.mark.parametrize("order", ["River's", "another"])
+def test_all_21_names_are_that_file_in_any_order_and_among_others(client, order):
+    """Where the line is: every one of the 21 names in the header, wherever
+    each stands and whatever else is beside them."""
+    content = {
+        "River's": ACCOUNT_ACTIVITY.replace(HEADER.encode(), (HEADER + ",Notes").encode()),
+        "another": widened(*OWN_COLUMNS, "Notes"),
+    }[order]
     assert_refused_unread(preview(client, "/api/import/river/preview", content))
     assert columns(client, content)["refused"] == REFUSAL
