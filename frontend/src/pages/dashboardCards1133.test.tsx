@@ -3,8 +3,8 @@
 // average cost, Avg. Cost per BTC says so and what to do, where it showed
 // "Loading..." for good; the rest of the Dashboard stays. And the gains
 // card's title names no method, loading and loaded: a sale takes a wallet's
-// oldest coins or the ones chosen in it (#711), so "(Per-wallet FIFO)" was
-// no longer true of every figure under it.
+// oldest coins or the ones chosen in it (#711), so "(Per-wallet FIFO)" isn't
+// true of every figure under it.
 import "../test/setup";
 import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";

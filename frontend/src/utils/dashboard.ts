@@ -54,15 +54,15 @@ export function noPriceReason(status: number | undefined, detail: unknown): NoPr
   return typeof detail === "string" && detail.startsWith("Prices: not chosen yet") ? "unchosen" : "off";
 }
 
-/** The average cost's place when the server couldn't give it (#1133). */
-export const AVERAGE_COST_FAILED = "Couldn't load: reload the page.";
-
 /** The live price's place when there's none, in a word or two (never $0.00). */
 export function noPriceWords(price: LivePrice): string {
   if (price.waiting) return "Confirm your choice";
   if (price.unchosen) return "Not chosen yet";
   return price.off || price.invalid ? "Offline" : "No answer";
 }
+
+/** The average cost's place when the server couldn't give it (#1133). */
+export const AVERAGE_COST_FAILED = "Couldn't load: reload the page.";
 
 function siteName(source: string): string {
   return `${source.charAt(0).toUpperCase()}${source.slice(1)}`;
