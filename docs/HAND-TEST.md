@@ -70,7 +70,12 @@ This is the sample file BitcoinTX offers to anyone starting with a CSV.
 
 4. Delete the transactions again: **Data Management**, **Delete**, type `DELETE`.
 
-## Part 2: each exchange's file
+## Part 2: an exchange's file
+
+Only River's file is here. River is the one exchange the import offers
+ready-made; the other sample files in `testdata/exchange_files/` are read by
+BitcoinTX's automatic tests, and each comes back to this part when its
+exchange is back in the list.
 
 Some rows here have no dollar value in the file, so BitcoinTX needs a price.
 
@@ -105,120 +110,6 @@ so they aren't listed here. Everything else should match exactly.
   - Row 14: From your wallet, oldest coins first: you can choose the coins after the import.
   - Row 15: Unrecognized row pattern (tag=none, sent=USD, received=-) — skipped.
 - **Afterwards:** Bank (USD) −$300.00, Exchange (USD) $54.50, Exchange (BTC) 0.00125300 BTC, Wallet (BTC) 0.00130000 BTC.
-
-#### [coinbase_2021.csv](../testdata/exchange_files/coinbase_2021.csv) (the oldest statement)
-
-- **Exchange file:** Coinbase.
-- **The preview:** 2 rows in the file, button "Import 2 Transaction(s)", no errors, 0 warnings.
-- **Afterwards:** Bank (USD) −$111.99, Exchange (USD) $35.47, Exchange (BTC) 0.00100000 BTC.
-
-#### [coinbase_2022.csv](../testdata/exchange_files/coinbase_2022.csv) (a statement from before 2024)
-
-- **Exchange file:** Coinbase.
-- **The preview:** 2 rows in the file, button "Import 2 Transaction(s)", no errors, 0 warnings.
-- **Afterwards:** Bank (USD) −$87.99, Exchange (USD) $44.33, Exchange (BTC) 0.00100000 BTC.
-
-#### [coinbase_2024.csv](../testdata/exchange_files/coinbase_2024.csv) (a statement with an ID column first)
-
-- **Exchange file:** Coinbase.
-- **The preview:** 11 rows in the file, button "Import 6 Transaction(s)", no errors, 5 warnings:
-  - Rows 10 and 11 trade bitcoin for another asset (“Convert”): add each by hand, bitcoin given up as a Withdrawal, purpose Spent, with its dollar value as proceeds (a disposal: IRS Notice 2014-21), bitcoin received as a Deposit with its dollar value as cost basis: left out.
-  - Row 12 is ETH, not bitcoin (BitcoinTX tracks bitcoin only): left out.
-  - Row 13 moves dollars, not bitcoin (“Deposit”): left out.
-  - Row 14 is “Pro Withdrawal”, which this mapping leaves out: left out.
-  - Row 7: From your wallet, oldest coins first: you can choose the coins after the import.
-- **Afterwards:** Bank (USD) −$99.99, Exchange (USD) $49.70, Exchange (BTC) 0.00041300 BTC, Wallet (BTC) 0.00010000 BTC.
-
-#### [coinbase_2026.csv](../testdata/exchange_files/coinbase_2026.csv) (today's statement, of 13 columns)
-
-- **Exchange file:** Coinbase.
-- **The preview:** 6 rows in the file, button "Import 6 Transaction(s)", no errors, 0 warnings.
-- **Afterwards:** Bank (USD) −$44.90, Exchange (USD) $24.41, Exchange (BTC) 0.00022870 BTC.
-
-#### [coinbase_advance_trade.csv](../testdata/exchange_files/coinbase_advance_trade.csv) (Advanced Trade's rows)
-
-- **Exchange file:** Coinbase.
-- **The preview:** 3 rows in the file, button "Import 3 Transaction(s)", no errors, 0 warnings.
-- **Afterwards:** Bank (USD) −$80.48, Exchange (USD) $40.75, Exchange (BTC) 0.00051000 BTC.
-
-#### [kraken_ledgers.csv](../testdata/exchange_files/kraken_ledgers.csv) (a ledger of each kind of row)
-
-- **Exchange file:** Kraken.
-- **The preview:** 20 rows in the file, button "Import 6 Transaction(s)", no errors, 8 warnings:
-  - Row 9 is Kraken's pending copy of a deposit or withdrawal (no txid), whose completed row is read: left out.
-  - Rows 2 and 21 move dollars, not bitcoin: left out.
-  - Rows 12 and 13 move coins between Kraken's own balances (spot, staking, earn): left out.
-  - Rows 15 and 16 are ETH, not bitcoin (BitcoinTX tracks bitcoin only): left out.
-  - Rows 17 and 18 trade bitcoin for ETH: add each by hand (bitcoin given up as a Withdrawal, purpose Spent, at its dollar value: a disposal, IRS Notice 2014-21): left out.
-  - Rows 19 and 20 are a withdrawal Kraken sent back (they add up to nothing): left out.
-  - Row 11: From your wallet, oldest coins first: you can choose the coins after the import.
-  - Row 14: 0.0000012345 BTC is rounded to 0.00000123 BTC: BitcoinTX counts whole satoshis.
-- **Afterwards:** Bank (USD) −$501.30, Exchange (USD) $107.96, Exchange (BTC) 0.00296623 BTC, Wallet (BTC) 0.00100000 BTC.
-
-#### [kraken_fee_credits.csv](../testdata/exchange_files/kraken_fee_credits.csv) (trades paid with fee credits)
-
-- **Exchange file:** Kraken.
-- **The preview:** 7 rows in the file, button "Import 2 Transaction(s)", no errors, 2 warnings:
-  - Row 2 is KFEE, not bitcoin (BitcoinTX tracks bitcoin only): left out.
-  - Rows 5 and 6 paid a fee with Kraken fee credits (KFEE), which aren't your money: the credits count as no fee.
-- **Afterwards:** Bank (USD) −$200.00, Exchange (USD) $104.88, Exchange (BTC) 0.00100000 BTC.
-
-#### [strike_activity.csv](../testdata/exchange_files/strike_activity.csv) (the Activity report)
-
-- **Exchange file:** Strike.
-- **The preview:** 3 rows in the file, button "Import 1 Transaction(s)", no errors, 2 warnings:
-  - Row 3 is Pending, not completed: left out.
-  - Row 4 is Reversed, not completed: left out.
-- **Afterwards:** Bank (USD) −$25.25, Exchange (BTC) 0.00025000 BTC.
-
-#### [strike_statement.csv](../testdata/exchange_files/strike_statement.csv) (a statement)
-
-- **Exchange file:** Strike.
-- **The preview:** 11 rows in the file, button "Import 5 Transaction(s)", no errors, 5 warnings:
-  - Rows 9 and 10 were reversed or cancelled (their pieces add up to nothing): left out.
-  - Row 2 moves dollars, not bitcoin (“Deposit”): left out.
-  - Row 11 moves dollars, not bitcoin (“Withdrawal”): left out.
-  - Row 12 is “Bitcoin Back”, a kind of row this mapping doesn't read (add it by hand if it moved bitcoin): left out.
-  - Row 6: From your wallet, oldest coins first: you can choose the coins after the import.
-- **Afterwards:** Bank (USD) −$301.00, Exchange (USD) $49.50, Exchange (BTC) 0.00237500 BTC, Wallet (BTC) 0.00010000 BTC.
-
-#### [swan_deposits_and_purchases.csv](../testdata/exchange_files/swan_deposits_and_purchases.csv) (deposits and purchases)
-
-- **Exchange file:** Swan: deposits and purchases.
-- **The preview:** 7 rows in the file, button "Import 3 Transaction(s)", no errors, 5 warnings:
-  - Row 4 moves dollars, not bitcoin (“deposit”): left out.
-  - Row 7 is pending, not completed: left out.
-  - Row 8 is Swan moving coins between its custodians: they never left Swan: left out.
-  - Row 10 moves dollars, not bitcoin (“monthly_fee”): left out.
-  - Row 9: From your wallet, oldest coins first: you can choose the coins after the import.
-- **Untick the Transfer from Wallet of 0.00200000 BTC** (its Import box). The button then says "Import 2 Transaction(s)". Its coins come from a wallet that holds none here: left ticked, the import stops at "Not enough BTC" and saves nothing, as it should.
-- **Afterwards:** Bank (USD) −$150.00, Exchange (BTC) 0.00165000 BTC.
-
-#### [swan_withdrawals.csv](../testdata/exchange_files/swan_withdrawals.csv) (withdrawals)
-
-- **First:** import swan_deposits_and_purchases.csv as above, and don't delete it: this file sends its coins.
-- **Exchange file:** Swan: withdrawals.
-- **The preview:** 3 rows in the file, button "Import 1 Transaction(s)", no errors, 2 warnings:
-  - Row 5 was canceled: left out.
-  - Row 6 hasn't been sent (no Executed At): left out.
-- **Afterwards:** Bank (USD) −$150.00, Exchange (BTC) 0.00015000 BTC, Wallet (BTC) 0.00150000 BTC.
-
-#### [cash_app_bitcoin.csv](../testdata/exchange_files/cash_app_bitcoin.csv) (the Bitcoin file)
-
-- **Exchange file:** Cash App.
-- **The preview:** 7 rows in the file, button "Import 6 Transaction(s)", no errors, 3 warnings:
-  - Row 8 is “Bitcoin Payment”, a kind of row this mapping doesn't read (add it by hand if it moved bitcoin): left out.
-  - Row 5: This send's fee is $2.00: BitcoinTX records a send's fee in BTC, so it isn't read. Add it in BTC if it belongs in the figures.
-  - Row 7: From your wallet, oldest coins first: you can choose the coins after the import.
-- **Afterwards:** Bank (USD) −$110.15, Exchange (USD) $48.51, Exchange (BTC) 0.00050500 BTC, Wallet (BTC) 0.00010000 BTC.
-
-#### [cash_app_activity.csv](../testdata/exchange_files/cash_app_activity.csv) (the activity file)
-
-- **Exchange file:** Cash App.
-- **The preview:** 3 rows in the file, button "Import 1 Transaction(s)", no errors, 2 warnings:
-  - Row 3 is FAILED, not completed: left out.
-  - Row 4 isn't bitcoin (its asset is blank): left out.
-- **Afterwards:** Bank (USD) −$1,010.00, Exchange (BTC) 0.01000000 BTC.
 <!-- end files -->
 
 ## Part 3: the reference ledger

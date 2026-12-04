@@ -6,6 +6,54 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Changed
 
+- **The exchange import offers River and "Other exchange CSV (match its
+  columns)", and its matcher asks every fee and time-zone question**
+  (#1131). **Exchange file** listed six more ready-made exchanges
+  (Coinbase, Kraken, Strike, Swan's two files, Cash App), each built
+  from its exchange's published format and marked "not yet checked
+  against a real one". A column read wrong is a wrong figure, so the
+  list now has River, whose import was checked against a real export,
+  then your saved mappings, then **Other exchange CSV (match its
+  columns)** (it was "Another exchange: match its columns"). The six
+  keep their code and their tests, and each comes back to the list once
+  a real export of it has been checked; until then such a file is
+  imported by matching its columns. A file being matched is no longer
+  recognised as one of the six ("This looks like Kraken's file", with a
+  button to read it so): it would point to an option that isn't shown.
+  River's file still is.
+  - Matching columns, nothing is answered for you any more. "What time
+    zone are the file's times in?" starts at "Choose…" (it started at
+    UTC), and UTC is picked only when the date column's name says so,
+    with "Set from the column name" beside it. The three fee questions
+    were tick boxes that started unticked, which read as "No" without
+    anyone saying so; each is now a question with a Yes and a No, asked
+    only when a fee column is matched and the file has that kind of row:
+    "Does a buy's dollar amount already include its fee?", "Does a
+    sell's dollar amount already have its fee taken out?", "Does a
+    send's bitcoin amount include the network fee?". How numbers and
+    dates are written is asked only when the file's own values, all of
+    them, leave it unclear (`1,234`; `03/04/2025`), and is otherwise
+    read from the file. "Still to answer: …" names what's left, and
+    **Preview** and **Save this mapping** stay off until it's empty.
+  - A mapping you saved keeps every answer it was saved with and reads
+    its file as it did. Opened for editing, it asks a fee question it
+    never had to answer only once a change (a fee column matched now)
+    makes that question apply.
+  - One line on each screen says which import is which: the exchange
+    import "adds transactions to the ledger you already have", and
+    Data Management's import is "A fresh start: loads BitcoinTX's own
+    CSV (the template, or an export from Backup & Restore) into an
+    empty ledger, all rows or none."
+  - No saved figure changes: nothing already in a ledger is read again,
+    and River's file and a saved mapping import exactly as before. What
+    changes is what a new matching can assume: nothing.
+  - For a script: `GET /api/import/exchange/mappings` lists River and
+    your mappings and no longer says `checked`; `POST
+    /api/import/exchange/columns` also answers `numbers` and
+    `date_orders` (per column, how its values are written: one way, the
+    other, or unclear) and no longer names one of the six as the file's
+    mapping. A hidden mapping is still read by its id. A mapping of
+    yours may take a hidden one's name ("Kraken"), not River's.
 - **The Dashboard's gains card is titled "Realized Gains/Losses"**
   (#1133), where it said "Realized Gains/Losses (Per-wallet FIFO)": a
   sale takes a wallet's oldest coins or the ones you chose in it, so the
