@@ -47,7 +47,9 @@ const ExchangeFileChoice: React.FC<ExchangeFileChoiceProps> = ({ exchange, file,
           </button>
         </p>
       )}
-      {exchange.matching && exchange.columns && (
+      {/* A file no mapping reads: its refusal stands where its columns would be matched (#1130) */}
+      {exchange.refused && <p id={exchange.refusedId} className="note note-error" role="alert">{exchange.refused}</p>}
+      {exchange.matching && exchange.columns && !exchange.refused && (
         <ColumnMatcher file={exchange.columns} draft={exchange.draft} disabled={disabled} saving={exchange.saving}
           onChange={(draft) => {
             if (readsOtherwise(exchange.draft, draft)) onMappingChanged();

@@ -108,11 +108,14 @@ class MappingsResponse(BaseModel):
 class FileColumnsResponse(BaseModel):
     """A file's header (its row in the file) and columns, its first rows,
     and the words found in each column (up to MAX_VALUES), for matching
-    them; the ready-made mapping whose columns it has, if one does; and a
-    sentence for each column the header names more than once (#1054)."""
+    them; the ready-made mapping whose columns it has, if one does; a
+    sentence for each column the header names more than once (#1054); and,
+    for a file no mapping reads (River's Account activity file, #1130),
+    the sentence the import refuses it with."""
     header_row: int
     columns: list[str]
     samples: list[list[str]]
     values: dict[str, list[str]]
     looks_like: str | None = None
     twice: list[str] = []
+    refused: str | None = None

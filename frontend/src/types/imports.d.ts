@@ -144,6 +144,8 @@ declare global {
     looks_like?: string | null;
     /** A sentence for each column the header names more than once (#1054). */
     twice?: string[];
+    /** For a file no mapping reads (River's Account activity file, #1130): the sentence the import refuses it with. */
+    refused?: string | null;
   }
 }
 

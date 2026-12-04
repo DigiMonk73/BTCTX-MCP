@@ -8,6 +8,8 @@ interface ExchangeFileRowProps {
   canPreview: boolean;
   /** What Preview waits for, said under it (#773): "Choose the exchange first." */
   waitingFor?: string;
+  /** The id of what else on the card says why Preview can't be clicked: the file's refusal (#1130). */
+  explainedBy?: string;
   /** The file is being read for its first preview. */
   processing: boolean;
   /** A preview or an import is on its way: another file waits. */
@@ -18,14 +20,13 @@ interface ExchangeFileRowProps {
 
 /** The import's file and its Preview button. */
 const ExchangeFileRow: React.FC<ExchangeFileRowProps> = ({
-  name, river, canPreview, waitingFor, processing, busy, onFile, onPreview,
+  name, river, canPreview, waitingFor, explainedBy, processing, busy, onFile, onPreview,
 }) => (
   <div className="settings-option">
     <div className="option-info">
       <span className="settings-option-title">{river ? "River Bitcoin Activity CSV" : `${name} CSV`}</span>
       <p className="settings-option-subtitle">
-        {river && <>Download your Bitcoin activity CSV from river.com → profile icon → Documents → Statements → Custom,
-          then upload it here. </>}
+        {river && <>Download your Bitcoin activity CSV from river.com, then upload it here. </>}
         Transactions already in your ledger are found and left out, so overlapping date ranges can be imported
         again.
       </p>
@@ -42,7 +43,7 @@ const ExchangeFileRow: React.FC<ExchangeFileRowProps> = ({
           className="csv-file-input"
         />
         <button onClick={onPreview} disabled={!canPreview} className="btn btn-secondary"
-          aria-describedby={waitingFor ? "river-preview-waiting" : undefined}>
+          aria-describedby={[waitingFor && "river-preview-waiting", explainedBy].filter(Boolean).join(" ") || undefined}>
           {processing ? "Processing..." : "Preview"}
         </button>
       </div>

@@ -57,8 +57,10 @@ from backend.services.river_import import (
     FileRow,
     RiverAccounts,
     RiverProposal,
+    account_activity_refused,
     adapt_river_rows,
     adapt_rows,
+    is_account_activity,
     parse_river_csv,
     rows_in_file,
 )
@@ -98,6 +100,9 @@ def read_file(content: bytes, mapping: Mapping) -> FileRead:
     rows = records(content)
     if isinstance(rows, CSVParseError):
         return FileRead(errors=[rows])
+    if _is_rivers_account_activity(rows):
+        # Matched by hand it reads wrongly too: one bitcoin column can't hold its buys and its sells
+        return FileRead(errors=[account_activity_refused()])
     if mapping.reader == KRAKEN_LEDGER:
         return read_ledger(rows, mapping.name)
     header = find_header(rows, _needed(mapping), mapping.name)
@@ -502,15 +507,17 @@ class FileColumns:
     values: dict[str, list[str]]
     looks_like: str | None
     twice: list[str]
+    refused: str | None
 
 
 def file_columns(content: bytes) -> FileColumns | CSVParseError:
     """A file's header (the first of its first rows as wide as most of its
     rows), its first rows, the words in each column, for the owner to match;
-    the ready-made mapping whose columns it has, if one does; and each
-    column the header names more than once, in the sentence the import
-    refuses it with once it is matched (#1033), so the screen can say it
-    first (#1054)."""
+    the ready-made mapping whose columns it has, if one does; each column
+    the header names more than once, in the sentence the import refuses it
+    with once it is matched (#1033), so the screen can say it first
+    (#1054); and for a file no mapping reads (River's Account activity,
+    #1130), the sentence every import refuses it with."""
     rows = records(content)
     if isinstance(rows, CSVParseError):
         return rows
@@ -522,8 +529,9 @@ def file_columns(content: bytes) -> FileColumns | CSVParseError:
     header = Header(*rows[at])
     data = [cells for _number, cells in rows[at + 1:] if not header.repeated_by(cells)]
     twice = [error.message for error in header.twice([name] for name in header.names if name)]
+    refused = account_activity_refused().message if _is_rivers_account_activity(rows) else None
     return FileColumns(header.number, header.names, [c[:len(header.names)] for c in data[:SAMPLES]],
-                       _words_by_name(header, data), looks_like(rows), twice)
+                       _words_by_name(header, data), looks_like(rows), twice, refused)
 
 
 def _words_by_name(header: Header, data: list[list[str]]) -> dict[str, list[str]]:
@@ -540,11 +548,23 @@ def _words_by_name(header: Header, data: list[list[str]]) -> dict[str, list[str]
 
 
 def looks_like(rows) -> str | None:
-    """The ready-made mapping whose columns the file has, if one does."""
+    """The ready-made mapping whose columns the file has, if one does:
+    none for River's Account activity file, which has the columns of
+    River's mapping and isn't its file."""
+    if _is_rivers_account_activity(rows):
+        return None
     for mapping in READY_MADE.values():
         if not isinstance(find_header(rows[:HEADER_SEARCH], _signature(mapping), mapping.name), CSVParseError):
             return mapping.id
     return None
+
+
+def _is_rivers_account_activity(rows) -> bool:
+    """Whether one of the file's first rows is the header of River's
+    Account activity file, a byte-order mark left in a name aside (a file
+    under another's lines, or saved with its mark twice)."""
+    return any(is_account_activity(Header(number, [c.replace("\ufeff", "") for c in cells]).places)
+               for number, cells in rows[:HEADER_SEARCH])
 
 
 def _signature(mapping: Mapping) -> dict[str, tuple[str, ...]]:

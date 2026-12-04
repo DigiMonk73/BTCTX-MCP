@@ -141,8 +141,8 @@ class Mapping:
 
 RIVER = Mapping(
     id="river", name="River", reader=RIVER_FILE,
-    help="river.com (the website, not the app) → profile icon → Documents → Statements → Custom → Bitcoin "
-         "activity (not Account activity), all of your history → Generate CSV.",
+    help="On river.com (the website, not the app), open Documents, make a custom statement, and choose Document "
+         "type: Bitcoin activity (not Account activity or Bitcoin sale history), covering all of your history.",
 )
 
 # Coinbase's statement of transactions, once "Transaction history" (2021 to

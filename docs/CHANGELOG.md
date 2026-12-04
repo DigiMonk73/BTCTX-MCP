@@ -15,6 +15,39 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Fixed
 
+- **River's Account activity file is refused, and the import says which
+  file to download** (#1130). River offers three CSV downloads, and
+  BitcoinTX reads Bitcoin activity. The Account activity file has that
+  file's eight columns among its 21, so it was taken for one, but it says
+  a row's kind in another column: every buy and sell in it was left out
+  (each with an "Unrecognized row pattern" warning), and an account whose
+  interest and receives covered its sends could have saved a ledger with
+  no buys and no sales. It is now refused before any row is read: "This is
+  River's Account activity file. BitcoinTX reads the Bitcoin activity file
+  instead: on river.com, open Documents, make a custom statement, and
+  choose Bitcoin activity as the document type." It is known by its
+  header: all 21 of Account activity's column names, in any order, so no
+  other exchange's file and no Bitcoin activity file is taken for it. An
+  Account activity file with a column renamed or removed first isn't
+  known: its buys and sells are still left out, each with the warning.
+  The names are common ones, and a looser rule would refuse other
+  exchanges' files. **Another exchange: match its columns** refuses it in
+  the same words, on the card as soon as the file is chosen (it no longer
+  offers "Read it as River's"), and so does every other exchange's
+  mapping. River's line under **Exchange file** now reads "On river.com
+  (the website, not the app), open Documents, make a custom statement, and
+  choose Document type: Bitcoin activity (not Account activity or Bitcoin
+  sale history), covering all of your history.", and the line beside the
+  file "Download your Bitcoin activity CSV from river.com, then upload it
+  here.": neither lists River's menus click by click any more, which River
+  can rearrange. A Bitcoin activity file is read exactly as before, and
+  nothing already saved changes. River's import has taken the Account
+  activity file since 0.8.0, and the column matcher since 2.0.0, for any
+  tax year (`tax-figures`). **What to do:** if you imported a River CSV
+  whose preview warned "Unrecognized row pattern" for its buys and
+  sells, check that your River buys and sells are in the Transactions
+  list. If they aren't, download River's Bitcoin activity file and
+  import it: the rows already in your ledger are found and left out.
 - **The Dashboard no longer waits forever for the average cost** (#1133).
   When the server couldn't give Avg. Cost per BTC, Portfolio Overview
   showed "Loading..." for good. It now says "Couldn't load: reload the

@@ -62,6 +62,25 @@ RIVER_REQUIRED_COLUMNS = {
     "received currency", "fee amount", "fee currency", "tag",
 }
 
+# River's Account activity CSV has those eight columns and thirteen of its
+# own (River's help page "How do I download my account activity?"). It
+# says a row's kind in Transaction Type and leaves Tag blank but for
+# interest, so read by Tag its buys and sells would be left out (#1130):
+# no import reads it. It is known by all 21 names together (the owner,
+# 2026-12-04): fewer are common words another exchange's file has too, and
+# a looser rule takes a file that reads correctly for this one. So an
+# Account activity file with a column renamed or removed isn't known, and
+# is read as any file is.
+ACCOUNT_ACTIVITY_COLUMNS = RIVER_REQUIRED_COLUMNS | {
+    "reference code", "transaction type", "total amount", "total currency", "method", "source", "destination",
+    "cost basis", "cost basis currency", "bitcoin price amount", "bitcoin price currency", "transaction id",
+    "recurring",
+}
+ACCOUNT_ACTIVITY = (
+    "This is River's Account activity file. BitcoinTX reads the Bitcoin activity file instead: on river.com, open "
+    "Documents, make a custom statement, and choose Bitcoin activity as the document type."
+)
+
 RIVER_DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 # The amounts, as River's header names them
@@ -231,8 +250,20 @@ def rows_in_file(rows: list[RiverRow], errors: list[CSVParseError]) -> int:
     return len({row.row_number for row in rows} | {e.row_number for e in errors if e.row_number > 0})
 
 
+def is_account_activity(names: Collection[str]) -> bool:
+    """Whether a header's names (lowercase, trimmed) are those of River's
+    Account activity file: all 21 of them, in any order."""
+    return ACCOUNT_ACTIVITY_COLUMNS <= set(names)
+
+
+def account_activity_refused() -> CSVParseError:
+    """The whole file's refusal (no row number), as every import says it."""
+    return CSVParseError(row_number=0, column=None, severity="error", message=ACCOUNT_ACTIVITY)
+
+
 def _header_errors(fieldnames) -> list[CSVParseError]:
-    """What stops a file being read by its header: none, not River's, or a
+    """What stops a file being read by its header: none, River's Account
+    activity file (which has River's eight columns), not River's, or a
     column River's rows are read from named more than once, each said once
     (#1033: the reader keeps the last, so a second "Received Amount" would
     replace the first without a word)."""
@@ -240,6 +271,8 @@ def _header_errors(fieldnames) -> list[CSVParseError]:
         return [CSVParseError(row_number=0, column=None, severity="error",
                               message="CSV file is empty or has no headers.")]
     names = [(h or "").lower().strip() for h in fieldnames]
+    if is_account_activity(names):
+        return [account_activity_refused()]
     missing = RIVER_REQUIRED_COLUMNS - set(names)
     if missing:
         return [CSVParseError(
