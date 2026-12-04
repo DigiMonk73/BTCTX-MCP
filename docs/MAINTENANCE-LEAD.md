@@ -223,7 +223,8 @@ issue, and nothing else:
    runs `npm ci` in `frontend/`: without it the pre-push hook skips the
    frontend's lint, type check and unit tests, and the push isn't
    checked. The hook passes in the cloud as it does on the Mac mini; if
-   it fails there, the thread stops and reports, never `--no-verify`.
+   it fails there, the thread stops and reports; a thread never uses
+   the emergency bypass (`--no-verify`).
 6. Have a fresh Claude reviewer go through it before anything is
    pushed, as "Reviews" says for the kind of change. Fix each finding
    or answer it, and where "Reviews" asks a re-check, have it done.

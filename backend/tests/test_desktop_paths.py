@@ -214,7 +214,9 @@ def test_ci_fails_if_the_folder_lock_test_is_skipped():
     """The skip above is for the cloud's root alone: GitHub's Python job
     runs the test by itself and fails on a skip."""
     ci = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "ci.yml").read_text()
-    step = ci.split("- name: The folder-lock test ran, not skipped as root", 1)[1].split("\n      - ", 1)[0]
+    python_job = ci.split("\n  python:\n", 1)[1].split("\n  python-guard:\n", 1)[0]
+    step = python_job.split("- name: The folder-lock test ran, not skipped as root", 1)[1].split("\n      - ", 1)[0]
+    assert "if: ${{ matrix.shard == 1 }}" in step
     assert "test_desktop_paths.py::test_a_folder_it_cant_open_is_refused" in step
     assert "grep -q SKIPPED" in step and "exit 1" in step
 
