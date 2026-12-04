@@ -303,18 +303,22 @@ into one list on the umbrella issue instead of asking one thing at a
 time.
 
 **The owner's approval is recorded by the lead**, dated, on the pull
-request, before it turns on auto-merge: "Approved by the owner, <date>
-<time> Central, in the project chat" (Central is the owner's time; name
-the thread instead when it was given in one), then one line, in the
-lead's own words, that says exactly what was approved. The owner's own
-words are never quoted on GitHub (the owner, 2026-12-04): the repository
-is public, and the record needs who, when, where and what, not the
-wording. The same form records every decision of the owner's: on the
-umbrella issue, on an issue, and in a lane's posts. If the owner gave
-the approval in a lane's thread, the lead reads the owner's own words in
-that thread before it writes the record, never the lane's retelling of
-them. A working answer to a lane (skip the screen look, say) is noted by
-the lane on its pull request, in the lane's words.
+request, before it turns on auto-merge, in this form:
+`Approved by the owner, <date> <time> Central, in the project chat`
+(as `Approved by the owner, 2026-12-04 1:48 PM Central, in the project
+chat`; Central is the owner's time; name the thread instead when it was
+given in one), then one line, in the lead's own words, that says exactly
+what was approved. In a record of an approval or a decision the owner's
+own words are never quoted on GitHub (the owner, 2026-12-04): the
+repository is public, and the record needs who, when, where and what,
+not the wording. The same form records every decision of the owner's: on
+the umbrella issue, on an issue, on a pull request and in a lane's
+posts. What was posted before that day stays as it is, and so do the
+docs' own dated citations of the owner. If the owner gave the approval
+in a lane's thread, the lead reads the owner's own words in that thread
+before it writes the record, never the lane's retelling of them. A
+working answer to a lane (skip the screen look, say) is noted by the
+lane on its pull request, in the lane's words.
 
 ## How we post on GitHub
 
@@ -344,8 +348,8 @@ post says who wrote it and holds nothing private.
 - **To Start9** (a pull request, a comment or a promotion request on
   their fork): only with the owner's OK, recorded on our issue it
   belongs to. Anything Start9 governs is decided by their guide's page,
-  named in what we post (`docs/START9.md`). A release's pull request is titled
-  "BitcoinTX vX.Y.Z", and its description is only the link to the
+  named in what we post (`docs/START9.md`). A release's pull request is
+  titled "BitcoinTX vX.Y.Z", and its description is only the link to the
   release notes and, each on a line of its own, the agent lines that
   `scripts/start9-models.sh` prints, as the "Send" issue gives them
   (`docs/STARTOS-PACKAGE.md`, "After Start9 forks the mirror"): the
@@ -383,12 +387,13 @@ a major release or something on git".)
   the pin is pushed from the Mac mini, in a Remote Control session the
   lead's thread starts for that one push: `git fetch origin develop`,
   check that `origin/develop` is the commit meant and that the tag
-  doesn't exist, `git tag pin/<name> <develop's tip>`, then `git push
-  origin tag pin/<name>`, through the pre-push hook. The thread confirms
-  it on GitHub (`gh api
-  repos/DigiMonk73/BTCTX-MCP/git/ref/tags/pin/<name>`) before it merges.
-  Start the session at the lane's "ready", so the merge doesn't wait on
-  the pin. Like the 2.0 build's `pin/2.0-*` tags, a pin is never moved or
+  doesn't exist, `git tag pin/<name> origin/develop`, then `git push
+  origin tag pin/<name>`, through the pre-push hook, which runs all its
+  checks for a tag too: allow some minutes. The thread confirms the tag
+  on GitHub (`gh api
+  repos/DigiMonk73/BTCTX-MCP/git/ref/tags/pin/<name>`) before it turns
+  on auto-merge. Start the session at the lane's "ready", so the merge
+  doesn't wait on the pin. Like the 2.0 build's `pin/2.0-*` tags, a pin is never moved or
   deleted: the pre-push hook refuses it, and GitHub will once the owner
   widens "Protect 2.0 pins" to `pin/*` (a ruleset: only the owner changes
   one; "Protect pins" is then the better name).
@@ -555,8 +560,9 @@ queues nothing whose review isn't posted.
 - a password or a two-factor code (the Mac mini's house rule 5).
 
 Bring each in plain words, with one recommendation. Record the owner's
-answer, dated and in your own words, on the issue or pull request it
-decides ("Who talks to whom").
+answer on the issue or pull request it decides, in the form "Who talks
+to whom" gives: its date, time and place, and your own words for what
+was decided.
 
 ## When a fix keeps finding new edges
 
