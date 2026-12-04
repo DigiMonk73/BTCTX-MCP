@@ -68,7 +68,7 @@ RIVER_REQUIRED_COLUMNS = {
 # interest, so read by Tag its buys and sells would be left out (#1130):
 # no import reads it. It is known by all 21 names together (the owner,
 # 2026-12-04): fewer are common words another exchange's file has too, and
-# looser rules each took a file that reads correctly for this one. So an
+# a looser rule takes a file that reads correctly for this one. So an
 # Account activity file with a column renamed or removed isn't known, and
 # is read as any file is.
 ACCOUNT_ACTIVITY_COLUMNS = RIVER_REQUIRED_COLUMNS | {

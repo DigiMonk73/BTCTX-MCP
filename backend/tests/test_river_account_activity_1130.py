@@ -274,13 +274,20 @@ def test_a_bitcoin_activity_file_with_twelve_of_the_thirteen_is_still_read(clien
     assert (found["looks_like"], found.get("refused")) == ("river", None)
 
 
-@pytest.mark.parametrize("order", ["River's", "another"])
+def turned_round(content: bytes) -> bytes:
+    """The file with its columns in the opposite order."""
+    return ("\n".join(",".join(reversed(line.split(","))) for line in content.decode().splitlines()) + "\n").encode()
+
+
+@pytest.mark.parametrize("order", ["River's", "the Bitcoin activity file's first", "back to front"])
 def test_all_21_names_are_that_file_in_any_order_and_among_others(client, order):
     """Where the line is: every one of the 21 names in the header, wherever
     each stands and whatever else is beside them."""
     content = {
         "River's": ACCOUNT_ACTIVITY.replace(HEADER.encode(), (HEADER + ",Notes").encode()),
-        "another": widened(*OWN_COLUMNS, "Notes"),
+        "the Bitcoin activity file's first": widened(*OWN_COLUMNS, "Notes"),
+        "back to front": turned_round(ACCOUNT_ACTIVITY),
     }[order]
     assert_refused_unread(preview(client, "/api/import/river/preview", content))
     assert columns(client, content)["refused"] == REFUSAL
+    assert_refused_unread(preview(client, "/api/import/exchange/preview", content, mapping=json.dumps(BY_TAG)))
