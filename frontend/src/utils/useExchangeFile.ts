@@ -155,6 +155,7 @@ export function useExchangeFile(toast: Toasts) {
   const remove = async () => {
     try {
       await api.delete(`/import/exchange/mappings/${chosenId}`);
+      asked.current += 1; // a file's columns still on their way were asked for the deleted mapping: never its draft again
       await reload();
       setChosenId(MATCH_COLUMNS);
       setDraftOf(MATCH_COLUMNS);

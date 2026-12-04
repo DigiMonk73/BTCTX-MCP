@@ -30,13 +30,18 @@ All notable changes to BitcoinTX are documented in this file.
     under one id isn't read (a warning names each line; add the buy by
     hand), and a purchase Strike reversed is proposed as a buy, to
     untick. In **Swan's purchases file**, a move between Swan's own
-    custodians is proposed as a receive, to untick; **Swan's
-    withdrawals file** has no column for a row's kind, so match its
-    Status column as the kind, with "completed" as a send.
-    **Coinbase's** fee is the fee column's alone, where the ready-made
-    import worked it out from two columns (the cost with its fee, and
-    the net proceeds, come to the same). **Cash App's** two files and
-    Strike's activity file read the same either way.
+    custodians is proposed as a receive, to untick, and a pending
+    purchase is read unless "settled" is ticked as a completed row's
+    status; **Swan's withdrawals file** has no column for a row's
+    kind, so match its Status column as the kind, with "completed" as
+    a send, and Executed At as the date. **Coinbase's** fee is the fee
+    column's alone, where the ready-made import worked it out from two
+    columns: check each row's cost, proceeds and fee in the preview,
+    which depend on the dollar column you match (Subtotal or Total)
+    and on your answers to the fee questions. **Cash App's** two files
+    and Strike's activity file read the same either way once their
+    completed status is ticked (with none ticked, a failed, pending or
+    reversed row is read as a buy).
   - Matching columns, nothing is answered for you any more. "What time
     zone are the file's times in?" starts at "Choose…" (it started at
     UTC), and UTC is picked only when the date's or the time's column is

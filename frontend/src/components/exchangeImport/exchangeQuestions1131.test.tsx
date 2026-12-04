@@ -5,7 +5,7 @@
 // import and Data Management's import each say what the other is for.
 import "../../test/setup";
 import React, { useState } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import api from "../../api";
@@ -233,6 +233,37 @@ describe("the import's card", () => {
     await user.selectOptions(screen.getByLabelText("Numbers are written"), "");
     expect(screen.queryByRole("button", { name: "Import 1 Transaction(s)" })).toBeNull();
     expect((screen.getByRole("button", { name: "Preview" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("deleting a mapping", () => {
+  it("drops a preview made while the delete was on its way: it read the file by the deleted mapping", async () => {
+    vi.restoreAllMocks();
+    const own: OwnMapping = {
+      name: "Example Exchange", columns: { date: "When", kind: "Type", btc: "Coins", usd: "Dollars" },
+      kinds: { Bought: "buy" }, zone: "UTC", dollars_after_fee: [], send_fee_included: false, decimal_comma: false,
+      day_first: false, btc_assets: ["BTC"], done: [],
+    };
+    const listed = [{ id: "river", name: "River", ready_made: true, help: "" },
+      { id: "own-1", name: "Example Exchange", ready_made: false, help: "", mapping: own }];
+    const get = vi.spyOn(api, "get").mockResolvedValue({ data: { mappings: listed } });
+    vi.spyOn(api, "post").mockImplementation(async (url) => ({
+      data: url === "/import/exchange/columns" ? { ...FILE, values: { Type: ["Bought"] } } : PREVIEW }));
+    let gone: (answer: { data: undefined }) => void = () => {};
+    vi.spyOn(api, "delete").mockReturnValue(new Promise((resolve) => { gone = resolve; }));
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<ToastProvider><RiverImport onPreviewShown={() => undefined} /></ToastProvider>);
+    const user = userEvent.setup();
+    await user.selectOptions(screen.getByLabelText("Exchange file"), await screen.findByRole("option", { name: "Example Exchange" }));
+    await user.upload(screen.getByLabelText("Example Exchange CSV file"), new File(["a"], "x.csv", { type: "text/csv" }));
+    await screen.findByLabelText("Mapping's name");
+    await user.click(screen.getByRole("button", { name: "Delete this mapping" }));
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    expect(await screen.findByRole("button", { name: "Import 1 Transaction(s)" })).toBeTruthy();
+    get.mockResolvedValue({ data: { mappings: [listed[0]] } });
+    gone({ data: undefined });
+    await waitFor(() => expect(screen.queryByRole("option", { name: "Example Exchange" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Import 1 Transaction(s)" })).toBeNull());
   });
 });
 

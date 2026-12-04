@@ -153,6 +153,27 @@ describe("useExchangeFile", () => {
     expect(JSON.parse(String(form.get("mapping")))).toMatchObject({ decimal_comma: true, day_first: true });
   });
 
+  // The review of that fix: an answer for the file's columns that arrives after the delete brought the saved draft back
+  it("drops a file's columns that arrive after its mapping is deleted: the deleted mapping's draft never comes back", async () => {
+    const stored = { ...OWN, decimal_comma: false, day_first: false };
+    setUp();
+    vi.spyOn(api, "get").mockResolvedValue(answered({ mappings: [{ ...MAPPINGS[2], mapping: stored }] }));
+    let arrive: (answer: AxiosResponse<FileColumnsResponse>) => void = () => {};
+    vi.spyOn(api, "post").mockReturnValue(new Promise((resolve) => { arrive = resolve; }));
+    vi.spyOn(api, "delete").mockResolvedValue(answered(undefined));
+    const { result } = renderHook(() => useExchangeFile(toast));
+    await waitFor(() => expect(result.current.mappings).toBeDefined());
+    act(() => { void result.current.choose("own-1", FILE); });
+    await act(async () => result.current.remove());
+    await act(async () => arrive(answered({
+      ...COLUMNS, columns: ["When", "Type", "Coins"], numbers: { Coins: "comma" }, date_orders: { When: "day" } })));
+    expect(result.current.chosenId).toBe(MATCH_COLUMNS);
+    expect(result.current.draft.saved).toBe(false);
+    // No columns read for this choice yet, so nothing can be previewed by the deleted mapping's answers
+    expect(result.current.columns).toBeNull();
+    expect(result.current.ready).toBe(false);
+  });
+
   it("keeps the owner's matching for a new file with the same columns, and guesses again for other columns", async () => {
     setUp();
     const { result } = renderHook(() => useExchangeFile(toast));

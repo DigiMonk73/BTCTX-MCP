@@ -35,7 +35,8 @@ const ExchangeFileChoice: React.FC<ExchangeFileChoiceProps> = ({ exchange, file,
   const removeIt = () => {
     if (window.confirm(`Delete your mapping “${exchange.chosen?.name ?? ""}”? Its files can still be matched again.`)) {
       onMappingChanged();
-      void exchange.remove();
+      // And again once it's gone: a preview made while the delete was on its way read the file by the deleted mapping
+      void exchange.remove().then(onMappingChanged);
     }
   };
   return (
