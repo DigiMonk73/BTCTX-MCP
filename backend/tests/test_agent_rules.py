@@ -101,8 +101,9 @@ def test_a_path_scoped_rule_names_the_invariants_for_the_tax_paths():
 # docs/MAINTENANCE-LEAD.md and #869's kickoff. Since 2026-11-09 the work runs
 # in lanes, and since 2026-12-02 (the owner) in a Claude project: one umbrella
 # issue per release whose body is the board, a thread for each lane on its
-# "go", the lead on Fable 5.2 and a thread on Opus 5.5 unless its work needs
-# more, and the Mac mini for what only it can do.
+# "go", the lead on Fable 5.2 and each thread on the model and the effort of
+# its work's tier (three tiers, approved by the owner on 2026-12-04), and the
+# Mac mini for what only it can do.
 LEAD = "docs/MAINTENANCE-LEAD.md"
 
 
@@ -111,7 +112,13 @@ def test_the_maintenance_leads_job_has_its_own_doc():
     for words in ("## Starting as lead", "## One umbrella issue per release", "its body is the board",
                   "| **Updates** |", "| **StartOS** |", "| **Fix** |", "| **Release** |",
                   'When the owner says "start the cycle"', "### Who gives a \"go\"", "### The lane brief", "### Which model",
-                  "The lead runs on Fable 5.2 at high effort", "runs on Opus 5.5 (or a later Opus release) unless there is",
+                  "The lead runs on Fable 5.2 at high effort",
+                  "Approved by the owner, 2026-12-04 6:06 AM Central, in the project chat: the lead picks the model and the effort",
+                  "and every review of those | Fable 5.2 at high effort |",
+                  "hard debugging | Fable 5.2 at its default effort |",
+                  "tooling with no app change | Opus 5.5 (or a later Opus release) at its default effort |",
+                  "moves up a tier when its work needs it, never down", "the StartOS lane always is",
+                  "A thread below high effort says so on its commits",
                   "A `tax-figures` review runs on Fable 5.2, or waits for it", "### Usage", "above 85%", "above 92%",
                   "### The lead's own check", "## The Mac mini", "## Same-day security fixes",
                   "Never a lane item", "Between cycles", "One at a time",

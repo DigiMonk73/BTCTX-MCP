@@ -250,13 +250,30 @@ needs. It replaces the owner's instruction of 2026-11-28 to run every
 session on Fable 5.2 at high effort, which was for 2.0.4's Mac mini
 sessions.
 
+Approved by the owner, 2026-12-04 6:06 AM Central, in the project chat:
+the lead picks the model and the effort (how long a model thinks before
+it acts) for each thread on its own judgment, by the three tiers below,
+and the owner isn't asked thread by thread.
+
+| A thread whose work is | runs on |
+|---|---|
+| tax figures, the IRS forms, the database, `startos/`, security or a release step; and every review of those | Fable 5.2 at high effort |
+| any other change to the app; hard debugging | Fable 5.2 at its default effort |
+| reading, triage, GitHub housekeeping, docs, tooling with no app change | Opus 5.5 (or a later Opus release) at its default effort |
+
 - **The lead runs on Fable 5.2 at high effort.**
-- **A thread runs on Opus 5.5 (or a later Opus release) unless there is
-  a reason for Fable 5.2.** The reasons: a change that can move a tax
-  figure, or touches the database or security; a fix whose reviews keep
-  finding new edges; a decision with no precedent in the code or the
-  docs. The Fix lane runs on Fable 5.2 when its batch has a
-  `tax-figures` item; Updates and StartOS are routine work: Opus 5.5.
+- **A thread moves up a tier when its work needs it, never down.** The
+  reasons to move up: its work turns out to reach a higher tier's
+  ground; a fix whose reviews keep finding new edges; a decision with
+  no precedent in the code or the docs. A lane takes the tier of the
+  highest item in its batch: the Fix lane is first-tier when its batch
+  has a `tax-figures` item, and the StartOS lane always is. The Updates
+  lane's routine version updates stay on Opus 5.5; a security update is
+  first-tier work.
+- **A thread below high effort says so on its commits**: the
+  `Agent-Harness`, `Agent-Model` and `Agent-Effort` lines beside
+  `Co-Authored-By` (`docs/HOW-CHANGES-FLOW.md`, "Who does what"), which
+  a pull request to Start9 is worded from.
 - **A `tax-figures` review runs on Fable 5.2, or waits for it.** It
   drops to Opus only with the owner's OK for that pull request, recorded
   on it. (On 2026-12-01 a Fix lane ran #1079's review on Opus because the
