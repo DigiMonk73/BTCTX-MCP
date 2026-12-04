@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import api from "../api";
 import { detailOr } from "./apiError";
 import {
-  MATCH_COLUMNS, draftFrom, emptyDraft, guessColumns, guessKinds, mappingFrom, missingRoles, type Draft,
+  MATCH_COLUMNS, draftFrom, emptyDraft, guessColumns, guessKinds, mappingFrom, stillToAnswer, type Draft,
 } from "./exchangeMapping";
 
 interface Toasts {
@@ -109,15 +109,17 @@ export function useExchangeFile(toast: Toasts) {
       form.append("mapping_id", chosenId);
       return;
     }
-    form.append("mapping", JSON.stringify(mappingFrom({ ...draft, name: draft.name.trim() || UNNAMED })));
+    // Only a file whose columns are read is previewed (`ready`)
+    if (columns) form.append("mapping", JSON.stringify(mappingFrom({ ...draft, name: draft.name.trim() || UNNAMED }, columns)));
   };
 
   /** Save the draft: a new mapping of the owner's, or the one being edited. */
   const save = async () => {
+    if (!columns) return; // the matcher, with its Save button, shows only a file's columns
     asked.current += 1; // a file's columns asked for before the save are the last mapping's
     setSaving(true);
     try {
-      const own = mappingFrom(draft);
+      const own = mappingFrom(draft, columns);
       const saved = chosenId === MATCH_COLUMNS
         ? (await api.post<ExchangeMapping>("/import/exchange/mappings", own)).data
         : (await api.put<ExchangeMapping>(`/import/exchange/mappings/${chosenId}`, own)).data;
@@ -152,8 +154,9 @@ export function useExchangeFile(toast: Toasts) {
     // The exchange the file is from by the mapping's name, none for one not yet named: never 1.x's "Exchange" (#707)
     fileExchange: chosenId === "river" ? "River" : chosen?.name ?? draft.name.trim(),
     urls: chosenId === "river" ? RIVER_URLS : EXCHANGE_URLS,
-    // A matched file previews once its columns are read and say what each holds; never one the import refuses whole
-    ready: !matching || (columns !== null && !refused && missingRoles(draft).length === 0),
+    // A matched file previews once its columns are read and say what each holds, and every question about how it
+    // writes things has its answer (#1131); never one the import refuses whole
+    ready: !matching || (columns !== null && !refused && stillToAnswer(draft, columns).length === 0),
   };
 }
 

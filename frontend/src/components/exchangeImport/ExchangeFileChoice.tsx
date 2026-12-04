@@ -17,8 +17,8 @@ interface ExchangeFileChoiceProps {
 }
 
 /** Whether a draft reads the file another way than the one before: its name alone doesn't. */
-const readsOtherwise = (before: Draft, after: Draft) =>
-  JSON.stringify(mappingFrom({ ...before, name: "" })) !== JSON.stringify(mappingFrom({ ...after, name: "" }));
+const readsOtherwise = (before: Draft, after: Draft, file: FileColumnsResponse) =>
+  JSON.stringify(mappingFrom({ ...before, name: "" }, file)) !== JSON.stringify(mappingFrom({ ...after, name: "" }, file));
 
 const ExchangeFileChoice: React.FC<ExchangeFileChoiceProps> = ({ exchange, file, disabled, onMappingChanged }) => {
   const choose = (id: string) => {
@@ -52,7 +52,7 @@ const ExchangeFileChoice: React.FC<ExchangeFileChoiceProps> = ({ exchange, file,
       {exchange.matching && exchange.columns && !exchange.refused && (
         <ColumnMatcher file={exchange.columns} draft={exchange.draft} disabled={disabled} saving={exchange.saving}
           onChange={(draft) => {
-            if (readsOtherwise(exchange.draft, draft)) onMappingChanged();
+            if (exchange.columns && readsOtherwise(exchange.draft, draft, exchange.columns)) onMappingChanged();
             exchange.setDraft(draft);
           }}
           onSave={() => void exchange.save()} />

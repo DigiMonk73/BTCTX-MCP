@@ -44,26 +44,118 @@ export const KIND_CHOICES: { kind: MappingKind; label: string }[] = [
   { kind: "leave out", label: "Leave out" },
 ];
 
-/** The matcher's state: a mapping being made or edited. */
+/** What the matcher asks about how the file writes things, beyond its columns (#1131). */
+export type Question = "buy" | "sell" | "send" | "zone" | "numbers" | "dates";
+type FeeKind = "buy" | "sell" | "send";
+
+/** The matcher's state: a mapping being made or edited. How the file writes
+ * a thing is the owner's answer, none until they give it ("" for the zone,
+ * null for the others): a wrong zone, fee or format moves a figure, so none
+ * is assumed (#1131). */
 export interface Draft {
   name: string;
   columns: Partial<Record<Role, string>>;
   kinds: Record<string, MappingKind | "">;
   zone: string;
-  buyAfterFee: boolean;
-  sellAfterFee: boolean;
-  sendFeeIncluded: boolean;
-  decimalComma: boolean;
-  dayFirst: boolean;
+  buyAfterFee: boolean | null;
+  sellAfterFee: boolean | null;
+  sendFeeIncluded: boolean | null;
+  decimalComma: boolean | null;
+  dayFirst: boolean | null;
   btcAssets: string[];
   done: string[];
 }
 
 export function emptyDraft(): Draft {
   return {
-    name: "", columns: {}, kinds: {}, zone: "UTC", buyAfterFee: false, sellAfterFee: false,
-    sendFeeIncluded: false, decimalComma: false, dayFirst: false, btcAssets: ["BTC"], done: [],
+    name: "", columns: {}, kinds: {}, zone: "", buyAfterFee: null, sellAfterFee: null,
+    sendFeeIncluded: null, decimalComma: null, dayFirst: null, btcAssets: ["BTC"], done: [],
   };
+}
+
+/** How each question is named where the matcher lists what's left. */
+const QUESTION_LABELS: Record<Question, string> = {
+  buy: "A buy's fee", sell: "A sell's fee", send: "A send's network fee", zone: "Time zone",
+  numbers: "How numbers are written", dates: "How dates are written",
+};
+
+// The columns whose cells are numbers
+const NUMBER_ROLES: Role[] = ["btc", "usd", "fee", "fee_btc"];
+// "Date (UTC)", "Time UTC": never "UTC+2", nor a word that only holds the letters
+const SAYS_UTC = /(^|[^a-z])utc(?![a-z]|\s*[+-]\s*\d)/i;
+
+/** Whether a kind's fee question applies: a word is read as that kind, and
+ * a column is matched that its fee is read from (a buy's or a sell's from
+ * the fee column, in dollars; a send's from it or the network fee's own).
+ * Without one, no fee is read and the answer changes nothing. */
+function feeAsked(columns: Partial<Record<Role, string | null>>, kinds: Record<string, MappingKind | "">, kind: FeeKind) {
+  const column = kind === "send" ? columns.fee || columns.fee_btc : columns.fee;
+  return Boolean(column) && Object.values(kinds).includes(kind);
+}
+
+/** What the file's cells say of a format (the columns route's verdicts):
+ * `second` when every verdict is it, the first when none is, null when
+ * they leave it unclear, undefined when no cell depends on it. */
+function said(verdicts: (string | undefined)[], second: string): boolean | null | undefined {
+  const given = verdicts.filter(Boolean);
+  if (given.length === 0) return undefined;
+  if (given.includes("unclear")) return null;
+  const seconds = given.filter((v) => v === second).length;
+  return seconds === given.length ? true : seconds === 0 ? false : null;
+}
+
+/** How the file is read, as far as it's known: each answer the owner gave,
+ * or what the file says itself (its numbers and dates where its cells
+ * settle them, UTC where the date's column is named for it); `asked` lists
+ * the questions that apply, and an answer still "" or null is one to give. */
+export interface Reading {
+  asked: Question[];
+  zone: string;
+  /** The zone is the column name's, not yet the owner's own answer. */
+  zoneFromColumn: boolean;
+  buyAfterFee: boolean | null;
+  sellAfterFee: boolean | null;
+  sendFeeIncluded: boolean | null;
+  decimalComma: boolean | null;
+  dayFirst: boolean | null;
+}
+
+export function reading(draft: Draft, file: FileColumnsResponse): Reading {
+  const { columns, kinds } = draft;
+  const fee = (kind: FeeKind, answer: boolean | null) => (feeAsked(columns, kinds, kind) ? answer : false);
+  const numbers = said(NUMBER_ROLES.map((role) => file.numbers?.[columns[role] ?? ""]), "comma");
+  const dates = said([file.date_orders?.[columns.date ?? ""]], "day");
+  const zoneFromColumn = !draft.zone && [columns.date, columns.time].some((name) => SAYS_UTC.test(name ?? ""));
+  const asked: Question[] = [
+    ...(["buy", "sell", "send"] as const).filter((kind) => feeAsked(columns, kinds, kind)),
+    "zone", ...(numbers === null ? ["numbers" as const] : []), ...(dates === null ? ["dates" as const] : []),
+  ];
+  return {
+    asked,
+    zone: zoneFromColumn ? "UTC" : draft.zone,
+    zoneFromColumn,
+    buyAfterFee: fee("buy", draft.buyAfterFee),
+    sellAfterFee: fee("sell", draft.sellAfterFee),
+    sendFeeIncluded: fee("send", draft.sendFeeIncluded),
+    decimalComma: format(numbers, draft.decimalComma),
+    dayFirst: format(dates, draft.dayFirst),
+  };
+}
+
+/** A format as the file is read: what its cells settle; the owner's answer
+ * where they leave it unclear (null until given); and where no cell
+ * depends on it, a saved mapping's, else the usual one. */
+function format(cells: boolean | null | undefined, answer: boolean | null): boolean | null {
+  return cells ?? (cells === null ? answer : answer ?? false);
+}
+
+/** The questions that apply and have no answer yet. */
+function unanswered(read: Reading): Question[] {
+  const answers: Record<Question, unknown> = {
+    buy: read.buyAfterFee, sell: read.sellAfterFee, send: read.sendFeeIncluded, zone: read.zone || null,
+    numbers: read.decimalComma, dates: read.dayFirst,
+  };
+  return read.asked.filter((question) => answers[question] === null);
 }
 
 // A column's usual names (lowercase), by the role they hold
@@ -127,37 +219,44 @@ export function withKind<K extends string>(kinds: Record<string, K>, word: strin
   return Object.fromEntries(kind ? [...others, [word, kind]] : others) as Record<string, K>;
 }
 
-/** The mapping the draft says: the columns chosen, the words given a kind. */
-export function mappingFrom(draft: Draft): OwnMapping {
+/** The mapping the draft says for `file`: the columns chosen, the words
+ * given a kind, and how the file is read (`reading`). A question not yet
+ * answered goes as no zone and no fee in the amounts: `stillToAnswer`
+ * keeps such a draft from a preview or a save. */
+export function mappingFrom(draft: Draft, file: FileColumnsResponse): OwnMapping {
   const columns = Object.fromEntries(Object.entries(draft.columns).filter(([, name]) => name)) as unknown as OwnColumns;
   const kinds = Object.fromEntries(Object.entries(draft.kinds).filter(([, kind]) => kind)) as Record<string, MappingKind>;
+  const read = reading(draft, file);
   const afterFee: ("buy" | "sell")[] = [];
-  if (draft.buyAfterFee) afterFee.push("buy");
-  if (draft.sellAfterFee) afterFee.push("sell");
+  if (read.buyAfterFee) afterFee.push("buy");
+  if (read.sellAfterFee) afterFee.push("sell");
   return {
     name: draft.name.trim(),
     columns,
     kinds,
-    zone: draft.zone,
+    zone: read.zone,
     dollars_after_fee: afterFee,
-    send_fee_included: draft.sendFeeIncluded,
-    decimal_comma: draft.decimalComma,
-    day_first: draft.dayFirst,
+    send_fee_included: read.sendFeeIncluded === true,
+    decimal_comma: read.decimalComma === true,
+    day_first: read.dayFirst === true,
     btc_assets: draft.btcAssets,
     done: draft.done,
   };
 }
 
-/** A saved mapping, to edit. */
+/** A saved mapping, to edit: its answers are the owner's. A fee question
+ * that didn't apply to it as saved (no fee column, no word of that kind)
+ * was never asked, so it has no answer: an edit that makes it apply asks. */
 export function draftFrom(mapping: OwnMapping): Draft {
+  const fee = (kind: FeeKind, answer: boolean) => (feeAsked(mapping.columns, mapping.kinds, kind) ? answer : null);
   return {
     name: mapping.name,
     columns: { ...mapping.columns },
     kinds: { ...mapping.kinds },
     zone: mapping.zone,
-    buyAfterFee: mapping.dollars_after_fee.includes("buy"),
-    sellAfterFee: mapping.dollars_after_fee.includes("sell"),
-    sendFeeIncluded: mapping.send_fee_included,
+    buyAfterFee: fee("buy", mapping.dollars_after_fee.includes("buy")),
+    sellAfterFee: fee("sell", mapping.dollars_after_fee.includes("sell")),
+    sendFeeIncluded: fee("send", mapping.send_fee_included),
     decimalComma: mapping.decimal_comma,
     dayFirst: mapping.day_first,
     btcAssets: [...mapping.btc_assets],
@@ -165,22 +264,26 @@ export function draftFrom(mapping: OwnMapping): Draft {
   };
 }
 
-/** What the draft still needs before it can read a file: the columns
- * required, then a word read as a kind. */
-export function missingRoles(draft: Draft): { role: Role | "kinds"; label: string }[] {
-  const missing: { role: Role | "kinds"; label: string }[] = ROLES
-    .filter((r) => r.required && !draft.columns[r.role])
-    .map((r) => ({ role: r.role, label: r.label }));
-  if (missing.length === 0 && !Object.values(draft.kinds).some(Boolean)) {
-    missing.push({ role: "kinds", label: "What each kind of row is" });
-  }
-  return missing;
+/** What the draft still needs before it can read `file`, each by its
+ * label: the columns required, then a word read as a kind, then each
+ * question about how the file writes things that has no answer. */
+export function stillToAnswer(draft: Draft, file: FileColumnsResponse): string[] {
+  const missing = ROLES.filter((r) => r.required && !draft.columns[r.role]).map((r) => r.label);
+  if (missing.length === 0 && !Object.values(draft.kinds).some(Boolean)) missing.push("What each kind of row is");
+  return [...missing, ...unanswered(reading(draft, file)).map((question) => QUESTION_LABELS[question])];
 }
 
-/** The zones a file's times can be in: UTC, "each date says its own", this
- * browser's, then every zone the browser knows (none on an older Safari). */
-export function fileZones(): string[] {
+/** "Each date says its own zone", among the zones a file's times can be in. */
+export const ZONE_IN_DATES = "dates";
+
+/** This computer's zone, as the browser names it. */
+export const computersZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** The zones a file's times can be in: UTC, this computer's, "each date
+ * says its own", then every zone the browser knows (none on an older
+ * Safari), and `chosen`, a saved mapping's, when the browser doesn't. */
+export function fileZones(chosen = ""): string[] {
   const intl = Intl as unknown as { supportedValuesOf?: (key: string) => string[] };
   const all = intl.supportedValuesOf ? intl.supportedValuesOf("timeZone") : [];
-  return Array.from(new Set(["UTC", "dates", Intl.DateTimeFormat().resolvedOptions().timeZone, ...all]));
+  return Array.from(new Set(["UTC", computersZone(), ZONE_IN_DATES, ...all, ...(chosen ? [chosen] : [])]));
 }

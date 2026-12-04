@@ -34,8 +34,8 @@ const PREVIEW = {
 beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(api, "get").mockResolvedValue(answered({ mappings: [
-    { id: "river", name: "River", ready_made: true, help: "", checked: true },
-    { id: "kraken", name: "Kraken", ready_made: true, help: "", checked: false },
+    { id: "river", name: "River", ready_made: true, help: "" },
+    { id: "kraken", name: "Kraken", ready_made: true, help: "" },
   ] }));
 });
 

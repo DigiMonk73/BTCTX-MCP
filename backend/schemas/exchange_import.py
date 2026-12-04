@@ -91,13 +91,11 @@ class OwnMapping(BaseModel):
 
 class MappingOut(BaseModel):
     """A mapping the screen lists: a ready-made one with where to download
-    its file, and whether a real export has been checked against it yet,
-    or the owner's own with what it holds, to edit."""
+    its file, or the owner's own with what it holds, to edit."""
     id: str
     name: str
     ready_made: bool
     help: str = ""
-    checked: bool = True
     mapping: OwnMapping | None = None
 
 
@@ -108,10 +106,12 @@ class MappingsResponse(BaseModel):
 class FileColumnsResponse(BaseModel):
     """A file's header (its row in the file) and columns, its first rows,
     and the words found in each column (up to MAX_VALUES), for matching
-    them; the ready-made mapping whose columns it has, if one does; a
-    sentence for each column the header names more than once (#1054); and,
+    them; the listed ready-made mapping whose columns it has, if one does;
+    a sentence for each column the header names more than once (#1054);
     for a file no mapping reads (River's Account activity file, #1130),
-    the sentence the import refuses it with."""
+    the sentence the import refuses it with; and, for each column whose
+    cells are read differently by how numbers or dates are written, how
+    they are, or "unclear" when the cells don't settle it (#1131)."""
     header_row: int
     columns: list[str]
     samples: list[list[str]]
@@ -119,3 +119,5 @@ class FileColumnsResponse(BaseModel):
     looks_like: str | None = None
     twice: list[str] = []
     refused: str | None = None
+    numbers: dict[str, Literal["point", "comma", "unclear"]] = {}
+    date_orders: dict[str, Literal["month", "day", "unclear"]] = {}

@@ -29,7 +29,9 @@ from backend.services.exchange_cells import (
     LeftOut,
     Reason,
     RowError,
+    date_order,
     find_header,
+    number_format,
     read_amount,
     read_moment,
     records,
@@ -43,9 +45,9 @@ from backend.services.exchange_mappings import (
     EVENTS,
     KRAKEN_LEDGER,
     LEAVE_OUT,
-    READY_MADE,
     RIVER_FILE,
     Mapping,
+    listed,
 )
 from backend.services.river_import import (
     BUY,
@@ -508,16 +510,21 @@ class FileColumns:
     looks_like: str | None
     twice: list[str]
     refused: str | None
+    numbers: dict[str, str]
+    date_orders: dict[str, str]
 
 
 def file_columns(content: bytes) -> FileColumns | CSVParseError:
     """A file's header (the first of its first rows as wide as most of its
     rows), its first rows, the words in each column, for the owner to match;
-    the ready-made mapping whose columns it has, if one does; each column
-    the header names more than once, in the sentence the import refuses it
-    with once it is matched (#1033), so the screen can say it first
-    (#1054); and for a file no mapping reads (River's Account activity,
-    #1130), the sentence every import refuses it with."""
+    the listed ready-made mapping whose columns it has, if one does; each
+    column the header names more than once, in the sentence the import
+    refuses it with once it is matched (#1033), so the screen can say it
+    first (#1054); for a file no mapping reads (River's Account activity,
+    #1130), the sentence every import refuses it with; and how each
+    column writes its numbers and its dates, where its cells say or leave
+    it unclear, so the screen asks only what the file doesn't answer
+    (#1131)."""
     rows = records(content)
     if isinstance(rows, CSVParseError):
         return rows
@@ -531,7 +538,8 @@ def file_columns(content: bytes) -> FileColumns | CSVParseError:
     twice = [error.message for error in header.twice([name] for name in header.names if name)]
     refused = account_activity_refused().message if _is_rivers_account_activity(rows) else None
     return FileColumns(header.number, header.names, [c[:len(header.names)] for c in data[:SAMPLES]],
-                       _words_by_name(header, data), looks_like(rows), twice, refused)
+                       _words_by_name(header, data), looks_like(rows), twice, refused,
+                       _said_by_cells(header, data, number_format), _said_by_cells(header, data, date_order))
 
 
 def _words_by_name(header: Header, data: list[list[str]]) -> dict[str, list[str]]:
@@ -547,13 +555,25 @@ def _words_by_name(header: Header, data: list[list[str]]) -> dict[str, list[str]
     return words
 
 
+def _said_by_cells(header: Header, data: list[list[str]], said) -> dict[str, str]:
+    """What `said` (number_format, date_order) finds in each column's
+    cells, every row's, by the column's name as _words_by_name gives it;
+    a column whose cells don't depend on it has no entry."""
+    found = {}
+    for place in header.places.values():
+        answer = said(c[place] for c in data if place < len(c)) if header.names[place] else None
+        if answer is not None:
+            found[header.names[place]] = answer
+    return found
+
+
 def looks_like(rows) -> str | None:
-    """The ready-made mapping whose columns the file has, if one does:
-    none for River's Account activity file, which has the columns of
+    """The listed ready-made mapping whose columns the file has, if one
+    does: none for River's Account activity file, which has the columns of
     River's mapping and isn't its file."""
     if _is_rivers_account_activity(rows):
         return None
-    for mapping in READY_MADE.values():
+    for mapping in listed():
         if not isinstance(find_header(rows[:HEADER_SEARCH], _signature(mapping), mapping.name), CSVParseError):
             return mapping.id
     return None

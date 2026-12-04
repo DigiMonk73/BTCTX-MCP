@@ -29,10 +29,10 @@ from backend.schemas.user import NOT_TEXT, is_text
 from backend.services.account import account_book
 from backend.services.exchange_import import file_columns, propose_file
 from backend.services.exchange_mappings import (
-    READY_MADE,
     Mapping,
     delete_mapping,
     from_own,
+    listed,
     mapping_by_id,
     save_mapping,
     saved_mappings,
@@ -47,10 +47,9 @@ UNSAVED = "unsaved"
 
 @router.get("/mappings", response_model=MappingsResponse)
 def list_mappings(request: Request, db: Session = Depends(get_db)):
-    """The ready-made mappings, River first, then the owner's own in the order saved."""
+    """The ready-made mappings on offer, River first, then the owner's own in the order saved."""
     _require_auth(request)
-    ready = [MappingOut(id=m.id, name=m.name, ready_made=True, help=m.help, checked=m.checked)
-             for m in READY_MADE.values()]
+    ready = [MappingOut(id=m.id, name=m.name, ready_made=True, help=m.help) for m in listed()]
     own = [MappingOut(id=i, name=m.name, ready_made=False, mapping=m) for i, m in saved_mappings(db).items()]
     return MappingsResponse(mappings=[*ready, *own])
 
@@ -81,8 +80,9 @@ def remove_mapping(request: Request, mapping_id: str, db: Session = Depends(get_
 def read_columns(request: Request, file: UploadFile = File(...)):
     """
     A file's header and columns, its first rows and the words in each
-    column, for matching them to a mapping; and the ready-made mapping
-    whose columns it has, if one does. Nothing is written.
+    column, for matching them to a mapping; the listed ready-made mapping
+    whose columns it has, if one does; and how its numbers and dates are
+    written, where its cells say. Nothing is written.
     """
     _require_auth(request)
     found = file_columns(_read_validated_csv(file))

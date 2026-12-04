@@ -19,8 +19,8 @@ const OWN: OwnMapping = {
   day_first: false, btc_assets: ["BTC"], done: [],
 };
 const MAPPINGS: ExchangeMapping[] = [
-  { id: "river", name: "River", ready_made: true, help: "", checked: true },
-  { id: "own-1", name: "River by hand", ready_made: false, help: "", checked: true, mapping: OWN },
+  { id: "river", name: "River", ready_made: true, help: "" },
+  { id: "own-1", name: "River by hand", ready_made: false, help: "", mapping: OWN },
 ];
 const COLUMNS: FileColumnsResponse = {
   header_row: 1, columns: ["Date", "Transaction Type", "Received Amount"],
@@ -50,7 +50,7 @@ async function chosen(user: ReturnType<typeof userEvent.setup>, option: string, 
 describe("River's Account activity file on the import's card", () => {
   it("is refused where its columns would be matched, with no matcher and no preview", async () => {
     const { user, post } = card({ ...COLUMNS, refused: REFUSAL });
-    await chosen(user, "Another exchange: match its columns", "Exchange CSV file");
+    await chosen(user, "Other exchange CSV (match its columns)", "Exchange CSV file");
     const refusal = await screen.findByRole("alert");
     expect(refusal.textContent).toBe(REFUSAL);
     expect(screen.queryByLabelText("Date")).toBeNull();
@@ -65,7 +65,7 @@ describe("River's Account activity file on the import's card", () => {
   it("says both why Preview waits, with the file's exchange still to choose", async () => {
     const twoExchanges = [...ONE_OF_EACH, ...MANY.filter((a) => a.exchange === "Kraken")];
     const { user } = card({ ...COLUMNS, refused: REFUSAL }, twoExchanges);
-    await chosen(user, "Another exchange: match its columns", "Exchange CSV file");
+    await chosen(user, "Other exchange CSV (match its columns)", "Exchange CSV file");
     const refusal = await screen.findByRole("alert");
     const waiting = screen.getByText("Choose the exchange first.");
     expect(screen.getByRole("button", { name: "Preview" }).getAttribute("aria-describedby"))

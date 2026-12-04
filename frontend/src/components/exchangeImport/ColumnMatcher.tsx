@@ -3,7 +3,7 @@
 // never where its rows go: the exchange and the wallet are chosen apart.
 
 import React from "react";
-import { missingRoles, withKind, type Draft, type Role } from "../../utils/exchangeMapping";
+import { reading, stillToAnswer, withKind, type Draft, type Role } from "../../utils/exchangeMapping";
 import MatchColumns from "./MatchColumns";
 import MatchFormat from "./MatchFormat";
 import MatchKinds from "./MatchKinds";
@@ -20,7 +20,7 @@ interface ColumnMatcherProps {
 }
 
 const ColumnMatcher: React.FC<ColumnMatcherProps> = ({ file, draft, disabled, saving, onChange, onSave }) => {
-  const missing = missingRoles(draft);
+  const missing = stillToAnswer(draft, file);
   const wordsOf = (role: Role) => (draft.columns[role] ? file.values[draft.columns[role] as string] ?? [] : []);
   // The import reads a kind word in any case, so each is asked once ("Buy" for "BUY" too)
   const kindWords = wordsOf("kind").filter((w, i, all) => all.findIndex((v) => v.toLowerCase() === w.toLowerCase()) === i);
@@ -47,9 +47,10 @@ const ColumnMatcher: React.FC<ColumnMatcherProps> = ({ file, draft, disabled, sa
         <MatchWords legend="A completed row's status" hint="The rows of any other status are left out; with none ticked, every row is read."
           words={wordsOf("status")} chosen={draft.done} disabled={disabled} onChange={(done) => onChange({ ...draft, done })} />
       )}
-      <MatchFormat draft={draft} disabled={disabled} onChange={(patch) => onChange({ ...draft, ...patch })} />
+      <MatchFormat draft={draft} read={reading(draft, file)} disabled={disabled}
+        onChange={(patch) => onChange({ ...draft, ...patch })} />
       {missing.length > 0 && (
-        <p className="note note-warning" role="status">Still to match: {missing.map((m) => m.label).join(", ")}.</p>
+        <p className="note note-warning" role="status">Still to answer: {missing.join(", ")}.</p>
       )}
       <div className="field match-save">
         <label htmlFor="match-name">Mapping's name</label>

@@ -113,7 +113,8 @@ class Mapping:
     whose text says a convert's assets, so a convert into bitcoin, its row
     another coin's, is said to involve bitcoin. `checked` is False for a
     mapping built from its exchange's published columns that no real
-    export has been checked against yet.
+    export has been checked against yet: it reads a file when asked for
+    by its id, but isn't offered (`listed`, #1131).
     """
     id: str
     name: str
@@ -263,6 +264,15 @@ READY_MADE: dict[str, Mapping] = {
     m.id: m for m in (RIVER, COINBASE, KRAKEN, STRIKE, SWAN, SWAN_WITHDRAWALS, CASH_APP)}
 
 
+def listed() -> list[Mapping]:
+    """The ready-made mappings the screen offers, River first: those a real
+    export has been checked against (#1131). The others keep their code
+    and their id until one has been, and are neither listed nor named as
+    the mapping a file looks like, nor do they keep their names from the
+    owner's own mappings."""
+    return [m for m in READY_MADE.values() if m.checked]
+
+
 def mapping_by_id(db: Session, mapping_id: str) -> Mapping:
     """A ready-made mapping, or one of the owner's; 404 otherwise."""
     if mapping_id in READY_MADE:
@@ -304,7 +314,7 @@ def save_mapping(db: Session, own: OwnMapping, mapping_id: str | None = None) ->
         last_id, mappings = _stored(db)
         if mapping_id is not None and mapping_id not in mappings:
             raise HTTPException(status_code=404, detail=MAPPING_NOT_FOUND)
-        if any(m.name.casefold() == own.name.casefold() for m in READY_MADE.values()):
+        if any(m.name.casefold() == own.name.casefold() for m in listed()):
             raise HTTPException(status_code=409, detail=READY_MADE_NAME)
         if any(m.name.casefold() == own.name.casefold() for i, m in mappings.items() if i != mapping_id):
             raise HTTPException(status_code=409, detail=NAME_TAKEN)

@@ -9,6 +9,7 @@ import io
 
 import pytest
 
+from backend.services.exchange_mappings import READY_MADE
 from backend.tests.conftest import stub_daily_prices
 
 KRAKEN_HEADER = '"txid","refid","time","type","subtype","aclass","asset","wallet","amount","fee","balance"\n'
@@ -95,7 +96,7 @@ def test_a_row_of_a_dollar_word_that_carries_bitcoin_says_so(auth_client):
     ("swan-withdrawals", ("Export account data", "Withdrawals", "archived account")),
     ("cash-app", ("Documents", "Bitcoin", "Transactions CSV", "instead of them", "Export CSV")),
 ])
-def test_each_mapping_says_how_to_download_its_file_today(auth_client, mapping_id, words):
-    mappings = {m["id"]: m for m in auth_client.get("/api/import/exchange/mappings").json()["mappings"]}
+def test_each_mapping_says_how_to_download_its_file_today(mapping_id, words):
+    """Its own words, kept for the day it is offered: the list shows only River's (#1131)."""
     for word in words:
-        assert word in mappings[mapping_id]["help"], (word, mappings[mapping_id]["help"])
+        assert word in READY_MADE[mapping_id].help, (word, READY_MADE[mapping_id].help)

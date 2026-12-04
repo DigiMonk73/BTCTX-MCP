@@ -14,9 +14,9 @@ const OWN: OwnMapping = {
   btc_assets: ["BTC"], done: [],
 };
 const MAPPINGS: ExchangeMapping[] = [
-  { id: "river", name: "River", ready_made: true, help: "", checked: true },
-  { id: "kraken", name: "Kraken", ready_made: true, help: "", checked: false },
-  { id: "own-1", name: "Example Exchange", ready_made: false, help: "", checked: true, mapping: OWN },
+  { id: "river", name: "River", ready_made: true, help: "" },
+  { id: "kraken", name: "Kraken", ready_made: true, help: "" },
+  { id: "own-1", name: "Example Exchange", ready_made: false, help: "", mapping: OWN },
 ];
 const COLUMNS: FileColumnsResponse = {
   header_row: 1, columns: ["Timestamp", "Type", "Amount BTC"], samples: [], values: { Type: ["Buy", "Card"] },
@@ -72,10 +72,14 @@ describe("useExchangeFile", () => {
     expect(result.current.columns).toEqual(COLUMNS);
     expect(result.current.draft.columns).toMatchObject({ date: "Timestamp", kind: "Type", btc: "Amount BTC" });
     expect(result.current.draft.kinds).toEqual({ Buy: "buy" });
+    // The file's zone is asked, never assumed (#1131): no preview until it's said
+    expect(result.current.ready).toBe(false);
+    act(() => result.current.setDraft({ ...result.current.draft, zone: "America/Chicago" }));
     expect(result.current.ready).toBe(true);
     const form = new FormData();
     result.current.addMapping(form);
-    expect(JSON.parse(String(form.get("mapping")))).toMatchObject({ columns: { date: "Timestamp" }, kinds: { Buy: "buy" } });
+    expect(JSON.parse(String(form.get("mapping")))).toMatchObject({
+      columns: { date: "Timestamp" }, kinds: { Buy: "buy" }, zone: "America/Chicago" });
   });
 
   it("opens a saved mapping in the matcher, and saving a new one chooses it", async () => {
