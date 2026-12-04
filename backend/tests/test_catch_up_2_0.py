@@ -41,6 +41,11 @@ FAKE_GIT = """#!/bin/sh
 for a in "$@"; do [ "$a" = merge-tree ] && exit 129; done
 exec "$REAL_GIT" "$@"
 """
+# git 2.43 (Ubuntu 24.04's): `merge-tree --write-tree` without `--quiet`
+OLD_GIT = """#!/bin/sh
+case " $* " in *" merge-tree "*" --quiet "*) echo "error: unknown option \\`quiet'" >&2; exit 129 ;; esac
+exec "$REAL_GIT" "$@"
+"""
 FIXTURE_SCRIPT = 'RELEASE = "v1.2.9"\n'
 
 pytestmark = pytest.mark.skipif(
@@ -248,6 +253,20 @@ def test_a_merge_tree_failure_is_cant_tell_not_a_clean_merge(repos, tmp_path, mo
     r = run(proj)
     assert r.returncode == 2 and "can't tell whether the merge is clean" in r.stderr
     assert not opened(tmp_path)
+
+
+def test_a_git_without_merge_trees_quiet_still_reads_a_clean_merge(repos, tmp_path, monkeypatch):
+    """git 2.43 has `merge-tree --write-tree` but not its `--quiet`: the
+    script asks only what it has, so a clean merge is still clean there."""
+    proj, seed = repos
+    commit_on(seed, "develop", {"app.txt": "two\n"}, "a 1.x fix")
+    fake = tmp_path / "bin" / "git"
+    fake.write_text(OLD_GIT)
+    fake.chmod(0o755)
+    monkeypatch.setenv("REAL_GIT", shutil.which("git", path=os.environ["PATH"].split(os.pathsep, 1)[1]))
+    r = run(proj)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "CATCH-UP OPENED" in r.stdout
 
 
 def test_github_refusing_the_merge_removes_its_branch(repos, tmp_path, monkeypatch):
