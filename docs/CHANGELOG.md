@@ -59,6 +59,22 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Development
 
+- **Nobody quotes the owner on GitHub: the rule is in every instruction
+  file, and the docs' own citations are reworded** (the owner,
+  2026-12-04; #1132). `AGENTS.md` ("Public, and on GitHub"), which every
+  AI session loads, `docs/HOW-CHANGES-FLOW.md` ("Working through
+  GitHub") and `docs/GROK-REVIEW.md` now say it: an approval or a
+  decision of the owner's is recorded as
+  `Approved by the owner, <date> <time> Central, in the project chat`
+  with one line in the writer's own words, in a thread of the Claude
+  project and in a Claude Code session alike. Each place where
+  `docs/MAINTENANCE-LEAD.md`, `docs/BIG-WORK.md`,
+  `docs/HOW-CHANGES-FLOW.md` and three comments in code quoted the owner
+  now gives the date and, in our words, what was decided. A test keeps a
+  dated citation of the owner from being followed by a quotation again.
+  The released entries below, `docs/archive/` and `docs/spec/` keep
+  their words. `AGENTS.md`'s size limit goes from 12 KB to 12.5 KB to
+  hold the rule. No app change.
 - **The owner's approval is recorded, not quoted, and a rollback pin is
   pushed from the Mac mini** (the owner, 2026-12-04; #1132).
   `docs/MAINTENANCE-LEAD.md` and `docs/BIG-WORK.md` asked for the owner's
@@ -67,7 +83,7 @@ All notable changes to BitcoinTX are documented in this file.
   `Approved by the owner, <date> <time> Central, in the project chat`
   with one line, in the lead's words, on exactly what was approved; the
   owner's own words aren't quoted. What is already posted stays as it
-  is, and so do the docs' own dated citations of the owner. And "Rollback points" told a project
+  is. And "Rollback points" told a project
   thread to create a pin through GitHub's API, which refuses it (found
   on #1139's pin): the pin is pushed from the Mac mini, and the guide now
   says how. Docs and their test only; nothing in the app changes.

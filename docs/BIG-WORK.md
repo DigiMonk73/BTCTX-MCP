@@ -47,8 +47,8 @@ one session. Claude suggests this setup when a request is that big.
   commits of its own, or one the fast-forward refuses, takes `git merge
   origin/develop`, never a rebase.
 - **A bug found on the way gets its own session** (the owner,
-  2026-10-16: "We want to get every thing fixed by you spinning up new
-  sessions for bugs we find"). When anyone finds one during big work (a
+  2026-10-16: every bug we find is fixed by a new session started for
+  it). When anyone finds one during big work (a
   session, a review, a test, the owner), it's filed as usual ("Bugs and
   security"); then the lead adds a session for it to the umbrella (its
   issue, kickoff prompt and footprint; bugs found together may share
@@ -110,9 +110,9 @@ one session. Claude suggests this setup when a request is that big.
 - **Stacking within a session:** at most two pull requests on the same
   files; wait until the first has merged before starting a third, since
   each squash makes the next one conflict.
-- **The lead runs the merges** (the owner, 2026-10-17: "You, as lead,
-  run every merge from one queue on the umbrella; sessions report ready
-  instead of turning on auto-merge"). A session never turns on
+- **The lead runs the merges** (the owner, 2026-10-17: the lead runs
+  every merge from one queue on the umbrella, and sessions report ready
+  instead of turning on auto-merge). A session never turns on
   auto-merge: once a pull request's review (and re-check, where
   "Reviews" asks one) has nothing open, it posts "ready: #N" on the
   umbrella issue (and tells the lead, if it's running), so a new lead

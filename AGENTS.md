@@ -181,6 +181,11 @@ comments end "— Grok (Cursor)".
 - The repository is public: never the owner's ledger figures, personal
   data, keys, passwords or server addresses in a commit, an issue or a
   pull request.
+- Never quote the owner's own words in it (posts, commits, docs,
+  comments in code, these files): record an approval as
+  `Approved by the owner, <date> <time> Central, in the project chat`,
+  then one line, in your own words, on exactly what was approved
+  (`docs/HOW-CHANGES-FLOW.md`, "Working through GitHub").
 - Never put "close", "fix" or "resolve" (any form) right before an issue
   reference unless that commit finishes it: GitHub closes the issue when
   the commit reaches `main`. Write "for #N".

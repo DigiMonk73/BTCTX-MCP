@@ -15,10 +15,10 @@ one of its lanes, keep working from that version; from this one, read
 only "The switch after 2.0.4".
 
 **Where it runs, from the cycle after 2.0.4** (the owner, 2026-12-02:
-"this will be the pure maintenance project going forward"): maintenance
-runs in a Claude project on claude.ai, not in sessions started on the
-Mac mini. The project's main chat is **the lead**. It is one standing
-conversation: when it grows long, the project condenses it and carries
+the Claude project is where maintenance is done from now on):
+maintenance runs in a Claude project on claude.ai, not in sessions
+started on the Mac mini. The project's main chat is **the lead**. It is
+one standing conversation: when it grows long, the project condenses it and carries
 on from the project's saved notes, so it isn't replaced at each release.
 Each lane is a **thread** of its own, started by the lead, fresh for
 each release. The Mac mini stays as the machine for what only it can do
@@ -26,10 +26,10 @@ each release. The Mac mini stays as the machine for what only it can do
 
 **Why lanes at all** (the owner, 2026-11-09, after 2.0.2 cost 15 sessions
 and about 54,000 words of plans, prompts and reviews for 173 shipped
-lines): maintenance should "basically just safely update libraries as
-needed" and the StartOS packaging, "in a simple way", with a lead "that
-puts things on the board and then assigns sub-sessions" so the owner
-"can just do maintenance on the go".
+lines): maintenance should mostly be safe library updates and the
+StartOS packaging, kept simple, with a lead that puts the work on the
+board and hands it to sub-sessions, so the owner can look after
+maintenance from anywhere.
 
 ## What maintenance means
 
@@ -38,9 +38,9 @@ puts things on the board and then assigns sub-sessions" so the owner
   feature request is an idea, never a promise
   (`docs/HOW-CHANGES-FLOW.md`, "Bugs and security").
 - **Stable, in maintenance mode for the most part** (the owner,
-  2026-11-09: "I want this 2.0 to run stable for a while. Probably
-  this entire tax season"; and "I don't necessarily want to claim a
-  freeze"). No release is forbidden: a small improvement the owner has
+  2026-11-09: 2.0 should run stable for a while, probably through the
+  whole tax season, without calling it a freeze). No release is
+  forbidden: a small improvement the owner has
   agreed goes out with the next one.
 - **The order of work:** a security problem or a `tax-figures` bug
   first, then outside reports (each answered within a week), then
@@ -243,10 +243,11 @@ outgrown its lane.
 
 ### Which model
 
-The owner, 2026-12-02: "I try to use fable 5.2 for difficult tasks and
-opus 5.5 extra for most", and "i am trusting you to monitor when to use
-what". It replaces 2026-11-28's "Set them all to fable 5.2 HIgh", which
-was for 2.0.4's Mac mini sessions.
+The owner, 2026-12-02: Fable 5.2 for the difficult tasks, Opus 5.5 for
+most of the rest, and the lead is trusted to judge which a piece of work
+needs. It replaces the owner's instruction of 2026-11-28 to run every
+session on Fable 5.2 at high effort, which was for 2.0.4's Mac mini
+sessions.
 
 - **The lead runs on Fable 5.2 at high effort.**
 - **A thread runs on Opus 5.5 (or a later Opus release) unless there is
@@ -313,8 +314,13 @@ own words are never quoted on GitHub (the owner, 2026-12-04): the
 repository is public, and the record needs who, when, where and what,
 not the wording. The same form records every decision of the owner's: on
 the umbrella issue, on an issue, on a pull request and in a lane's
-posts. What was posted before that day stays as it is, and so do the
-docs' own dated citations of the owner. If the owner gave the approval
+posts. What was posted on GitHub before that day stays as it is. The
+docs, the comments in code and the instruction files (`AGENTS.md` and
+the like) quote the owner nowhere either: a citation there gives the
+date and, in our words, what was decided, as "(the owner, 2026-11-14:
+the time between releases may grow)". A word that names a gate (the
+owner's "merge", "start the cycle") is a term of this guide, not a
+quotation. If the owner gave the approval
 in a lane's thread, the lead reads the owner's own words in that thread
 before it writes the record, never the lane's retelling of them. A
 working answer to a lane (skip the screen look, say) is noted by the
@@ -362,8 +368,8 @@ post says who wrote it and holds nothing private.
 
 ## Rollback points
 
-(The owner, 2026-12-02: "making sure we have good roll back points like
-a major release or something on git".)
+(The owner, 2026-12-02: the repository always has good points to roll
+back to, such as each major release.)
 
 - **Every release is one.** Its tag `vX.Y.Z`, on `main`, can't be moved
   or deleted by anyone ("Protect release tags", since 2026-10-18), so its
@@ -505,7 +511,7 @@ Release thread: the version pull request, the release tests on the
 StartOS test VM and the fresh docs read, then the owner's "merge".
 
 - **When:** about every three months, or later when nothing needs to
-  go out (the owner, 2026-11-14: "I may go longer between releases"),
+  go out (the owner, 2026-11-14: the time between releases may grow),
   and sooner for a `tax-figures` or security fix, which goes out as
   soon as it's ready.
 - **A release with more than routine scope may get a planning
@@ -513,8 +519,8 @@ StartOS test VM and the fresh docs read, then the owner's "merge".
   on the umbrella issue and changes nothing else; the lead carries it
   into the lanes' rows.
 - **A new tax year's IRS forms go out as soon as the IRS publishes
-  them** (the owner, 2026-11-09: "I want to get the new 2026 tax form
-  as soon as it comes out"). The IRS forms watch opens an issue when
+  them** (the owner, 2026-11-09: the new 2026 tax forms ship as soon as
+  they are out). The IRS forms watch opens an issue when
   the final Form 8949 and Schedule D are out (`docs/MAINTENANCE.md`,
   "Yearly: IRS forms"): the lead starts that release the same week,
   without waiting for a cycle or the quarter. The shipped draft of a
@@ -572,8 +578,7 @@ case, and the last was caused by a fix. So when a fix's reviews find a
 new edge three rounds in a row, its thread stops and reports to the
 lead, and the lead brings the owner the simpler choice, in plain words,
 with what it costs, instead of patching on. There it was closing #824
-and #849 with no code change (the owner, 2026-11-04: "Close, no code
-change").
+and #849 with no code change (the owner's choice, 2026-11-04).
 
 ## The switch after 2.0.4
 
@@ -601,9 +606,9 @@ Each release used to end with a new lead session (the owner,
 2026-11-04), so no lead's conversation grew too long, and each lane got
 a fresh session. In the project the lead is its standing chat, which the
 project condenses and carries on by itself, so the lead keeps going (the
-owner, 2026-12-02, approving "one standing lead for maintenance": "Yes,
-merge it"); the lanes still start fresh, as new threads for the next
-release. The brief a fresh lead would need is kept current all the
+owner, 2026-12-02, approved one standing lead for maintenance and the
+merge of the change that says so); the lanes still start fresh, as new
+threads for the next release. The brief a fresh lead would need is kept current all the
 same. Once the release
 is out and sent to Start9 (`docs/RELEASING.md`, its last step), the
 lead:

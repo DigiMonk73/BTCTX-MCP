@@ -5,9 +5,18 @@ it, so the two can never drift apart. startos/ has the same pair, checked by
 test_startos_conformance.py.
 """
 
+import re
+import subprocess
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def section(text: str, heading: str) -> str:
+    """A `## heading`'s part of a doc, up to the next `## `."""
+    return text.split(f"\n## {heading}\n", 1)[1].split("\n## ", 1)[0]
 
 
 def test_claude_md_only_points_to_agents_md():
@@ -17,7 +26,9 @@ def test_claude_md_only_points_to_agents_md():
 
 # The short AGENTS.md (#903): every session loads it, so it stays small, and
 # its map leads each section it used to hold to the file that holds it now.
-AGENTS_LIMIT = 12 * 1024
+# 12.5 KB since 2026-12-04: the rule that nobody quotes the owner has to be
+# where every session loads it (the owner's decision that day).
+AGENTS_LIMIT = 12 * 1024 + 512
 MOVED = {
     "docs/ARCHITECTURE.md": ("What this is", "Data model", "Key files"),
     "docs/TAX-INVARIANTS.md": ("Tax invariants",),
@@ -109,7 +120,7 @@ def test_the_maintenance_leads_job_has_its_own_doc():
                   "says why in one line",
                   "Never a Sonnet or a Haiku", "### Who talks to whom", "recorded by the lead", "never quoted on GitHub",
                   "`Approved by the owner, <date> <time> Central, in the project chat`", "## Releases",
-                  "go out as soon as the IRS publishes", "I don't necessarily want to claim a freeze", "three rounds in a row",
+                  "go out as soon as the IRS publishes", "without calling it a freeze", "three rounds in a row",
                   "## What always needs the owner", "## At each release", "## The switch after 2.0.4",
                   "Not in force until 2.0.4 has shipped", "The lead runs them itself, never a lane",
                   "The last 5%", "never a \"go\" that the usage left can't finish", "**The owner's word**",
@@ -138,3 +149,69 @@ def test_releasing_ends_with_the_leads_brief():
     for words in ("#41", "Kickoff prompt for the lead session", "umbrella issue", f"`{LEAD}`",
                   '"At each release"'):
         assert words in step, words
+
+
+# Nobody quotes the owner on GitHub (the owner, 2026-12-04): an approval or a
+# decision is recorded by its date, time and place and, in the writer's own
+# words, what was decided. The rule sits where every AI session loads it, and
+# the docs, the comments in code and the instruction files keep it themselves.
+QUOTES_THE_OWNER = re.compile(
+    r"(?:\b[Tt]he owner|\(owner's \w+)(?:, \d{4}-\d\d-\d\d)?(?:, [^\":().]{0,80})?: [\"\u201c]")
+# History, kept as written; the StartOS package, whose one comment (a released
+# version file's) is reworded with the package's own review; and this file's
+# made-up examples.
+KEEP_THEIR_WORDS = ("docs/archive/", "docs/spec/", "startos/", "backend/tests/test_agent_rules.py")
+TEXT = (".md", ".py", ".sh", ".ts", ".tsx", ".mjs", ".yml", ".yaml", ".toml")
+
+
+def as_one_line(text: str) -> str:
+    """A doc's or a comment's words on one line, without the comment marks a new line starts with."""
+    return " ".join(re.sub(r"\n\s*(?:#|//|\*)\s?", "\n", text).split())
+
+
+def test_every_ai_is_told_never_to_quote_the_owner():
+    short = section(agents_md(), "Public, and on GitHub")
+    for words in ("Never quote the owner's own words", "`Approved by the owner, <date> <time> Central, in the project chat`",
+                  "in your own words", "docs/HOW-CHANGES-FLOW.md"):
+        assert words in short, words
+    full = " ".join(section((ROOT / "docs/HOW-CHANGES-FLOW.md").read_text(), "Working through GitHub").split())
+    for words in ("The owner's own words are never quoted in it", "an instruction file such as `AGENTS.md`",
+                  "`Approved by the owner, <date> <time> Central, in the project chat`",
+                  "a Claude Code session on any computer", "is a term, not a quotation"):
+        assert words in full, words
+    assert "Nobody quotes the owner on GitHub" in (ROOT / "docs/GROK-REVIEW.md").read_text()
+    assert "quote the owner nowhere either" in " ".join((ROOT / LEAD).read_text().split())
+
+
+def test_no_citation_of_the_owner_is_followed_by_a_quotation():
+    tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()
+    found = []
+    for path in tracked:
+        if not path.endswith(TEXT) or path.startswith(KEEP_THEIR_WORDS):
+            continue
+        text = (ROOT / path).read_text(encoding="utf-8", errors="replace")
+        if path == "docs/CHANGELOG.md":  # the released entries keep their words
+            text = text.split("\n## [", 2)[1]
+        found += [f"{path}: {match.group(0)}" for match in QUOTES_THE_OWNER.finditer(as_one_line(text))]
+    assert found == [], found
+
+
+@pytest.mark.parametrize("quoted", [
+    'the lead runs it (the owner, 2026-10-17: "a made-up sentence")',
+    '# The owner, 2026-10-24: "a made-up\n# sentence over two lines"',
+    'retired on 2026-11-04 (the owner: "a made-up go-ahead")',
+    'a reminder (owner\'s request, 2026-09-29: "made up")',
+    'the owner, 2026-12-02, approving a change: \u201cmade up\u201d',
+])
+def test_the_check_finds_a_quotation_of_the_owner(quoted):
+    assert QUOTES_THE_OWNER.search(as_one_line(quoted)), quoted
+
+
+@pytest.mark.parametrize("fine", [
+    "(the owner, 2026-11-14: the time between releases may grow)",
+    'then the owner\'s "merge" in chat',
+    'When the owner says "start the cycle", the lead opens the umbrella',
+    "Approved by the owner, 2026-12-04 1:48 PM Central, in the project chat: the three texts of the pull request",
+])
+def test_the_check_leaves_a_citation_in_our_words_alone(fine):
+    assert not QUOTES_THE_OWNER.search(as_one_line(fine)), fine
