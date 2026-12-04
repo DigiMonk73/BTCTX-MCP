@@ -20,6 +20,7 @@ const RIVER_URLS = { preview: "/import/river/preview", execute: "/import/river/e
 const EXCHANGE_URLS = { preview: "/import/exchange/preview", execute: "/import/exchange/execute" };
 // What a mapping not yet named is called in the preview's messages ("… this exchange's file")
 const UNNAMED = "this exchange";
+const REFUSED_ID = "exchange-file-refused";
 
 /** A draft for a file's columns: what their names say, the plain words of its kind column. */
 function guessed(file: FileColumnsResponse): Draft {
@@ -31,6 +32,14 @@ function guessed(file: FileColumnsResponse): Draft {
 function fits(draft: Draft, file: FileColumnsResponse): boolean {
   const named = Object.values(draft.columns).filter(Boolean);
   return named.length > 0 && named.every((name) => file.columns.includes(name as string));
+}
+
+/** For a file no mapping reads (River's Account activity file, #1130): the sentence the import refuses it
+ * with, and the id of where the card says it, which is why Preview can't be clicked. Columns are only
+ * ever read for a file being matched. */
+function refusal(columns: FileColumnsResponse | null) {
+  const refused = columns?.refused || undefined;
+  return { refused, refusedId: refused ? REFUSED_ID : undefined };
 }
 
 export function useExchangeFile(toast: Toasts) {
@@ -57,6 +66,7 @@ export function useExchangeFile(toast: Toasts) {
   const matches = (id: string) => id === MATCH_COLUMNS || listed(id)?.ready_made === false;
   const chosen = listed(chosenId);
   const matching = matches(chosenId);
+  const { refused, refusedId } = refusal(columns);
 
   /** The file's columns, for the matcher: the saved mapping's for one of the owner's; for another
    * exchange's, the matching so far when the file has its columns, else what their names say. */
@@ -137,13 +147,13 @@ export function useExchangeFile(toast: Toasts) {
 
   return {
     mappings, chosenId, chosen, matching, columns, draft, setDraft, saving,
-    choose, fileChosen, addMapping, save, remove,
+    choose, fileChosen, addMapping, save, remove, refused, refusedId,
     name: chosenId === "river" ? "River" : chosen?.name ?? (draft.name.trim() || "Exchange"),
     // The exchange the file is from by the mapping's name, none for one not yet named: never 1.x's "Exchange" (#707)
     fileExchange: chosenId === "river" ? "River" : chosen?.name ?? draft.name.trim(),
     urls: chosenId === "river" ? RIVER_URLS : EXCHANGE_URLS,
     // A matched file previews once its columns are read and say what each holds; never one the import refuses whole
-    ready: !matching || (columns !== null && !columns.refused && missingRoles(draft).length === 0),
+    ready: !matching || (columns !== null && !refused && missingRoles(draft).length === 0),
   };
 }
 

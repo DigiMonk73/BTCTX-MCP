@@ -51,6 +51,12 @@ OWN_MAPPING = {
                 "fee": "Fee Amount", "fee_currency": "Fee Currency", "row_id": "Reference Code"},
     "kinds": {"Buy": "buy", "Interest Payout": "interest", "Receive": "receive"},
 }
+# Matched without either of Account activity's own two columns
+BY_TAG = {
+    "name": "River by its tag",
+    "columns": {"date": "Date", "kind": "Tag", "btc": "Received Amount", "usd": "Sent Amount"},
+    "kinds": {"Interest": "interest"},
+}
 
 
 @pytest.fixture(autouse=True)
@@ -80,6 +86,13 @@ def columns(client, content: bytes) -> dict:
     return r.json()
 
 
+def without_column(content: bytes, name: str) -> bytes:
+    """The file with one column cut out of every row."""
+    rows = [line.split(",") for line in content.decode().splitlines()]
+    place = rows[0].index(name)
+    return ("\n".join(",".join(cells[:place] + cells[place + 1:]) for cells in rows) + "\n").encode()
+
+
 def assert_refused_unread(answer: dict) -> None:
     """The file refused by its header alone: no row proposed, counted or warned about."""
     assert answer["errors"] == REFUSED
@@ -95,9 +108,9 @@ def test_the_river_mapping_refuses_it_in_the_same_words(client):
     assert_refused_unread(preview(client, "/api/import/exchange/preview", ACCOUNT_ACTIVITY, mapping_id="river"))
 
 
-def test_the_columns_route_no_longer_calls_it_rivers_file_and_says_the_refusal(client):
-    """The column matcher's first read of a file: it offered "Read it as
-    River's", which was the misreading."""
+def test_the_columns_route_doesnt_call_it_rivers_file_and_says_the_refusal(client):
+    """The column matcher's first read of a file: called River's, the card
+    would offer "Read it as River's", the misreading itself."""
     found = columns(client, ACCOUNT_ACTIVITY)
     assert found["looks_like"] is None
     assert found["refused"] == REFUSAL
@@ -130,11 +143,31 @@ def test_it_is_known_by_its_columns_however_the_header_is_written(client, conten
     assert_refused_unread(preview(client, "/api/import/river/preview", content))
 
 
-def test_lines_above_the_header_dont_hide_it_from_the_matcher(client):
-    """The matcher looks for a header under an exchange's opening lines."""
-    content = b"River Financial\n\n" + ACCOUNT_ACTIVITY
-    assert columns(client, content)["refused"] == REFUSAL
-    assert_refused_unread(preview(client, "/api/import/exchange/preview", content, mapping=json.dumps(OWN_MAPPING)))
+@pytest.mark.parametrize("content", [
+    b"River Financial\n\n" + ACCOUNT_ACTIVITY,
+    b"River Financial\n\xef\xbb\xbf" + ACCOUNT_ACTIVITY,
+    b"\xef\xbb\xbf\xef\xbb\xbf" + ACCOUNT_ACTIVITY,
+], ids=["lines above the header", "lines above a file with its byte-order mark", "a byte-order mark twice"])
+def test_nothing_before_the_header_hides_it_from_the_matcher(client, content):
+    """The matcher looks for a header under an exchange's opening lines,
+    and a mark kept in the first name (\ufeffDate) could be matched by hand
+    as a column of its own."""
+    found = columns(client, content)
+    assert (found["looks_like"], found["refused"]) == (None, REFUSAL)
+    by_hand = {**OWN_MAPPING, "columns": {**OWN_MAPPING["columns"], "date": found["columns"][0]}}
+    assert found["columns"][0].endswith("Date")
+    assert_refused_unread(preview(client, "/api/import/exchange/preview", content, mapping=json.dumps(by_hand)))
+
+
+@pytest.mark.parametrize("gone", ["Reference Code", "Transaction Type"])
+def test_either_of_its_own_two_columns_is_enough_to_know_it(client, gone):
+    """A file edited before the import (a column renamed or removed) still
+    has no kinds in Tag: with either column it's refused, on every route."""
+    for content in (ACCOUNT_ACTIVITY.replace(gone.encode(), b"Other"), without_column(ACCOUNT_ACTIVITY, gone)):
+        assert_refused_unread(preview(client, "/api/import/river/preview", content))
+        found = columns(client, content)
+        assert (found["looks_like"], found["refused"]) == (None, REFUSAL)
+        assert_refused_unread(preview(client, "/api/import/exchange/preview", content, mapping=json.dumps(BY_TAG)))
 
 
 def test_a_bitcoin_activity_file_is_read_as_before(client):
@@ -151,10 +184,11 @@ def test_a_bitcoin_activity_file_is_read_as_before(client):
         (10, "Deposit"), (11, "Deposit"), (12, "Transfer"), (13, "Transfer"), (14, "Transfer")]
 
 
-@pytest.mark.parametrize("extra", ["Transaction Type", "Reference Code", "Notes"])
+@pytest.mark.parametrize("extra", ["Notes", "Total Amount", "Transaction ID", "Type", "Reference"])
 def test_a_bitcoin_activity_file_with_one_more_column_is_still_read(client, extra):
-    """Only both of Account activity's own columns make a file that one: a
-    Bitcoin activity file a spreadsheet added a column to reads as it did."""
+    """Only Account activity's own two columns make a file that one: a
+    Bitcoin activity file a spreadsheet added another column to, even one
+    Account activity also has, reads as it did."""
     rows = BITCOIN_ACTIVITY.read_text().splitlines()
     widened = "\n".join([f"{rows[0]},{extra}", *(f"{row}," for row in rows[1:])]).encode() + b"\n"
     assert rows[0] == BITCOIN_ACTIVITY_HEADER

@@ -28,7 +28,7 @@ All notable changes to BitcoinTX are documented in this file.
   choose Bitcoin activity as the document type." **Another exchange: match
   its columns** refuses it in the same words, on the card as soon as the
   file is chosen (it no longer offers "Read it as River's"), and so does
-  every other way of reading a file. River's line under **Exchange file**
+  every other exchange's mapping. River's line under **Exchange file**
   now reads "On river.com (the website, not the app), open Documents, make
   a custom statement, and choose Document type: Bitcoin activity (not
   Account activity or Bitcoin sale history), covering all of your

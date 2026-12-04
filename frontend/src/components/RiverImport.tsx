@@ -177,6 +177,7 @@ const RiverImport: React.FC<RiverImportProps> = ({ onPreviewShown, book }) => {
 
       <ExchangeFileRow name={exchange.name} river={isRiver} processing={loading && !preview} busy={busy}
         canPreview={!loading && file !== null && !needed && exchange.ready} waitingFor={needed}
+        explainedBy={exchange.refusedId}
         onFile={(chosen) => {
           // Another file: the preview on screen is the last one's, and so is the exchange it was made with; a
           // pick no preview used yet, made above the file (#773), is this file's

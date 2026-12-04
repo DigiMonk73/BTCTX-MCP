@@ -561,8 +561,10 @@ def looks_like(rows) -> str | None:
 
 def _is_rivers_account_activity(rows) -> bool:
     """Whether one of the file's first rows is the header of River's
-    Account activity file."""
-    return any(is_account_activity(Header(number, cells).places) for number, cells in rows[:HEADER_SEARCH])
+    Account activity file, a byte-order mark left in a name aside (a file
+    under another's lines, or saved with its mark twice)."""
+    return any(is_account_activity(Header(number, [c.replace("\ufeff", "") for c in cells]).places)
+               for number, cells in rows[:HEADER_SEARCH])
 
 
 def _signature(mapping: Mapping) -> dict[str, tuple[str, ...]]:

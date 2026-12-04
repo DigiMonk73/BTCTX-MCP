@@ -62,11 +62,13 @@ RIVER_REQUIRED_COLUMNS = {
     "received currency", "fee amount", "fee currency", "tag",
 }
 
-# River's other CSV, Account activity, has those eight columns among its 21
-# and these two of its own. It says a row's kind in Transaction Type and
-# leaves Tag blank but for interest, so read by Tag its buys and sells
-# would be left out (#1130): no import reads it.
-ACCOUNT_ACTIVITY_COLUMNS = RIVER_REQUIRED_COLUMNS | {"reference code", "transaction type"}
+# River's Account activity CSV has those eight columns among its 21, and
+# these two that tell it from the Bitcoin activity file. It says a row's
+# kind in Transaction Type and leaves Tag blank but for interest, so read
+# by Tag its buys and sells would be left out (#1130): no import reads it.
+# Either column is enough: a miss is a ledger without its buys and sells,
+# a file refused by mistake only a sentence.
+ACCOUNT_ACTIVITY_COLUMNS = {"reference code", "transaction type"}
 ACCOUNT_ACTIVITY = (
     "This is River's Account activity file. BitcoinTX reads the Bitcoin activity file instead: on river.com, open "
     "Documents, make a custom statement, and choose Bitcoin activity as the document type."
@@ -243,8 +245,9 @@ def rows_in_file(rows: list[RiverRow], errors: list[CSVParseError]) -> int:
 
 def is_account_activity(names: Collection[str]) -> bool:
     """Whether a header's names (lowercase, trimmed) are those of River's
-    Account activity file."""
-    return ACCOUNT_ACTIVITY_COLUMNS <= set(names)
+    Account activity file: the Bitcoin activity file's, and at least one
+    that only Account activity has."""
+    return RIVER_REQUIRED_COLUMNS <= set(names) and not ACCOUNT_ACTIVITY_COLUMNS.isdisjoint(names)
 
 
 def account_activity_refused() -> CSVParseError:

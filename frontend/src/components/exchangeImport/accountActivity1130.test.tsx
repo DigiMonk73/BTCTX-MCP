@@ -50,10 +50,14 @@ describe("River's Account activity file on the import's card", () => {
   it("is refused where its columns would be matched, with no matcher and no preview", async () => {
     const { user, post } = card({ ...COLUMNS, refused: REFUSAL });
     await chosen(user, "Another exchange: match its columns", "Exchange CSV file");
-    expect((await screen.findByRole("alert")).textContent).toBe(REFUSAL);
+    const refusal = await screen.findByRole("alert");
+    expect(refusal.textContent).toBe(REFUSAL);
     expect(screen.queryByLabelText("Date")).toBeNull();
     expect(screen.queryByLabelText("Mapping's name")).toBeNull();
-    expect((screen.getByRole("button", { name: "Preview" }) as HTMLButtonElement).disabled).toBe(true);
+    const preview = screen.getByRole("button", { name: "Preview" }) as HTMLButtonElement;
+    expect(preview.disabled).toBe(true);
+    // Why it can't be clicked is the refusal, for a screen reader too
+    expect(preview.getAttribute("aria-describedby")).toBe(refusal.id);
     expect(post.mock.calls.map(([url]) => url)).toEqual(["/import/exchange/columns"]);
   });
 
@@ -78,6 +82,8 @@ describe("River's Account activity file on the import's card", () => {
     await chosen(user, "River by hand", "River by hand CSV file");
     expect(await screen.findByLabelText("Date")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect((screen.getByRole("button", { name: "Preview" }) as HTMLButtonElement).disabled).toBe(false);
+    const preview = screen.getByRole("button", { name: "Preview" }) as HTMLButtonElement;
+    expect(preview.disabled).toBe(false);
+    expect(preview.hasAttribute("aria-describedby")).toBe(false);
   });
 });
