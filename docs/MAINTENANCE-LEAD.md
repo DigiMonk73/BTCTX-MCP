@@ -253,7 +253,8 @@ sessions.
 Approved by the owner, 2026-12-04 6:06 AM Central, in the project chat:
 the lead picks the model and the effort (how long a model thinks before
 it acts) for each thread on its own judgment, by the three tiers below,
-and the owner isn't asked thread by thread.
+and the owner isn't asked thread by thread. The tiers say how the
+decision of 2026-12-02 is applied; they don't replace it.
 
 | A thread whose work is | runs on |
 |---|---|
@@ -267,10 +268,9 @@ and the owner isn't asked thread by thread.
   ground; a fix whose reviews keep finding new edges; a decision with
   no precedent in the code or the docs. A lane takes the tier of the
   highest item in its batch: the Fix lane is first-tier when its batch
-  has a `tax-figures` item, and the StartOS lane always is. The Updates
-  lane's routine version updates stay on Opus 5.5; a security update is
-  first-tier work.
-- **A thread below high effort says so on its commits**: the
+  has a `tax-figures` item, and so is the StartOS lane when it changes
+  `startos/`.
+- **A thread at any effort but high says so on its commits**: the
   `Agent-Harness`, `Agent-Model` and `Agent-Effort` lines beside
   `Co-Authored-By` (`docs/HOW-CHANGES-FLOW.md`, "Who does what"), which
   a pull request to Start9 is worded from.
