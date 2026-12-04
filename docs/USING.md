@@ -562,7 +562,10 @@ figure Form 8949 needs, for your tax professional or tax software.
   CSV (match its columns)**, for another exchange's file that writes each
   transaction on one row, with a column that says what the row is
   (Kraken's ledger writes a trade over two lines, and can't be
-  matched). (From 2.0.5
+  matched). A matching reads each row as it stands: a row the exchange
+  writes specially (a purchase it reversed, an order over two lines, a
+  move between its own accounts) is yours to untick or to add by hand,
+  so check the preview row by row. (From 2.0.5
   River's is the only ready-made one: the others, built from each
   exchange's published format, come back once a real export of each has
   been checked, and [a sample of yours with made-up

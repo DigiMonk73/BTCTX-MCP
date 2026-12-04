@@ -150,13 +150,15 @@ export function useExchangeFile(toast: Toasts) {
     }
   };
 
-  /** Delete the owner's mapping being edited; the matcher keeps its draft, to save again. */
+  /** Delete the owner's mapping being edited; the matcher keeps its draft, to save again: a new
+   * matching from then on, whose numbers and dates the file settles or the owner is asked, as any other's. */
   const remove = async () => {
     try {
       await api.delete(`/import/exchange/mappings/${chosenId}`);
       await reload();
       setChosenId(MATCH_COLUMNS);
       setDraftOf(MATCH_COLUMNS);
+      setDraft((kept) => ({ ...kept, saved: false, decimalComma: null, dayFirst: null }));
       toast.success(`Deleted “${chosen?.name ?? draft.name}”.`);
     } catch (err) {
       toast.error(detailOr(err, "Couldn't delete the mapping."));

@@ -129,6 +129,30 @@ describe("useExchangeFile", () => {
     expect(result.current.draft).toMatchObject({ saved: true, name: "Another one" });
   });
 
+  // #1131's re-check: the draft kept after a delete was still read as the saved mapping it no longer is
+  it("holds the matching kept after a delete as a new one: its numbers and dates are the file's, or asked", async () => {
+    const stored = { ...OWN, decimal_comma: false, day_first: false };
+    setUp();
+    vi.spyOn(api, "get").mockResolvedValue(answered({ mappings: [{ ...MAPPINGS[2], mapping: stored }] }));
+    vi.spyOn(api, "post").mockResolvedValue(answered({
+      ...COLUMNS, columns: ["When", "Type", "Coins"], numbers: { Coins: "unclear" }, date_orders: { When: "day" } }));
+    vi.spyOn(api, "delete").mockResolvedValue(answered(undefined));
+    const { result } = renderHook(() => useExchangeFile(toast));
+    await waitFor(() => expect(result.current.mappings).toBeDefined());
+    await act(async () => result.current.choose("own-1", FILE));
+    expect(result.current.ready).toBe(true);
+    await act(async () => result.current.remove());
+    expect(result.current.chosenId).toBe(MATCH_COLUMNS);
+    expect(result.current.draft).toMatchObject({
+      saved: false, name: "Example Exchange", zone: "UTC", decimalComma: null, dayFirst: null });
+    // The numbers are asked, as of any new matching of this file, and the dates are the file's own
+    expect(result.current.ready).toBe(false);
+    act(() => result.current.setDraft({ ...result.current.draft, decimalComma: true }));
+    const form = new FormData();
+    result.current.addMapping(form);
+    expect(JSON.parse(String(form.get("mapping")))).toMatchObject({ decimal_comma: true, day_first: true });
+  });
+
   it("keeps the owner's matching for a new file with the same columns, and guesses again for other columns", async () => {
     setUp();
     const { result } = renderHook(() => useExchangeFile(toast));

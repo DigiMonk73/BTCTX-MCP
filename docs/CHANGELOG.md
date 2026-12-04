@@ -18,17 +18,25 @@ All notable changes to BitcoinTX are documented in this file.
   keep their code and their tests, and each comes back to the list once
   a real export of it has been checked. Until then, a file that writes
   each transaction on one row, with a column that says what the row is,
-  can be imported by matching its columns (check its fees in the
-  preview: a ready-made import could work a fee out from two columns,
-  where a matching reads the fee column you name). One of the six
-  isn't written that way and can't be imported until its own import is
-  back: **Kraken's ledger**, which writes a trade over two lines.
-  (Swan's withdrawals file has no column for a row's kind: match its
-  Status column as the kind, with "completed" as a send.) A file being
-  matched is no longer
-  recognised as one of the six ("This looks like Kraken's file", with a
-  button to read it so): it would point to an option that isn't shown.
-  River's file still is.
+  can be imported by matching its columns. A file being matched is no
+  longer recognised as one of the six ("This looks like Kraken's file",
+  with a button to read it so): it would point to an option that isn't
+  shown. River's file still is.
+  - A matching reads each row as it stands, where a ready-made import
+    knew its exchange's special rows, so check the preview row by row.
+    What the made-up samples of the six show: **Kraken's ledger** writes
+    a trade over two lines and can't be imported until its own import
+    is back. In **Strike's statement**, an order written on two lines
+    under one id isn't read (a warning names each line; add the buy by
+    hand), and a purchase Strike reversed is proposed as a buy, to
+    untick. In **Swan's purchases file**, a move between Swan's own
+    custodians is proposed as a receive, to untick; **Swan's
+    withdrawals file** has no column for a row's kind, so match its
+    Status column as the kind, with "completed" as a send.
+    **Coinbase's** fee is the fee column's alone, where the ready-made
+    import worked it out from two columns (the cost with its fee, and
+    the net proceeds, come to the same). **Cash App's** two files and
+    Strike's activity file read the same either way.
   - Matching columns, nothing is answered for you any more. "What time
     zone are the file's times in?" starts at "Choose…" (it started at
     UTC), and UTC is picked only when the date's or the time's column is
