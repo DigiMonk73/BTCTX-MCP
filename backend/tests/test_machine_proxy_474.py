@@ -21,6 +21,7 @@ as any client's, SSL_CERT_FILE included.
 
 import http.server
 import json
+import os
 import sys
 import threading
 import urllib.request
@@ -46,7 +47,6 @@ SYSTEM = "http://system-proxy.example:8080"
 TOR = "socks5h://127.0.0.1:9050"
 # macOS's default "Bypass proxy settings for these Hosts & Domains"
 MAC_EXCEPTIONS = ["*.local", "169.254/16"]
-PROXY_VARIABLES = ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY")
 
 # How the machine is set: its proxy variables, or the Mac's system proxy
 MACHINES = {
@@ -64,9 +64,12 @@ def set_machine(monkeypatch, variables: dict, system: str | None) -> None:
     """The machine's proxy settings, as Python reads them: these variables
     alone (any already set are dropped), and with `system` the Mac's system
     proxy, read as on macOS when no variable is set."""
-    for name in PROXY_VARIABLES:
-        monkeypatch.delenv(name, raising=False)
-        monkeypatch.delenv(name.lower(), raising=False)
+    # Every variable Python reads as a proxy (any name ending in _proxy, in
+    # any case), not just the four we set: a machine with npm's, yarn's or
+    # Docker's (Claude Code's cloud has them) would otherwise never reach
+    # the system proxy
+    for name in [n for n in os.environ if n.lower().endswith("_proxy")]:
+        monkeypatch.delenv(name)
     for name, value in variables.items():
         monkeypatch.setenv(name, value)
 
@@ -83,6 +86,17 @@ def set_machine(monkeypatch, variables: dict, system: str | None) -> None:
     monkeypatch.setattr(httpx._utils, "getproxies", getproxies)  # httpx imported it by name
     monkeypatch.setattr(urllib.request, "proxy_bypass", proxy_bypass)
     monkeypatch.setattr(urllib.request, "_opener", None)  # urlopen's opener reads the proxies once
+
+
+def test_the_mac_stand_in_drops_every_proxy_variable_python_reads(monkeypatch):
+    """Python reads any variable ending in _proxy, in any case. One left set
+    (npm's, Docker's) would hide the Mac's system proxy from every case
+    that sets it."""
+    for name in ("npm_config_https_proxy", "DOCKER_HTTPS_PROXY", "Yarn_Https_Proxy", "no_proxy"):
+        monkeypatch.setenv(name, CORP if name != "no_proxy" else "example.com")
+    set_machine(monkeypatch, {}, SYSTEM)
+    assert urllib.request.getproxies_environment() == {}
+    assert urllib.request.getproxies() == {"http": SYSTEM, "https": SYSTEM}
 
 
 @pytest.fixture(params=MACHINES)

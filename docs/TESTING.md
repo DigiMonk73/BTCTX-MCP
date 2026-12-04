@@ -41,6 +41,12 @@ make hooks          # installs the pre-push gate
   start-sdk 3.1.0 formats instead of checking) and manifest check (if `startos/node_modules`
   exists and `start-cli` is on `PATH`). A failure blocks the push. Emergency bypass:
   `git push --no-verify`.
+  In a Claude Code cloud session (root, git 2.43, npm's and Docker's
+  `*_proxy` variables set) the hook passes as it does on a Mac; there,
+  run `npm ci` in `frontend/` before pushing a change that touches
+  `frontend/`, or the frontend checks are skipped. The cloud has no
+  `start-cli`: the StartOS package checks run in CI and on the Mac mini,
+  and the Mac-only tests on a Mac.
 - **On GitHub, every pull request and every push to `develop`, `main` or `2.0`** (`.github/workflows/ci.yml`; once per change, not again for the branch push), the full set: the
   full Python suite on 3.13 (the server's everywhere it runs), split across
   three machines with a guard that every test ran once ("The Python suite

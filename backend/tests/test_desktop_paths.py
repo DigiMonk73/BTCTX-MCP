@@ -5,6 +5,7 @@ The installed app's data folder holds the owner's real ledger, so a test
 build must be able to run on a throwaway folder: BTCTX_DESKTOP_DATA_DIR.
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -191,6 +192,10 @@ def test_a_folder_the_script_didnt_make_is_refused(tmp_path):
     assert (tmp_path / "backups" / "photos.zip").exists()
 
 
+# root opens a folder whatever its mode, so chmod 000 can't lock it out
+# (Claude Code's cloud runs as root). GitHub runs as a normal user, and
+# CI's Python job fails if this skip ever shows up there
+@pytest.mark.skipif(hasattr(os, "geteuid") and os.geteuid() == 0, reason="root: chmod 000 locks nothing out")
 def test_a_folder_it_cant_open_is_refused(tmp_path):
     """physical() can't resolve a path through a folder it can't open: it
     stops, instead of using what is left of the path."""
@@ -203,6 +208,17 @@ def test_a_folder_it_cant_open_is_refused(tmp_path):
     finally:
         locked.chmod(0o755)
     assert r.returncode == 1 and "can't open" in r.stderr and not (tmp_path / "ran").exists(), r.stderr
+
+
+def test_ci_fails_if_the_folder_lock_test_is_skipped():
+    """The skip above is for the cloud's root alone: GitHub's Python job
+    runs the test by itself and fails on a skip."""
+    ci = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "ci.yml").read_text()
+    python_job = ci.split("\n  python:\n", 1)[1].split("\n  python-guard:\n", 1)[0]
+    step = python_job.split("- name: The folder-lock test ran, not skipped as root", 1)[1].split("\n      - ", 1)[0]
+    assert "if: ${{ matrix.shard == 1 }}" in step
+    assert "test_desktop_paths.py::test_a_folder_it_cant_open_is_refused" in step
+    assert "grep -q SKIPPED" in step and "exit 1" in step
 
 
 def test_background_returns_and_keeps_the_app_output(tmp_path):
