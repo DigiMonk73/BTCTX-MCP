@@ -54,8 +54,8 @@ ONE_WALLET = re.compile("|".join([
     r"one-wallet-one-exchange", r"\bexchange by exchange\b",
 ]), re.I)
 
-# The owner, 2026-10-24: "I no longer consider it minimalist and don't want
-# to use that language". The word in each of the listing's languages:
+# The owner, 2026-10-24: BitcoinTX is no longer described as minimalist,
+# anywhere. The word in each of the listing's languages:
 # minimalist, minimalista, minimalistischer, minimalistyczne, minimaliste
 MINIMALIST = re.compile(r"minimalis", re.I)
 

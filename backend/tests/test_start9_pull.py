@@ -3,7 +3,7 @@ scripts/start9-pull.sh, run against local repositories and a stand-in `gh`
 (no network). Once Start9 forks the mirror, the release workflow runs
 `--check` and stops a release that would undo Start9's changes to their fork,
 and the mirror job uses `--fork` to find the fork for the pull-request
-reminder (owner's request, 2026-09-29: "a way not to forget").
+reminder (the owner's request, 2026-09-29, for one that can't be forgotten).
 """
 
 import os

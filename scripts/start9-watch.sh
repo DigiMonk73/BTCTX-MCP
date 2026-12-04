@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # What Start9 changed that BitcoinTX's StartOS package must follow
-# (docs/STARTOS-PACKAGE.md, "Watching Start9"; the owner, 2026-10-23: "we have to
-# be aware when they push updates"). Each new thing opens one issue, labelled
+# (docs/STARTOS-PACKAGE.md, "Watching Start9"; the owner, 2026-10-23: we must
+# know when Start9 pushes an update). Each new thing opens one issue, labelled
 # start9, so the owner is notified, and never a second one for the same thing
 # (an issue with the same title, open or closed, counts):
 #
