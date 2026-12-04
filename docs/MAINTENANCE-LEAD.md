@@ -84,10 +84,10 @@ issues and pull requests are.
 
 (The owner, 2026-12-02, approving the pattern 2.0.4 used.) Each release
 has one umbrella issue: its scope, a section of rows for each lane and
-one for the release, the restart checks, the owner's decisions quoted
-and dated, and the queue. **Its body is the board**: there is no GitHub
-Projects board, and none is made (the owner, 2026-12-02, to #910's
-recommendation of a standing board).
+one for the release, the restart checks, the owner's decisions recorded
+and dated ("Who talks to whom"), and the queue. **Its body is the
+board**: there is no GitHub Projects board, and none is made (the owner,
+2026-12-02, to #910's recommendation of a standing board).
 The lead keeps the body current; a thread's report is a comment on it.
 
 | Lane | What goes in it | Its pull requests |
@@ -161,8 +161,8 @@ it and puts it in the next cycle, unless it is one of those.
 4. **A lane reports "ready: #N"** to the lead and on the umbrella issue,
    and never turns on auto-merge. The lead checks the pull request (a
    thread's report is a claim, "The lead's own check"), that the review
-   is posted with nothing open, and that the owner's words are quoted
-   where they are needed; then it turns on auto-merge, one pull request
+   is posted with nothing open, and that the owner's approval is recorded
+   where one is needed; then it turns on auto-merge, one pull request
    at a time, on the head it read. From a project thread that is
    GitHub's REST calls: it checks the pull request's head is still the
    commit it read, then `gh api -X PUT
@@ -256,8 +256,8 @@ was for 2.0.4's Mac mini sessions.
   docs. The Fix lane runs on Fable 5.2 when its batch has a
   `tax-figures` item; Updates and StartOS are routine work: Opus 5.5.
 - **A `tax-figures` review runs on Fable 5.2, or waits for it.** It
-  drops to Opus only with the owner's OK for that pull request, said on
-  it. (On 2026-12-01 a Fix lane ran #1079's review on Opus because the
+  drops to Opus only with the owner's OK for that pull request, recorded
+  on it. (On 2026-12-01 a Fix lane ran #1079's review on Opus because the
   week's Fable allowance was low: the review that matters most.)
 - **Whoever chooses Fable 5.2 says why in one line**, on the umbrella
   issue or the pull request, so the owner sees what the extra cost
@@ -302,11 +302,23 @@ in plain words, with one recommendation, and collects what can wait
 into one list on the umbrella issue instead of asking one thing at a
 time.
 
-**The owner's approval is quoted by the lead**, dated, on the pull
-request, before it turns on auto-merge. If the owner gave it in a lane's
-thread, the lead reads the owner's own words in that thread and quotes
-them, never the lane's retelling of them. A working answer to a lane ("skip the screen look") is noted
-by the lane on its pull request.
+**The owner's approval is recorded by the lead**, dated, on the pull
+request, before it turns on auto-merge, in this form:
+`Approved by the owner, <date> <time> Central, in the project chat`
+(as `Approved by the owner, 2026-12-04 1:48 PM Central, in the project
+chat`; Central is the owner's time; name the thread instead when it was
+given in one), then one line, in the lead's own words, that says exactly
+what was approved. In a record of an approval or a decision the owner's
+own words are never quoted on GitHub (the owner, 2026-12-04): the
+repository is public, and the record needs who, when, where and what,
+not the wording. The same form records every decision of the owner's: on
+the umbrella issue, on an issue, on a pull request and in a lane's
+posts. What was posted before that day stays as it is, and so do the
+docs' own dated citations of the owner. If the owner gave the approval
+in a lane's thread, the lead reads the owner's own words in that thread
+before it writes the record, never the lane's retelling of them. A
+working answer to a lane (skip the screen look, say) is noted by the
+lane on its pull request, in the lane's words.
 
 ## How we post on GitHub
 
@@ -323,19 +335,21 @@ post says who wrote it and holds nothing private.
   Claude reviewer, <model>, read-only, <date>)", "## Re-check (…)", and
   the lead's own: "## The lead's read (<date>)" when the merge doesn't
   need the owner's word (#1077), or "## The owner's approval, and the
-  lead's read (<date>)" when it does, which quotes the owner's words,
-  dated, with where they were given.
+  lead's read (<date>)" when it does, which records the approval as
+  "Who talks to whom" says: the date, the time and where it was given,
+  and one line on exactly what was approved, never the owner's own
+  words.
 - **A lane's checklist** is one comment on the umbrella issue, its first
   line "Now: …" kept current; "ready: #N" is a comment of its own.
 - **Short and plain.** Lead with the result or the ask. Numbers, commits
-  and the owner's words exact; the rest in as few words as it takes. A
-  row on the umbrella issue says where an item stands in a line or two,
-  and links to the pull request or comment that has the detail.
+  and what the owner approved exact; the rest in as few words as it
+  takes. A row on the umbrella issue says where an item stands in a line
+  or two, and links to the pull request or comment that has the detail.
 - **To Start9** (a pull request, a comment or a promotion request on
-  their fork): only with the owner's OK, quoted on our issue it belongs
-  to. Anything Start9 governs is decided by their guide's page, named in
-  what we post (`docs/START9.md`). A release's pull request is titled
-  "BitcoinTX vX.Y.Z", and its description is only the link to the
+  their fork): only with the owner's OK, recorded on our issue it
+  belongs to. Anything Start9 governs is decided by their guide's page,
+  named in what we post (`docs/START9.md`). A release's pull request is
+  titled "BitcoinTX vX.Y.Z", and its description is only the link to the
   release notes and, each on a line of its own, the agent lines that
   `scripts/start9-models.sh` prints, as the "Send" issue gives them
   (`docs/STARTOS-PACKAGE.md`, "After Start9 forks the mirror"): the
@@ -367,11 +381,19 @@ a major release or something on git".)
   merges). Risky means a `tax-figures` change, a database migration, a
   new major version of a library the app runs on, or a change to the
   release workflow; the pin is also what `scripts/equivalence_check.py`
-  compares against. A project thread takes it through GitHub, since it
-  pushes only its own branch: `gh api -X POST
-  repos/DigiMonk73/BTCTX-MCP/git/refs -f ref=refs/tags/pin/<name> -f
-  sha=<develop's tip>` (or `git tag` and `git push origin tag` on the Mac
-  mini). Like the 2.0 build's `pin/2.0-*` tags, a pin is never moved or
+  compares against. A project thread can't take it: it pushes only its
+  own branch, and GitHub refuses it the creation of a tag (`gh api -X
+  POST …/git/refs` answers 403; found on #1139's pin, 2026-12-04). So
+  the pin is pushed from the Mac mini, in a Remote Control session the
+  lead's thread starts for that one push: `git fetch origin develop`,
+  check that `origin/develop` is the commit meant and that the tag
+  doesn't exist, `git tag pin/<name> origin/develop`, then `git push
+  origin tag pin/<name>`, through the pre-push hook, which runs all its
+  checks for a tag too: allow some minutes. The thread confirms the tag
+  on GitHub (`gh api
+  repos/DigiMonk73/BTCTX-MCP/git/ref/tags/pin/<name>`) before it turns
+  on auto-merge. Start the session at the lane's "ready", so the merge
+  doesn't wait on the pin. Like the 2.0 build's `pin/2.0-*` tags, a pin is never moved or
   deleted: the pre-push hook refuses it, and GitHub will once the owner
   widens "Protect 2.0 pins" to `pin/*` (a ruleset: only the owner changes
   one; "Protect pins" is then the better name).
@@ -406,6 +428,8 @@ session a thread starts there (the owner approves it), in the
 - a sync of the mirror by hand, for a change to `startos/`'s own `*.md`
   between releases (`docs/RELEASING.md`, after its steps), since the
   mirror is a repository of its own;
+- a rollback pin ("Rollback points"): a project thread can't create a
+  tag;
 - same-day security fixes, below;
 - the landing page (DigiMonk73/btctx-site), the lab and the mailbox
   (DigiMonk73/mac-mini-setup), which a project thread can't reach.
@@ -535,8 +559,10 @@ queues nothing whose review isn't posted.
 - a click only the owner can make, such as a ruleset;
 - a password or a two-factor code (the Mac mini's house rule 5).
 
-Bring each in plain words, with one recommendation. Quote the owner's
-answer, dated, on the issue or pull request it decides.
+Bring each in plain words, with one recommendation. Record the owner's
+answer on the issue or pull request it decides, in the form "Who talks
+to whom" gives: its date, time and place, and your own words for what
+was decided.
 
 ## When a fix keeps finding new edges
 

@@ -107,7 +107,8 @@ def test_the_maintenance_leads_job_has_its_own_doc():
                   "before anything is pushed", "Never turn on auto-merge", "About an hour after each",
                   "nothing here loosens them",
                   "says why in one line",
-                  "Never a Sonnet or a Haiku", "### Who talks to whom", "quoted by the lead", "## Releases",
+                  "Never a Sonnet or a Haiku", "### Who talks to whom", "recorded by the lead", "never quoted on GitHub",
+                  "`Approved by the owner, <date> <time> Central, in the project chat`", "## Releases",
                   "go out as soon as the IRS publishes", "I don't necessarily want to claim a freeze", "three rounds in a row",
                   "## What always needs the owner", "## At each release", "## The switch after 2.0.4",
                   "Not in force until 2.0.4 has shipped", "The lead runs them itself, never a lane",
@@ -115,8 +116,12 @@ def test_the_maintenance_leads_job_has_its_own_doc():
                   "Waiting is the default", "the owner's list wins",
                   "## How we post on GitHub", "— Claude (maintenance lead)", "BitcoinTX vX.Y.Z", "the agent lines that",
                   "## Rollback points", "Protect release tags", "pin/<next version>-before-<N>",
+                  "A project thread can't take it", "the pin is pushed from the Mac mini",
                   "Kickoff prompt for the lead session", '"ready: #N"', 'AGENTS.md`\'s "Reviews"'):
         assert words in text, words
+    # GitHub refuses a project thread the creation of a tag (#1139's pin, 2026-12-04):
+    # the command the guide once gave for it must not come back.
+    assert "-f ref=refs/tags/pin" not in text
 
 
 def test_the_map_names_the_maintenance_lead():

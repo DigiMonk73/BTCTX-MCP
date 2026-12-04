@@ -59,6 +59,18 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Development
 
+- **The owner's approval is recorded, not quoted, and a rollback pin is
+  pushed from the Mac mini** (the owner, 2026-12-04; #1132).
+  `docs/MAINTENANCE-LEAD.md` and `docs/BIG-WORK.md` asked for the owner's
+  words to be quoted on GitHub wherever an approval gates a merge. An
+  approval is now recorded as
+  `Approved by the owner, <date> <time> Central, in the project chat`
+  with one line, in the lead's words, on exactly what was approved; the
+  owner's own words aren't quoted. What is already posted stays as it
+  is, and so do the docs' own dated citations of the owner. And "Rollback points" told a project
+  thread to create a pin through GitHub's API, which refuses it (found
+  on #1139's pin): the pin is pushed from the Mac mini, and the guide now
+  says how. Docs and their test only; nothing in the app changes.
 - **The before-and-after check runs again, and sees a library update**
   (#1064). `scripts/equivalence_check.py` shows that a change moved
   nothing the app produces. Three things were wrong with the tool itself;
