@@ -63,12 +63,18 @@ RIVER_REQUIRED_COLUMNS = {
 }
 
 # River's Account activity CSV has those eight columns among its 21, and
-# these two that tell it from the Bitcoin activity file. It says a row's
-# kind in Transaction Type and leaves Tag blank but for interest, so read
-# by Tag its buys and sells would be left out (#1130): no import reads it.
-# Either column is enough: a miss is a ledger without its buys and sells,
-# a file refused by mistake only a sentence.
-ACCOUNT_ACTIVITY_COLUMNS = {"reference code", "transaction type"}
+# these thirteen of its own (River's help page "How do I download my
+# account activity?"). It says a row's kind in Transaction Type and leaves
+# Tag blank but for interest, so read by Tag its buys and sells would be
+# left out (#1130): no import reads it. Two of its own columns make a file
+# that one, so it is still known with some renamed or removed, while a
+# Bitcoin activity file with one more column, whatever its name, is read.
+ACCOUNT_ACTIVITY_COLUMNS = {
+    "reference code", "transaction type", "total amount", "total currency", "method", "source", "destination",
+    "cost basis", "cost basis currency", "bitcoin price amount", "bitcoin price currency", "transaction id",
+    "recurring",
+}
+ACCOUNT_ACTIVITY_COLUMNS_ENOUGH = 2
 ACCOUNT_ACTIVITY = (
     "This is River's Account activity file. BitcoinTX reads the Bitcoin activity file instead: on river.com, open "
     "Documents, make a custom statement, and choose Bitcoin activity as the document type."
@@ -245,9 +251,10 @@ def rows_in_file(rows: list[RiverRow], errors: list[CSVParseError]) -> int:
 
 def is_account_activity(names: Collection[str]) -> bool:
     """Whether a header's names (lowercase, trimmed) are those of River's
-    Account activity file: the Bitcoin activity file's, and at least one
-    that only Account activity has."""
-    return RIVER_REQUIRED_COLUMNS <= set(names) and not ACCOUNT_ACTIVITY_COLUMNS.isdisjoint(names)
+    Account activity file: the Bitcoin activity file's eight, and enough
+    of the ones only Account activity has."""
+    names = set(names)
+    return RIVER_REQUIRED_COLUMNS <= names and len(ACCOUNT_ACTIVITY_COLUMNS & names) >= ACCOUNT_ACTIVITY_COLUMNS_ENOUGH
 
 
 def account_activity_refused() -> CSVParseError:

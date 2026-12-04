@@ -25,10 +25,15 @@ All notable changes to BitcoinTX are documented in this file.
   no buys and no sales. It is now refused before any row is read: "This is
   River's Account activity file. BitcoinTX reads the Bitcoin activity file
   instead: on river.com, open Documents, make a custom statement, and
-  choose Bitcoin activity as the document type." **Another exchange: match
-  its columns** refuses it in the same words, on the card as soon as the
-  file is chosen (it no longer offers "Read it as River's"), and so does
-  every other exchange's mapping. River's line under **Exchange file**
+  choose Bitcoin activity as the document type." It is known by its
+  header: River's eight columns and two or more of the thirteen only
+  Account activity has (Reference Code, Transaction Type, Total Amount…),
+  so it is still known with a column renamed or removed, and a Bitcoin
+  activity file with one more column is read as before. **Another
+  exchange: match its columns** refuses it in the same words, on the card
+  as soon as the file is chosen (it no longer offers "Read it as
+  River's"), and so does every other exchange's mapping. River's line
+  under **Exchange file**
   now reads "On river.com (the website, not the app), open Documents, make
   a custom statement, and choose Document type: Bitcoin activity (not
   Account activity or Bitcoin sale history), covering all of your

@@ -575,8 +575,8 @@ figure Form 8949 needs, for your tax professional or tax software.
     your history. Its **Account activity** file is refused, whichever way
     you try to import it, matching its columns included: it writes its buys
     and sells another way, and would be read without them. Its **Bitcoin
-    sale history** isn't a River activity file either, and is refused as
-    one.
+    sale history** isn't the file either: River's import says it isn't a
+    River bitcoin-activity CSV.
   - With more than one exchange or wallet, choose the **Exchange** the file
     is from and the **Wallet for sends and receives**: no exchange's file
     says which of your wallets a send went to or a receive came from, and

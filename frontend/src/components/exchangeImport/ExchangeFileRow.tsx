@@ -43,7 +43,7 @@ const ExchangeFileRow: React.FC<ExchangeFileRowProps> = ({
           className="csv-file-input"
         />
         <button onClick={onPreview} disabled={!canPreview} className="btn btn-secondary"
-          aria-describedby={waitingFor ? "river-preview-waiting" : explainedBy}>
+          aria-describedby={[waitingFor && "river-preview-waiting", explainedBy].filter(Boolean).join(" ") || undefined}>
           {processing ? "Processing..." : "Preview"}
         </button>
       </div>

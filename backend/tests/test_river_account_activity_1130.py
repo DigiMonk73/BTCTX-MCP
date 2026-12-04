@@ -2,10 +2,11 @@
 River's Account activity file is refused, by every way a file is imported
 (#1130). River offers three CSV downloads; BitcoinTX reads Bitcoin activity.
 Account activity has that file's eight columns among its 21 (River's help
-page "How do I download my account activity?"), so it passed for one, but it
-says a row's kind in Transaction Type and leaves Tag blank except on
-interest: read by Tag, every buy and sell was left out, and an account whose
-interest and receives covered its sends could save a ledger with neither.
+page "How do I download my account activity?"), so by those it passes for
+one, but it says a row's kind in Transaction Type and leaves Tag blank
+except on interest: read by Tag, every buy and sell is left out, and an
+account whose interest and receives cover its sends saves a ledger with
+neither.
 
 All rows are synthetic.
 """
@@ -43,6 +44,8 @@ ROWS = [
     "2025-06-10 10:00:00,RC-7,Cash Withdrawal,50.00,USD,,,,,50.00,USD,ACH,River,Bank,,,,,,false,",
 ]
 ACCOUNT_ACTIVITY = ("\n".join([HEADER, *ROWS]) + "\n").encode()
+# The columns only Account activity has
+OWN_COLUMNS = [name for name in HEADER.split(",") if name not in BITCOIN_ACTIVITY_HEADER.split(",")]
 
 # The file's columns matched by hand, as the column matcher would send them
 OWN_MAPPING = {
@@ -159,11 +162,19 @@ def test_nothing_before_the_header_hides_it_from_the_matcher(client, content):
     assert_refused_unread(preview(client, "/api/import/exchange/preview", content, mapping=json.dumps(by_hand)))
 
 
-@pytest.mark.parametrize("gone", ["Reference Code", "Transaction Type"])
-def test_either_of_its_own_two_columns_is_enough_to_know_it(client, gone):
-    """A file edited before the import (a column renamed or removed) still
-    has no kinds in Tag: with either column it's refused, on every route."""
-    for content in (ACCOUNT_ACTIVITY.replace(gone.encode(), b"Other"), without_column(ACCOUNT_ACTIVITY, gone)):
+@pytest.mark.parametrize("gone", [
+    ("Reference Code",), ("Transaction Type",), ("Reference Code", "Transaction Type"),
+    tuple(name for name in OWN_COLUMNS if name not in ("Cost Basis", "Recurring")),
+], ids=["Reference Code", "Transaction Type", "both of them", "all but two of its own"])
+def test_it_is_still_known_with_columns_of_its_own_renamed_or_removed(client, gone):
+    """A file edited before the import, or one River has renamed a column
+    of, still has no kinds in Tag: with two of its own thirteen columns
+    it's refused, on every route."""
+    renamed, removed = ACCOUNT_ACTIVITY, ACCOUNT_ACTIVITY
+    for name in gone:
+        renamed = renamed.replace(f",{name},".encode(), f",Other {name},".encode())
+        removed = without_column(removed, name)
+    for content in (renamed, removed):
         assert_refused_unread(preview(client, "/api/import/river/preview", content))
         found = columns(client, content)
         assert (found["looks_like"], found["refused"]) == (None, REFUSAL)
@@ -184,16 +195,31 @@ def test_a_bitcoin_activity_file_is_read_as_before(client):
         (10, "Deposit"), (11, "Deposit"), (12, "Transfer"), (13, "Transfer"), (14, "Transfer")]
 
 
-@pytest.mark.parametrize("extra", ["Notes", "Total Amount", "Transaction ID", "Type", "Reference"])
-def test_a_bitcoin_activity_file_with_one_more_column_is_still_read(client, extra):
-    """Only Account activity's own two columns make a file that one: a
-    Bitcoin activity file a spreadsheet added another column to, even one
-    Account activity also has, reads as it did."""
+def widened(*extra: str) -> bytes:
+    """River's Bitcoin activity sample with empty columns added at its end."""
     rows = BITCOIN_ACTIVITY.read_text().splitlines()
-    widened = "\n".join([f"{rows[0]},{extra}", *(f"{row}," for row in rows[1:])]).encode() + b"\n"
     assert rows[0] == BITCOIN_ACTIVITY_HEADER
-    answer = preview(client, "/api/import/river/preview", widened)
+    return "\n".join([",".join([rows[0], *extra]), *(row + "," * len(extra) for row in rows[1:])]).encode() + b"\n"
+
+
+@pytest.mark.parametrize("extra", [*OWN_COLUMNS, "Notes", "Type"])
+def test_a_bitcoin_activity_file_with_one_more_column_is_still_read(client, extra):
+    """One more column doesn't make a Bitcoin activity file Account
+    activity, even one Account activity has: a column a spreadsheet added,
+    or River adds one day, leaves the file read as it was."""
+    content = widened(extra)
+    answer = preview(client, "/api/import/river/preview", content)
     plain = preview(client, "/api/import/river/preview", BITCOIN_ACTIVITY.read_bytes())
     assert answer == plain
-    found = columns(client, widened)
+    found = columns(client, content)
     assert (found["looks_like"], found.get("refused")) == ("river", None)
+
+
+def test_two_of_account_activitys_columns_make_any_river_file_that_one(client):
+    """Where the line is drawn: River's eight columns and two of Account
+    activity's own are taken for that file, whatever the rows hold. A
+    ledger missing its buys and sells is the worse mistake, and such a file
+    is read again with one of the two columns removed."""
+    content = widened("Transaction Type", "Reference Code")
+    assert_refused_unread(preview(client, "/api/import/river/preview", content))
+    assert columns(client, content)["refused"] == REFUSAL
