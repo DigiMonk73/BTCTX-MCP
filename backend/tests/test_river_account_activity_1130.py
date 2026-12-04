@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+from backend.services import river_import
 from backend.services.exchange_mappings import READY_MADE
 from backend.tests.conftest import stub_daily_prices
 
@@ -54,7 +55,7 @@ OWN_MAPPING = {
                 "fee": "Fee Amount", "fee_currency": "Fee Currency", "row_id": "Reference Code"},
     "kinds": {"Buy": "buy", "Interest Payout": "interest", "Receive": "receive"},
 }
-# Matched without either of Account activity's own two columns
+# Matched by columns the Bitcoin activity file has too
 BY_TAG = {
     "name": "River by its tag",
     "columns": {"date": "Date", "kind": "Tag", "btc": "Received Amount", "usd": "Sent Amount"},
@@ -162,14 +163,21 @@ def test_nothing_before_the_header_hides_it_from_the_matcher(client, content):
     assert_refused_unread(preview(client, "/api/import/exchange/preview", content, mapping=json.dumps(by_hand)))
 
 
+def test_its_columns_are_the_21_of_rivers_help_page():
+    assert river_import.ACCOUNT_ACTIVITY_COLUMNS == {name.lower() for name in HEADER.split(",")}
+    assert len(river_import.ACCOUNT_ACTIVITY_COLUMNS) == 21
+
+
 @pytest.mark.parametrize("gone", [
     ("Reference Code",), ("Transaction Type",), ("Reference Code", "Transaction Type"),
     tuple(name for name in OWN_COLUMNS if name not in ("Cost Basis", "Recurring")),
-], ids=["Reference Code", "Transaction Type", "both of them", "all but two of its own"])
-def test_it_is_still_known_with_columns_of_its_own_renamed_or_removed(client, gone):
+    ("Tag",), ("Sent Currency", "Received Currency"), ("Sent Amount", "Received Amount"),
+], ids=["Reference Code", "Transaction Type", "both of them", "all but two of its own", "Tag, blank on most rows",
+        "the currencies", "the amounts, as another tool wants them renamed"])
+def test_it_is_still_known_with_columns_renamed_or_removed(client, gone):
     """A file edited before the import, or one River has renamed a column
-    of, still has no kinds in Tag: with two of its own thirteen columns
-    it's refused, on every route."""
+    of, still has no kinds in Tag: with ten of its 21 names it's refused,
+    on every route, never said to lack a column of River's."""
     renamed, removed = ACCOUNT_ACTIVITY, ACCOUNT_ACTIVITY
     for name in gone:
         renamed = renamed.replace(f",{name},".encode(), f",Other {name},".encode())
@@ -216,10 +224,10 @@ def test_a_bitcoin_activity_file_with_one_more_column_is_still_read(client, extr
 
 
 def test_two_of_account_activitys_columns_make_any_river_file_that_one(client):
-    """Where the line is drawn: River's eight columns and two of Account
-    activity's own are taken for that file, whatever the rows hold. A
-    ledger missing its buys and sells is the worse mistake, and such a file
-    is read again with one of the two columns removed."""
+    """Where the line is drawn: ten of the 21 names, River's eight and two
+    of Account activity's own, are taken for that file, whatever the rows
+    hold. A ledger missing its buys and sells is the worse mistake, and
+    such a file is read again with one of the two columns removed."""
     content = widened("Transaction Type", "Reference Code")
     assert_refused_unread(preview(client, "/api/import/river/preview", content))
     assert columns(client, content)["refused"] == REFUSAL

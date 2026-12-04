@@ -62,19 +62,20 @@ RIVER_REQUIRED_COLUMNS = {
     "received currency", "fee amount", "fee currency", "tag",
 }
 
-# River's Account activity CSV has those eight columns among its 21, and
-# these thirteen of its own (River's help page "How do I download my
-# account activity?"). It says a row's kind in Transaction Type and leaves
-# Tag blank but for interest, so read by Tag its buys and sells would be
-# left out (#1130): no import reads it. Two of its own columns make a file
-# that one, so it is still known with some renamed or removed, while a
-# Bitcoin activity file with one more column, whatever its name, is read.
-ACCOUNT_ACTIVITY_COLUMNS = {
+# River's Account activity CSV has those eight columns and thirteen of its
+# own (River's help page "How do I download my account activity?"). It
+# says a row's kind in Transaction Type and leaves Tag blank but for
+# interest, so read by Tag its buys and sells would be left out (#1130):
+# no import reads it. A header with two more of its 21 names than a Bitcoin
+# activity file has is that file, so it is still known with columns renamed
+# or removed, while a Bitcoin activity file with one more column, whatever
+# its name, is read.
+ACCOUNT_ACTIVITY_COLUMNS = RIVER_REQUIRED_COLUMNS | {
     "reference code", "transaction type", "total amount", "total currency", "method", "source", "destination",
     "cost basis", "cost basis currency", "bitcoin price amount", "bitcoin price currency", "transaction id",
     "recurring",
 }
-ACCOUNT_ACTIVITY_COLUMNS_ENOUGH = 2
+ACCOUNT_ACTIVITY_KNOWN_BY = len(RIVER_REQUIRED_COLUMNS) + 2
 ACCOUNT_ACTIVITY = (
     "This is River's Account activity file. BitcoinTX reads the Bitcoin activity file instead: on river.com, open "
     "Documents, make a custom statement, and choose Bitcoin activity as the document type."
@@ -251,10 +252,8 @@ def rows_in_file(rows: list[RiverRow], errors: list[CSVParseError]) -> int:
 
 def is_account_activity(names: Collection[str]) -> bool:
     """Whether a header's names (lowercase, trimmed) are those of River's
-    Account activity file: the Bitcoin activity file's eight, and enough
-    of the ones only Account activity has."""
-    names = set(names)
-    return RIVER_REQUIRED_COLUMNS <= names and len(ACCOUNT_ACTIVITY_COLUMNS & names) >= ACCOUNT_ACTIVITY_COLUMNS_ENOUGH
+    Account activity file: enough of its 21."""
+    return len(ACCOUNT_ACTIVITY_COLUMNS & set(names)) >= ACCOUNT_ACTIVITY_KNOWN_BY
 
 
 def account_activity_refused() -> CSVParseError:
@@ -263,14 +262,18 @@ def account_activity_refused() -> CSVParseError:
 
 
 def _header_errors(fieldnames) -> list[CSVParseError]:
-    """What stops a file being read by its header: none, not River's,
-    River's Account activity file, or a column River's rows are read from
-    named more than once, each said once (#1033: the reader keeps the last,
-    so a second "Received Amount" would replace the first without a word)."""
+    """What stops a file being read by its header: none, River's Account
+    activity file (said first: one with a column of River's eight removed
+    is that file still, never one to add the column to), not River's, or a
+    column River's rows are read from named more than once, each said once
+    (#1033: the reader keeps the last, so a second "Received Amount" would
+    replace the first without a word)."""
     if fieldnames is None:
         return [CSVParseError(row_number=0, column=None, severity="error",
                               message="CSV file is empty or has no headers.")]
     names = [(h or "").lower().strip() for h in fieldnames]
+    if is_account_activity(names):
+        return [account_activity_refused()]
     missing = RIVER_REQUIRED_COLUMNS - set(names)
     if missing:
         return [CSVParseError(
@@ -280,8 +283,6 @@ def _header_errors(fieldnames) -> list[CSVParseError]:
                 f"Missing columns: {', '.join(sorted(missing))}"
             ),
         )]
-    if is_account_activity(names):
-        return [account_activity_refused()]
     places: dict[str, list[int]] = {}
     for place, name in enumerate(names):
         if name in RIVER_REQUIRED_COLUMNS:

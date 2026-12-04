@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import api from "../../api";
 import { ToastProvider } from "../../contexts/ToastContext";
+import { MANY, ONE_OF_EACH } from "../../test/books";
 import RiverImport from "../RiverImport";
 
 const REFUSAL = "This is River's Account activity file. BitcoinTX reads the Bitcoin activity file instead: on " +
@@ -29,14 +30,14 @@ const COLUMNS: FileColumnsResponse = {
 };
 const FILE = new File(["a"], "river.csv", { type: "text/csv" });
 
-function card(columns: FileColumnsResponse) {
+function card(columns: FileColumnsResponse, book?: AccountBook) {
   vi.restoreAllMocks();
   vi.spyOn(api, "get").mockResolvedValue({ data: { mappings: MAPPINGS } });
   const post = vi.spyOn(api, "post").mockImplementation(async (url) => {
     if (url === "/import/exchange/columns") return { data: columns };
     throw new Error(`unexpected ${url}`);
   });
-  render(<ToastProvider><RiverImport onPreviewShown={() => undefined} /></ToastProvider>);
+  render(<ToastProvider><RiverImport onPreviewShown={() => undefined} book={book} /></ToastProvider>);
   return { user: userEvent.setup(), post };
 }
 
@@ -59,6 +60,16 @@ describe("River's Account activity file on the import's card", () => {
     // Why it can't be clicked is the refusal, for a screen reader too
     expect(preview.getAttribute("aria-describedby")).toBe(refusal.id);
     expect(post.mock.calls.map(([url]) => url)).toEqual(["/import/exchange/columns"]);
+  });
+
+  it("says both why Preview waits, with the file's exchange still to choose", async () => {
+    const twoExchanges = [...ONE_OF_EACH, ...MANY.filter((a) => a.exchange === "Kraken")];
+    const { user } = card({ ...COLUMNS, refused: REFUSAL }, twoExchanges);
+    await chosen(user, "Another exchange: match its columns", "Exchange CSV file");
+    const refusal = await screen.findByRole("alert");
+    const waiting = screen.getByText("Choose the exchange first.");
+    expect(screen.getByRole("button", { name: "Preview" }).getAttribute("aria-describedby"))
+      .toBe(`${waiting.id} ${refusal.id}`);
   });
 
   it("is refused for a mapping saved earlier too, whose columns it has", async () => {
