@@ -12,11 +12,12 @@ import { useLivePrice } from "../components/dashboard/useLivePrice";
 import { parseGainsAndLosses } from "../utils/format";
 import "../styles/dashboard.css";
 
-const GRID_TITLES = ["Portfolio Overview", "Current Bitcoin Price", "Realized Gains/Losses (Per-wallet FIFO)", "Income & Fees"];
+const GRID_TITLES = ["Portfolio Overview", "Current Bitcoin Price", "Realized Gains/Losses", "Income & Fees"];
 
 const Dashboard: React.FC = () => {
   const [balances, setBalances] = useState<AccountBalance[] | null>(null);
   const [averageBtcCostBasis, setAverageBtcCostBasis] = useState<number | null>(null);
+  const [averageCostFailed, setAverageCostFailed] = useState(false);
   const [gainsAndLosses, setGainsAndLosses] = useState<GainsAndLosses | null>(null);
 
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -68,9 +69,7 @@ const Dashboard: React.FC = () => {
       .then((res) => {
         setAverageBtcCostBasis(res.data.averageCostBasis);
       })
-      .catch(() => {
-        // No average cost: the overview keeps showing "Loading..."
-      });
+      .catch(() => setAverageCostFailed(true));
   }, []);
 
   useEffect(() => {
@@ -124,7 +123,8 @@ const Dashboard: React.FC = () => {
     <div className="dashboard">
       {unchosen ? <PriceSourceCard variant="first-run" /> : <HistoryQuestionCard />}
       <div className="dashboard-grid">
-        <PortfolioOverview balances={balances} averageCostBasis={averageBtcCostBasis} price={price} />
+        <PortfolioOverview balances={balances} averageCostBasis={averageBtcCostBasis}
+          averageCostFailed={averageCostFailed} price={price} />
         <BtcPriceCard price={price} blockHeight={blockHeight} />
         <RealizedGainsCard gains={gainsAndLosses} />
         <IncomeFeesCard gains={gainsAndLosses} price={price} />
