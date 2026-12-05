@@ -1590,7 +1590,10 @@ Set `KEY` to the key from AI-3, and use
   names, and "“Bought” is" already `Buy`; "What time zone are the file's
   times in?" on `Choose…`, under it "Most exchanges use UTC. A column
   named like 'Date (UTC)' says so, and a date that shows its own zone is
-  read in it."; "Still to answer: Date, Bitcoin amount, Time zone."; and
+  read in it."; "Still to answer: Date, Bitcoin amount, A completed row's
+  status, Time zone."; under "A completed row's status" the hint "Tick
+  each status that means a row completed: the rows of any other status
+  are left out. If every row counts, match no Status column."; and
   **Preview** off. Choose **Date** `When`, **Bitcoin
   amount** `Coins`, **Dollar amount (if any)** `Dollars`, **Fee (if any)**
   `Charge` and **Fee currency (if any)** `Charge In`; "“Withdrew” is"

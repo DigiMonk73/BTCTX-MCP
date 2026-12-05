@@ -114,7 +114,10 @@ test("another exchange's file: its columns matched, its questions answered, prev
   // "Type", "State" and "Ref" are guessed from their names; the rest the owner says, the time zone too
   await expect(card.getByLabel("Kind of row", { exact: true })).toHaveValue("Type");
   await expect(card.getByLabel("What time zone are the file's times in?")).toHaveValue("");
-  await expect(card.getByRole("status")).toHaveText("Still to answer: Date, Bitcoin amount, Time zone.");
+  // The Status column matched, its completed status is asked: none ticked would read every row (#1145)
+  await expect(card.getByRole("status")).toHaveText("Still to answer: Date, Bitcoin amount, A completed row's status, Time zone.");
+  await expect(card.getByText("Tick each status that means a row completed: the rows of any other status are left out. "
+    + "If every row counts, match no Status column.")).toBeVisible();
   await expect(card.getByRole("button", { name: "Preview" })).toBeDisabled();
   await card.getByLabel("Date", { exact: true }).selectOption("When");
   await card.getByLabel("Bitcoin amount", { exact: true }).selectOption("Coins");
@@ -125,6 +128,8 @@ test("another exchange's file: its columns matched, its questions answered, prev
   await card.getByLabel("Fee currency (if any)", { exact: true }).selectOption("Charge In");
   await card.getByLabel("“Bought” is").selectOption("buy");
   await card.getByLabel("“Withdrew” is").selectOption("send");
+  await expect(card.getByRole("status")).toHaveText(
+    "Still to answer: A completed row's status, A buy's fee, A send's network fee, Time zone.");
   await card.getByLabel("done", { exact: true }).check();
   await expect(card.getByRole("status")).toHaveText("Still to answer: A buy's fee, A send's network fee, Time zone.");
   await expect(card.getByRole("button", { name: "Preview" })).toBeDisabled();

@@ -30,9 +30,8 @@ All notable changes to BitcoinTX are documented in this file.
     under one id isn't read (a warning names each line; add the buy by
     hand), and a purchase Strike reversed is proposed as a buy, to
     untick. In **Swan's purchases file**, a move between Swan's own
-    custodians is proposed as a receive, to untick, and a pending
-    purchase is read unless "settled" is ticked as a completed row's
-    status; **Swan's withdrawals file** has no column for a row's
+    custodians is proposed as a receive, to untick; tick "settled" as a
+    completed row's status, and a pending purchase is left out; **Swan's withdrawals file** has no column for a row's
     kind, so match its Status column as the kind, with "completed" as
     a send, and Executed At as the date. **Coinbase's** fee is the fee
     column's alone, where the ready-made import worked it out from two
@@ -92,6 +91,16 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Fixed
 
+- **Matching an exchange's columns: a Status column now asks which
+  statuses mean a row completed** (#1145). With a Status column matched
+  and no status ticked, every row of the file was read, so a purchase
+  the exchange marked pending, failed or canceled was proposed like any
+  other. Preview and Save now wait until at least one status is ticked,
+  and "Still to answer" names it. If every row of a file counts, match
+  no Status column. A mapping you saved with a Status column and no
+  status ticked asks the same the next time you use it. Nothing already
+  in a ledger changes. If you imported a file this way, look through
+  that import's rows for any the exchange never completed.
 - **River's Account activity file is refused, and the import says which
   file to download** (#1130). River offers three CSV downloads, and
   BitcoinTX reads Bitcoin activity. The Account activity file has that

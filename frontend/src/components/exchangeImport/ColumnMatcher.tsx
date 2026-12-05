@@ -3,7 +3,9 @@
 // never where its rows go: the exchange and the wallet are chosen apart.
 
 import React from "react";
-import { STILL_TO_ANSWER_ID, reading, stillToAnswer, withKind, type Draft, type Role } from "../../utils/exchangeMapping";
+import {
+  STATUS_HINT, STATUS_QUESTION, STILL_TO_ANSWER_ID, reading, stillToAnswer, withKind, type Draft, type Role,
+} from "../../utils/exchangeMapping";
 import MatchColumns from "./MatchColumns";
 import MatchFormat from "./MatchFormat";
 import MatchKinds from "./MatchKinds";
@@ -44,7 +46,7 @@ const ColumnMatcher: React.FC<ColumnMatcherProps> = ({ file, draft, disabled, sa
           chosen={draft.btcAssets} disabled={disabled} onChange={(btcAssets) => onChange({ ...draft, btcAssets })} />
       )}
       {draft.columns.status && (
-        <MatchWords legend="A completed row's status" hint="The rows of any other status are left out; with none ticked, every row is read."
+        <MatchWords legend={STATUS_QUESTION} hint={STATUS_HINT}
           words={wordsOf("status")} chosen={draft.done} disabled={disabled} onChange={(done) => onChange({ ...draft, done })} />
       )}
       <MatchFormat draft={draft} read={reading(draft, file)} disabled={disabled}

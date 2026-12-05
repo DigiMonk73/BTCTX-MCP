@@ -43,6 +43,8 @@ NAME_TAKEN = "A mapping of yours already has that name."
 READY_MADE_NAME = "A ready-made mapping has that name."
 BUSY = "Not saved: BitcoinTX was busy saving something else. Try again."
 NO_MORE_IDS = "No new mapping can be saved here: its numbers are used up. Replace one of yours instead."
+STATUS_NOT_ASKED = ("The mapping can't be used: its Status column is matched, but no status is ticked as a completed "
+                    "row's. Tick each status that means a row completed, or match no Status column to read every row.")
 
 
 @dataclass(frozen=True)
@@ -283,8 +285,21 @@ def mapping_by_id(db: Session, mapping_id: str) -> Mapping:
     return from_own(mapping_id, own)
 
 
+def status_asked(own: OwnMapping) -> None:
+    """Refuse (422) a mapping of the owner's whose Status column is matched
+    with no status said to be a completed row's: it would read every row, a
+    pending or failed purchase as a buy, and nobody said so (#1145). A file
+    whose rows all count has no Status column matched. Checked where a
+    mapping is used or saved, never where the stored ones are read: one
+    saved before this rule stays listed, to be asked the question."""
+    if own.columns.status and not own.done:
+        raise HTTPException(status_code=422, detail=STATUS_NOT_ASKED)
+
+
 def from_own(mapping_id: str, own: OwnMapping) -> Mapping:
-    """The owner's mapping as the reader takes it: one name for each column."""
+    """The owner's mapping as the reader takes it: one name for each column;
+    refused (422) while its Status column has no completed status."""
+    status_asked(own)
     columns = own.columns
     return Mapping(
         id=mapping_id, name=own.name,
@@ -308,6 +323,7 @@ def save_mapping(db: Session, own: OwnMapping, mapping_id: str | None = None) ->
     install's saves never hand an id out twice, so a page holding a deleted
     one's id gets 404, not another mapping (a restore keeps the higher last
     id: kept_by_restore)."""
+    status_asked(own)
     if not take_write_lock(db):
         raise HTTPException(status_code=503, detail=BUSY)
     try:
