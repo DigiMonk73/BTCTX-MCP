@@ -125,6 +125,31 @@ All notable changes to BitcoinTX are documented in this file.
   sells, check that your River buys and sells are in the Transactions
   list. If they aren't, download River's Bitcoin activity file and
   import it: the rows already in your ledger are found and left out.
+- **A date written year first with slashes (2025/04/01) is read as year,
+  month, day, whatever the mapping says of its dates** (#1141). In
+  **Import from an exchange**, a mapping of your own answers **Dates are
+  written**: month first or day first. That answer is about one way of
+  writing a date, the one its choices show: 04/01/2025. With **Day
+  first**, a date written with its year first and slashes was read as
+  year/day/month, which nobody writes: 2025/04/01 was saved as 4 January
+  2025 instead of 1 April, and 2025/04/13 was refused ("isn't a date and
+  time BitcoinTX can read"). A date whose four-digit year comes first is
+  now year, month, day under either answer, as one written with dashes
+  (2025-04-01) always was. Every other date is read exactly as before,
+  and nothing already saved changes. Only a file whose dates are written
+  year first with slashes, read by a mapping set to day first, was
+  affected; River's import and the other ready-made ones never were. In
+  the column matcher since 2.0.0, for any tax year (`tax-figures`): a
+  wrong day can move a transaction's tax year, a sale's holding period
+  and the price a payout is valued at. **What to do:** if you imported
+  such a file with **Day first**, look at the dates of its transactions
+  in the Transactions list: one whose day is 12 or less was saved with
+  its day and month swapped, and one whose day is above 12 wasn't
+  imported at all. Correct each swapped date by editing its transaction,
+  then import the file again for the rows that were refused. Correct the
+  dates first: importing again before that would add each swapped row a
+  second time, since a row is known as already in the ledger by its kind,
+  amount and minute.
 - **The Dashboard no longer waits forever for the average cost** (#1133).
   When the server couldn't give Avg. Cost per BTC, Portfolio Overview
   showed "Loading..." for good. It now says "Couldn't load: reload the
