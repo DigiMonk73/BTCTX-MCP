@@ -98,9 +98,10 @@ All notable changes to BitcoinTX are documented in this file.
   other. Preview and Save now wait until at least one status is ticked,
   and "Still to answer" names it. If every row of a file counts, match
   no Status column. A mapping you saved with a Status column and no
-  status ticked asks the same the next time you use it. Nothing already
-  in a ledger changes. If you imported a file this way, look through
-  that import's rows for any the exchange never completed.
+  status ticked asks the same the next time you use it. This was so
+  since 2.0.0, for any tax year. Nothing already in a ledger changes. If
+  you imported a file this way, look through that import's rows for any
+  the exchange never completed.
 - **River's Account activity file is refused, and the import says which
   file to download** (#1130). River offers three CSV downloads, and
   BitcoinTX reads Bitcoin activity. The Account activity file has that
