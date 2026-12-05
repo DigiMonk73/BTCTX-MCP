@@ -350,10 +350,13 @@ _ENDS_WITH_TIME = re.compile(r"\d:\d{2}(:\d{2}(\.\d+)?)?$")
 _ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}T")
 _FRACTION = re.compile(r"(:\d{2})\.\d+")
 _TIMES = ("%H:%M:%S", "%H:%M", "%I:%M:%S %p", "%I:%M %p")
-_DAYS = ("%Y-%m-%d", "%Y/%m/%d", "%m/%d/%Y", "%b %d %Y", "%b %d, %Y", "%B %d %Y", "%B %d, %Y", "%d %b %Y")
+# The one date a mapping's day-first changes the reading of, and how it reads it. A date whose year comes
+# first is year, month, day under either answer: read day first, "2025/04/01" would be 4 January (#1141)
+_YEAR_LAST, _YEAR_LAST_DAY_FIRST = "%m/%d/%Y", "%d/%m/%Y"
+_DAYS = ("%Y-%m-%d", "%Y/%m/%d", _YEAR_LAST, "%b %d %Y", "%b %d, %Y", "%B %d %Y", "%B %d, %Y", "%d %b %Y")
 
 
-# The date a mapping's day-first is for: digits, a slash, digits, a slash, the year (_DAYS' "%m/%d/%Y")
+# The date a mapping's day-first is for: digits, a slash, digits, a slash, the year (_YEAR_LAST)
 _SLASHED_DAY = re.compile(r"(\d{1,2})/(\d{1,2})/\d{4}(?!\d)", re.ASCII)
 
 
@@ -418,7 +421,7 @@ def _zone_of(text: str) -> tuple[str, timedelta | None]:
 
 
 def _naive(text: str, day_first: bool) -> datetime | None:
-    days = tuple(d.replace("%m/%d", "%d/%m") for d in _DAYS) if day_first else _DAYS
+    days = tuple(_YEAR_LAST_DAY_FIRST if day == _YEAR_LAST else day for day in _DAYS) if day_first else _DAYS
     for day in days:
         for time in _TIMES:
             try:
