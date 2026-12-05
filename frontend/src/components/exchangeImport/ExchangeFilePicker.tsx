@@ -19,8 +19,8 @@ const ExchangeFilePicker: React.FC<ExchangeFilePickerProps> = ({ mappings, value
   const own = listed.filter((m) => !m.ready_made);
   const chosen = listed.find((m) => m.id === value);
   const hint = value === MATCH_COLUMNS
-    ? "Choose the file, then say which column holds what. Nothing is saved until you've checked the preview, and "
-      + "you can save the matching for next time."
+    ? "Choose the file, then say which column holds what. The file needs one row per transaction. Nothing is "
+      + "saved until you've checked the preview, and you can save the matching for next time."
     : chosen?.ready_made ? chosen.help : "Your own mapping. Choose the file to preview it, or to change the mapping.";
   return (
     <div className="field">

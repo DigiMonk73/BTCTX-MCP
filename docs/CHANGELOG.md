@@ -67,6 +67,10 @@ All notable changes to BitcoinTX are documented in this file.
     thousands mark, no `03/04/2025`) is saved as `1,234.56` and month
     first, as every mapping was before. Its saved answers show whenever
     it's used.
+  - The hint under **Other exchange CSV (match its columns)** says what
+    the file must be: "The file needs one row per transaction." The
+    StartOS package's instructions (step 6) say the same, as `README.md`
+    does.
   - One line on each screen says which import is which: the exchange
     import "adds transactions to the ledger you already have", and
     Data Management's import is "A fresh start: loads BitcoinTX's own
@@ -228,8 +232,9 @@ All notable changes to BitcoinTX are documented in this file.
   the owner now gives the date and, in our words, what was decided. A
   test keeps a quotation of the owner out of every tracked text file
   from now on. The released entries below, `docs/archive/` and
-  `docs/spec/` keep their words, and so does one comment in a released
-  version file of the StartOS package until the package's own review.
+  `docs/spec/` keep their words. The one comment in a released version
+  file of the StartOS package that quoted the owner is reworded the same
+  way, and `startos/AGENTS.md` now carries the rule (for #1132).
   `AGENTS.md`'s size limit goes from 12 KB to 12.5 KB to hold the rule.
   No app change.
 - **The owner's approval is recorded, not quoted, and a rollback pin is

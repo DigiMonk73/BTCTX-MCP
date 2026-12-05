@@ -1493,9 +1493,10 @@ Set `KEY` to the key from AI-3, and use
   ```
 
   **Exchange file** `Other exchange CSV (match its columns)`, with the hint
-  "Choose the file, then say which column holds what. Nothing is saved
-  until you've checked the preview, and you can save the matching for next
-  time."; choose the file ("Exchange CSV file"). Expect each column
+  "Choose the file, then say which column holds what. The file needs one
+  row per transaction. Nothing is saved until you've checked the preview,
+  and you can save the matching for next time."; choose the file
+  ("Exchange CSV file"). Expect each column
   already chosen from its name (**Date** `Date (UTC)`, **Kind of row**
   `Type`, **Bitcoin amount** `BTC`, **Dollar amount (if any)** `USD`,
   **Fee (if any)** `Fee`, **Fee currency (if any)** `Fee Currency`);

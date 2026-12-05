@@ -188,8 +188,8 @@ describe("the import's card", () => {
     const { user } = card();
     await user.selectOptions(screen.getByLabelText("Exchange file"),
       await screen.findByRole("option", { name: "Other exchange CSV (match its columns)" }));
-    expect(screen.getByText("Choose the file, then say which column holds what. Nothing is saved until you've "
-      + "checked the preview, and you can save the matching for next time.")).toBeTruthy();
+    expect(screen.getByText("Choose the file, then say which column holds what. The file needs one row per "
+      + "transaction. Nothing is saved until you've checked the preview, and you can save the matching for next time.")).toBeTruthy();
   });
 
   it("keeps Preview off until every question is answered, then sends the answers", async () => {
