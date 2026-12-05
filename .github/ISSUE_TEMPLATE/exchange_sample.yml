@@ -1,11 +1,11 @@
 name: Exchange export sample
-description: Share what your exchange's CSV export looks like, with made-up values, so its ready-made import can be checked against a real file.
+description: Share what your exchange's CSV export looks like, with made-up values, so a ready-made import for it can be checked against a real file and offered.
 labels: ["unconfirmed"]
 body:
   - type: markdown
     attributes:
       value: |
-        BitcoinTX's ready-made imports for Coinbase, Kraken, Strike, Swan and Cash App were built from each exchange's published format, not from a real export. A column read wrong is a wrong figure, and only someone who uses the exchange can show what its file really looks like.
+        BitcoinTX's ready-made imports for Coinbase, Kraken, Strike, Swan and Cash App were built from each exchange's published format, not from a real export, so the import screen doesn't offer them yet: until one is checked, a file with one row per transaction can be imported by matching its columns (Kraken's ledger, which writes a trade over two lines, can't be). A column read wrong is a wrong figure, and only someone who uses the exchange can show what its file really looks like.
 
         **Issues are public: never post your real file.** What helps is the file's *shape*: the header row exactly as the exchange wrote it, any lines above it with whatever is about you replaced (a name, an account number), and a few rows whose values you replaced with made-up ones written the same way. Keep how dates, times and numbers are written (`2025-03-01 14:05:09`, `1,234.56`, `0.00123456`), the words in the type or kind column, and blank cells. Replace every amount, price, date, address, transaction id, order id, account number, name and email.
 

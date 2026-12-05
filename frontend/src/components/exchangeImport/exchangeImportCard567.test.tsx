@@ -27,17 +27,17 @@ const COLUMNS = {
 function card() {
   vi.restoreAllMocks();
   // The saved mappings answer a moment after the card shows, as on a slow
-  // runner: the picker offers "Another exchange" only once they have (#660)
-  const mappings = { data: { mappings: [{ id: "river", name: "River", ready_made: true, help: "", checked: true }] } };
+  // runner: the picker offers another exchange's CSV only once they have (#660)
+  const mappings = { data: { mappings: [{ id: "river", name: "River", ready_made: true, help: "" }] } };
   vi.spyOn(api, "get").mockImplementation(() => new Promise((resolve) => { setTimeout(() => resolve(mappings), 50); }));
   vi.spyOn(api, "post").mockImplementation(async (url) => ({ data: url === "/import/exchange/columns" ? COLUMNS : PREVIEW }));
   render(<ToastProvider><RiverImport onPreviewShown={() => undefined} /></ToastProvider>);
   return userEvent.setup();
 }
 
-/** "Another exchange: match its columns", once the picker offers it. */
+/** "Other exchange CSV (match its columns)", once the picker offers it. */
 async function chooseAnotherExchange(user: ReturnType<typeof userEvent.setup>) {
-  const choice = "Another exchange: match its columns";
+  const choice = "Other exchange CSV (match its columns)";
   await screen.findByRole("option", { name: choice });
   await user.selectOptions(screen.getByLabelText("Exchange file"), choice);
 }
@@ -48,6 +48,7 @@ async function matchedAndPreviewed(user: ReturnType<typeof userEvent.setup>) {
   await user.upload(screen.getByLabelText("Exchange CSV file"), new File(["a"], "x.csv", { type: "text/csv" }));
   await user.selectOptions(await screen.findByLabelText("Date"), "When");
   await user.selectOptions(screen.getByLabelText("Bitcoin amount"), "Coins");
+  await user.selectOptions(screen.getByLabelText("What time zone are the file's times in?"), "UTC");
   await user.click(screen.getByRole("button", { name: "Preview" }));
   expect(await screen.findByRole("button", { name: "Import 1 Transaction(s)" })).toBeTruthy();
 }
@@ -100,6 +101,7 @@ describe("the import's card", () => {
     await user.selectOptions(await screen.findByLabelText("Date"), "When");
     await user.selectOptions(screen.getByLabelText("Bitcoin amount"), "Coins");
     await user.selectOptions(screen.getByLabelText("“Buy” is"), "leave out");
+    await user.selectOptions(screen.getByLabelText("What time zone are the file's times in?"), "UTC");
     await user.click(screen.getByRole("button", { name: "Preview" }));
     const sent = vi.mocked(api.post).mock.calls.find(([url]) => url === "/import/exchange/preview")!;
     expect(JSON.parse(String((sent[1] as FormData).get("mapping"))).kinds).toEqual({ Buy: "leave out", Sell: "sell" });

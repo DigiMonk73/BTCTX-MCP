@@ -35,7 +35,7 @@ function answered<T>(data: T): AxiosResponse<T> {
 beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(api, "get").mockResolvedValue(answered({ mappings: [
-    { id: "river", name: "River", ready_made: true, help: "", checked: true },
+    { id: "river", name: "River", ready_made: true, help: "" },
   ] }));
 });
 

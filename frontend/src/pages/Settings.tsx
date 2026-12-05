@@ -106,7 +106,7 @@ const Settings: React.FC = () => {
           <DataManagement {...section} />
         </SettingsSection>
         <SettingsSection {...props("river")} title="Import from an exchange"
-          summary="River's, Coinbase's, Kraken's, Strike's, Swan's, Cash App's or another exchange's file, with a preview before anything is saved">
+          summary="Add River's file, or another exchange's CSV whose columns you match, to your ledger, with a preview before anything is saved">
           <RiverImport onPreviewShown={setWide} book={accounts.book} />
         </SettingsSection>
         <SettingsSection {...props("backup")} title="Backup & Restore"

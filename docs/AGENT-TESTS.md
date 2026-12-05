@@ -1469,46 +1469,64 @@ Set `KEY` to the key from AI-3, and use
   `Kraken` 0.00030000 BTC; **Filter transactions** `Coldcard` shows only the
   Transfer. Preview the file again with the same choices: "3 already in
   ledger", "0 new"; **Cancel**.
-- **IMP-5** (from 2.0) A second exchange's file through the importer for
-  any exchange, into a ledger with rows: Kraken's made-up sample
-  `testdata/exchange_files/kraken_ledgers.csv` (the tested commit's: 20
-  rows of 2025 in Kraken's published "ledgers" format; times in UTC). In
-  **Import from an exchange**, **Exchange file** `Kraken`. Expect the hint
-  "kraken.com → profile icon → Documents → Create export → Ledgers, from
-  your first day to today, all assets, types and fields, CSV (a .zip
-  holds ledgers.csv).", the warning "Read as Kraken publishes its file,
-  not yet checked against a real one: check the preview's rows against
-  your file before you import them.", and the file's field "Kraken CSV
-  file". Choose
-  **Exchange** `Kraken` and **Wallet for sends and receives** `Coldcard`,
-  the file, then **Preview**. Expect "6 new", "0 already in ledger", "20
-  rows in file"; the note "Rows dated in tax year 2025 can change the
-  figures of that year and later ones you may already have filed:
-  BitcoinTX shows what changes, and asks, before it imports them." (none,
-  and no dialog below, if the walk runs in 2025); and "Warnings (8):":
-  - "Row 9 is Kraken's pending copy of a deposit or withdrawal (no txid),
-    whose completed row is read: left out."
-  - "Rows 2 and 21 move dollars, not bitcoin: left out."
-  - "Rows 12 and 13 move coins between Kraken's own balances (spot,
-    staking, earn): left out."
-  - "Rows 15 and 16 are ETH, not bitcoin (BitcoinTX tracks bitcoin only):
-    left out."
-  - "Rows 17 and 18 trade bitcoin for ETH: add each by hand (bitcoin given
-    up as a Withdrawal, purpose Spent, at its dollar value: a disposal,
-    IRS Notice 2014-21): left out."
-  - "Rows 19 and 20 are a withdrawal Kraken sent back (they add up to
-    nothing): left out."
-  - "Row 11: From your wallet, oldest coins first: you can choose the coins
-    after the import."
-  - "Row 14: 0.0000012345 BTC is rounded to 0.00000123 BTC: BitcoinTX
-    counts whole satoshis."
+- **IMP-5** (from 2.0.5) A second exchange's file through **Other exchange
+  CSV**, into a ledger with rows (#1131; until 2.0.4 the list had a
+  `Kraken` entry of its own, which read
+  `testdata/exchange_files/kraken_ledgers.csv` into the same six rows). In
+  **Import from an exchange**, expect the line "This adds transactions to
+  the ledger you already have. To start a new, empty ledger from
+  BitcoinTX's own CSV or its template, use Data Management." and **Exchange
+  file** listing only `River` and `Other exchange CSV (match its
+  columns)`: no Coinbase, Kraken, Strike, Swan or Cash App, since a
+  ready-made import is offered only once a real export has been checked
+  against it. Save this file as `kraken2025.csv` (six rows of 2025, times
+  in UTC):
 
-  The six rows: two Buys (rows 4 and 8) "→ Kraken BTC", each with the
-  **Bank** / **Kraken USD** toggle: row 4 **Bank** pressed (no earlier sale
-  has left Kraken dollars to pay it, #655), row 8 **Kraken USD** pressed (the
-  row-5 sale covers it); a Sell (row 5)
+  ```csv
+  Date (UTC),Type,BTC,USD,Fee,Fee Currency
+  2025-01-03 10:15:30,Buy,0.00500000,500.00,1.30,USD
+  2025-02-10 08:00:00,Sell,0.00200000,210.00,0.55,USD
+  2025-02-15 12:30:00,Buy,0.00098000,100.00,1.49,USD
+  2025-03-01 09:05:00,Withdrawal,0.00200000,,0.00001500,BTC
+  2025-03-05 18:45:00,Deposit,0.00100000,,,
+  2025-03-13 00:00:00,Reward,0.00000123,,,
+  ```
+
+  **Exchange file** `Other exchange CSV (match its columns)`, with the hint
+  "Choose the file, then say which column holds what. Nothing is saved
+  until you've checked the preview, and you can save the matching for next
+  time."; choose the file ("Exchange CSV file"). Expect each column
+  already chosen from its name (**Date** `Date (UTC)`, **Kind of row**
+  `Type`, **Bitcoin amount** `BTC`, **Dollar amount (if any)** `USD`,
+  **Fee (if any)** `Fee`, **Fee currency (if any)** `Fee Currency`);
+  "“Buy” is" `Buy` and "“Sell” is" `Sell`; "What time zone are the file's
+  times in?" on `UTC` with "Set from the column name" beside it; no
+  **Numbers are written** and no **Dates are written** (the file's own
+  values settle them); "Does a buy's dollar amount already include its
+  fee?" and "Does a sell's dollar amount already have its fee taken out?",
+  neither answer picked; "Still to answer: A buy's fee, A sell's fee.";
+  and **Preview** off. Choose "“Withdrawal” is" `Send out`, "“Deposit” is"
+  `Receive in` and "“Reward” is" `Reward (staking, mining, bonus)`: "Does a
+  send's bitcoin amount include the network fee?" appears, unanswered.
+  Answer the three `No, the fee is on top`, `No, the fee still comes out`
+  and `No, the fee is on top`: the "Still to answer" line goes.
+  **Mapping's name** `Kraken`, **Save this mapping**: the toast "Saved
+  “Kraken”." (a mapping of yours may have the name of a ready-made one the
+  list doesn't offer). Choose **Exchange** `Kraken` and **Wallet for sends
+  and receives** `Coldcard`, then **Preview**. Expect "6 new", "0 already
+  in ledger", "6 rows in file"; the note "Rows dated in tax year 2025 can
+  change the figures of that year and later ones you may already have
+  filed: BitcoinTX shows what changes, and asks, before it imports them."
+  (none, and no dialog below, if the walk runs in 2025); and "Warnings
+  (1):", "Row 6: From your wallet, oldest coins first: you can choose the
+  coins after the import."
+
+  The six rows: two Buys (rows 2 and 4) "→ Kraken BTC", each with the
+  **Bank** / **Kraken USD** toggle: row 2 **Bank** pressed (no earlier sale
+  has left Kraken dollars to pay it, #655), row 4 **Kraken USD** pressed (the
+  row-3 sale covers it); a Sell (row 3)
   "Kraken BTC → Kraken USD"; two Transfers, "Kraken BTC → Coldcard" (row
-  10) and "Coldcard → Kraken BTC" (row 11); a Reward Deposit (row 14)
+  5) and "Coldcard → Kraken BTC" (row 6); a Reward Deposit (row 7)
   "External → Kraken BTC". Leave them as they are. **Import 6
   Transaction(s)**: the confirm "Import 6 transaction(s) from Kraken into
   your ledger?", then the past-year dialog, "This changes the figures of
@@ -1564,19 +1582,25 @@ Set `KEY` to the key from AI-3, and use
   2025-04-04 09:00,Bought,0.01000000,"1,010.00",10.00,USD,r-4,waiting
   ```
 
-  **Exchange file** `Another exchange: match its columns`, with the hint
-  "Choose the file, then say which of its columns holds what: you can save
-  it for next time."; choose the file ("Exchange CSV file"). Expect the
+  **Exchange file** `Other exchange CSV (match its columns)`; choose the
+  file ("Exchange CSV file"). Expect the
   table "The file's first rows" with its three rows, captioned "Row 2 of
   the file names its columns."; **Kind of row** `Type`, **Status (if
   any)** `State` and **Row id (if any)** `Ref` already chosen from their
-  names, and "“Bought” is" already `Buy`; "Still to match: Date, Bitcoin
-  amount."; and **Preview** off. Choose **Date** `When`, **Bitcoin
+  names, and "“Bought” is" already `Buy`; "What time zone are the file's
+  times in?" on `Choose…`, under it "Most exchanges use UTC. A column
+  named like 'Date (UTC)' says so, and a date that shows its own zone is
+  read in it."; "Still to answer: Date, Bitcoin amount, Time zone."; and
+  **Preview** off. Choose **Date** `When`, **Bitcoin
   amount** `Coins`, **Dollar amount (if any)** `Dollars`, **Fee (if any)**
   `Charge` and **Fee currency (if any)** `Charge In`; "“Withdrew” is"
   `Send out`; under "A completed row's status" tick
-  `done`; tick "A buy's dollars include its fee (the total paid)". Expect
-  the "Still to match" line gone. With **Exchange** `Kraken` and **Wallet
+  `done`. Expect "Still to answer: A buy's fee, A send's network fee, Time
+  zone." and **Preview** still off. Answer "Does a buy's dollar amount
+  already include its fee?" `Yes, it's the total I paid` and "Does a
+  send's bitcoin amount include the network fee?" `No, the fee is on top`,
+  and choose the time zone `UTC`. Expect
+  the "Still to answer" line gone. With **Exchange** `Kraken` and **Wallet
   for sends and receives** `Coldcard`, **Preview**: "3 rows in file", "2
   new", the warning "Row 5 is waiting, not completed: left out.", a Buy
   of 0.01 BTC "→ Kraken BTC" and a Transfer of 0.002 BTC "Kraken BTC →
@@ -1602,9 +1626,7 @@ Set `KEY` to the key from AI-3, and use
 - **IMP-7** Preview a CSV that isn't the chosen exchange's, for example
   `date,type,amount` plus one row. With **Exchange file** `River`, expect
   "This does not look like a River bitcoin-activity CSV. Missing columns:
-  …"; with `Kraken`, "This does not look like a file for “Kraken”. Missing
-  columns: txid, refid, time, asset, fee" (no row number: it's the file's
-  header). Nothing is saved.
+  …" (no row number: it's the file's header). Nothing is saved.
 - **IMP-7b** Preview River's Account activity file (#1130): a CSV whose
   first line is `Date,Reference Code,Transaction Type,Sent Amount,Sent
   Currency,Received Amount,Received Currency,Fee Amount,Fee Currency,Total
@@ -1614,13 +1636,13 @@ Set `KEY` to the key from AI-3, and use
   only "This is River's Account activity file. BitcoinTX reads the Bitcoin
   activity file instead: on river.com, open Documents, make a custom
   statement, and choose Bitcoin activity as the document type.", with no
-  row listed. With `Another exchange: match its columns`, expect the same
+  row listed. With `Other exchange CSV (match its columns)`, expect the same
   sentence on the card as soon as the file is chosen, no columns to match,
   and **Preview** greyed out. Nothing is saved.
 - **BAK-4** Restore BAK-2's backup again, which removes the rows IMP-4 to
   IMP-6 imported. Expect every golden figure, Coldcard and Kraken at $0.00
-  and 0.00000000 BTC, and **Exchange file** still listing `Example
-  Exchange` under "Your mappings": a restore keeps the mappings saved
+  and 0.00000000 BTC, and **Exchange file** still listing `Kraken` and
+  `Example Exchange` under "Your mappings": a restore keeps the mappings saved
   since the backup, beside the backup's own (it had none), while it takes
   the backup's rows (#656).
 
@@ -2422,9 +2444,13 @@ page's pictures".
 
 Not part of an agent's walk. B5b built every ready-made mapping but
 River's (Coinbase, Kraken, Strike, Swan's two, Cash App) from its
-exchange's published format, never from a real export, and the screen
-says so ("… not yet checked against a real one: check the preview's rows
-against your file before you import them."). Before 2.0's release, anyone
+exchange's published format, never from a real export. From 2.0.5 the
+screen offers none of them (#1131): each keeps its code and its tests,
+and comes back to **Exchange file** only once a real export has passed
+MAP-1 (its `checked` in `backend/services/exchange_mappings.py`, with the
+owner's OK). Until then a file with one row per transaction and a column
+for its kind is imported through **Other exchange CSV (match its
+columns)**; Kraken's ledger (a trade over two lines) can't be. Anyone
 who holds a real export of one of them runs MAP-1 for it, on a test
 install only (the Preview app through `desktop/run-test-build.sh`, a
 throwaway Docker container or the VM), never on their own ledger. The
@@ -2437,10 +2463,14 @@ what goes), for the exchange's test file here to be rebuilt from. It asks
 the tester to agree to the one line it writes as it is, the column names,
 and the tester reads the copy before sharing it.
 
-- **MAP-1** For each mapping a tester can check: Settings, open **Import
-  from an exchange**, **Exchange file** that exchange, the file,
-  **Preview**. Expect:
-  - "N rows in file" equal to the file's data rows, and every row either
+- **MAP-1** For each mapping a tester can check: the mapping isn't in
+  **Exchange file**, so the file is previewed by the mapping's id
+  (`coinbase`, `kraken`, `strike`, `swan`, `swan-withdrawals`,
+  `cash-app`), logged in: `curl --cacert ca.crt -s -b jar -F
+  mapping_id=<id> -F file=@<the file> $API/import/exchange/preview`. Its
+  answer lists the rows read (`proposals`), the `warnings` and
+  `total_rows`. Expect:
+  - `total_rows` equal to the file's data rows, and every row either
     in the preview or named in a warning with its reason ("Row … : left
     out.");
   - each previewed row as the file means it: its date and time (Kraken's,

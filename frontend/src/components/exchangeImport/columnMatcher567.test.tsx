@@ -2,7 +2,7 @@
 // B5b (#567): the column matcher for another exchange's file. It shows each
 // column the importer reads, the file's words for a kind of row with what
 // each means, and how the file writes its times, dollars and numbers; it
-// says what's still to match, and saves the mapping once it has a name.
+// says what's still to answer, and saves the mapping once it has a name.
 import "../../test/setup";
 import React, { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -30,14 +30,16 @@ const Matcher: React.FC<{ start?: Draft; onSave?: (draft: Draft) => void; seen?:
 };
 
 describe("ColumnMatcher", () => {
-  it("says what's still to match, and saves only once nothing is", () => {
+  it("says what's still to answer, and saves only once nothing is", () => {
     const save = vi.fn();
     render(<Matcher onSave={save} />);
-    expect(screen.getByRole("status").textContent).toBe("Still to match: Date, Bitcoin amount.");
+    expect(screen.getByRole("status").textContent).toBe("Still to answer: Date, Bitcoin amount, Time zone.");
     fireEvent.change(screen.getByLabelText("Date"), { target: { value: "When" } });
     fireEvent.change(screen.getByLabelText("Bitcoin amount"), { target: { value: "Coins" } });
-    expect(screen.getByRole("status").textContent).toBe("Still to match: What each kind of row is.");
+    expect(screen.getByRole("status").textContent).toBe("Still to answer: What each kind of row is, Time zone.");
     fireEvent.change(screen.getByLabelText("“Bought” is"), { target: { value: "buy" } });
+    expect(screen.getByRole("status").textContent).toBe("Still to answer: Time zone.");
+    fireEvent.change(screen.getByLabelText("What time zone are the file's times in?"), { target: { value: "UTC" } });
     expect(screen.queryByRole("status")).toBeNull();
     const button = screen.getByRole("button", { name: "Save this mapping" }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
@@ -64,13 +66,11 @@ describe("ColumnMatcher", () => {
     expect(seen.mock.lastCall?.[0].done).toEqual(["done"]);
   });
 
-  it("says how the file writes its dollars and times", () => {
+  it("takes the file's zone as the owner says it", () => {
     const seen = vi.fn();
     render(<Matcher seen={seen} />);
-    fireEvent.click(screen.getByLabelText("A buy's dollars include its fee (the total paid)"));
-    fireEvent.click(screen.getByLabelText("A sell's dollars are after its fee (what arrived)"));
-    fireEvent.change(screen.getByLabelText("The file's times are in"), { target: { value: "America/Chicago" } });
-    expect(seen.mock.lastCall?.[0]).toMatchObject({ buyAfterFee: true, sellAfterFee: true, zone: "America/Chicago" });
+    fireEvent.change(screen.getByLabelText("What time zone are the file's times in?"), { target: { value: "America/Chicago" } });
+    expect(seen.mock.lastCall?.[0]).toMatchObject({ zone: "America/Chicago" });
   });
 
   it("shows the file's first rows under its header", () => {

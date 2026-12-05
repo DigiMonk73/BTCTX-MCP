@@ -48,7 +48,7 @@ describe("ColumnMatcher, a column named twice", () => {
   it("says nothing for a file that names each column once, or an answer without the list", () => {
     render(matcher({ ...FILE, columns: ["When", "Type", "Coins"], twice: undefined }));
     expect(screen.getAllByRole("status").map((note) => note.textContent)).toEqual([
-      "Still to match: Date, Kind of row, Bitcoin amount.",
+      "Still to answer: Date, Kind of row, Bitcoin amount, Time zone.",
     ]);
   });
 });

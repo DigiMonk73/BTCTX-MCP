@@ -64,10 +64,11 @@ RIVER_REQUIRED_COLUMNS = {
 
 # River's Account activity CSV has those eight columns and thirteen of its
 # own (River's help page "How do I download my account activity?"). It
-# says a row's kind in Transaction Type and leaves Tag blank but for
-# interest, so read by Tag its buys and sells would be left out (#1130):
-# no import reads it. It is known by all 21 names together (the owner,
-# 2026-12-04): fewer are common words another exchange's file has too, and
+# says a row's kind in Transaction Type; its Tag is one of five (Mining,
+# Withdrawal, Income, Interest, Rewards: River's list) and never a buy's
+# or a sell's, so read by Tag its buys and sells would be left out
+# (#1130): no import reads it. It is known by all 21 names together (the
+# owner, 2026-12-04): fewer are common words another exchange's file has too, and
 # a looser rule takes a file that reads correctly for this one. So an
 # Account activity file with a column renamed or removed isn't known, and
 # is read as any file is.

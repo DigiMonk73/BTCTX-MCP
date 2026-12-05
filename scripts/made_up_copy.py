@@ -9,8 +9,8 @@ value that is about you replaced.
     python3 scripts/made_up_copy.py export.csv --keep "Bitcoin Payment"
 
 BitcoinTX's ready-made imports for Coinbase, Kraken, Strike, Swan and Cash
-App were built from each exchange's published format and are marked "not
-yet checked" until one has met a real export. A real export never leaves
+App were built from each exchange's published format, and the screen
+offers none of them until it has met a real export (#1131). A real export never leaves
 its owner's computer (docs/AGENT-TESTS.md, "MAP"), so this writes a copy
 that can: run it where the file is, read the copy, and share the copy
 (the "Exchange export sample" issue form). It reads one file and writes

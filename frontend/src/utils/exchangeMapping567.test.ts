@@ -1,10 +1,14 @@
 // B5b (#567): matching another exchange's columns, the owner's own mapping.
 import { describe, expect, it } from "vitest";
 import {
-  draftFrom, emptyDraft, guessColumns, guessKinds, kindOf, mappingFrom, missingRoles, ROLES, withKind, type Draft,
+  draftFrom, emptyDraft, guessColumns, guessKinds, kindOf, mappingFrom, ROLES, stillToAnswer, withKind, type Draft,
 } from "./exchangeMapping";
 
 const COLUMNS = ["When", "Type", "Coins", "Dollars", "Charge", "Charge In", "Ref", "State"];
+// A file whose cells settle how it writes its numbers, and whose dates no order changes
+const FILE: FileColumnsResponse = {
+  header_row: 1, columns: COLUMNS, samples: [], values: {}, numbers: { Coins: "point", Dollars: "point" },
+};
 
 describe("guessColumns", () => {
   it("guesses a column by its usual names, never two roles from one column", () => {
@@ -50,11 +54,13 @@ describe("mappingFrom", () => {
     kinds: { Bought: "buy", Sold: "sell", Withdrew: "send", Card: "" },
     zone: "America/Chicago",
     buyAfterFee: true,
+    sellAfterFee: false,
+    sendFeeIncluded: false,
     done: ["done"],
   };
 
   it("sends only the columns chosen and the words given a kind", () => {
-    expect(mappingFrom(draft)).toEqual({
+    expect(mappingFrom(draft, FILE)).toEqual({
       name: "Example Exchange",
       columns: { date: "When", kind: "Type", btc: "Coins", usd: "Dollars", fee: "Charge", fee_currency: "Charge In",
         status: "State" },
@@ -70,20 +76,21 @@ describe("mappingFrom", () => {
   });
 
   it("is the draft it was made from, read back", () => {
-    expect(mappingFrom(draftFrom(mappingFrom(draft)))).toEqual(mappingFrom(draft));
+    expect(mappingFrom(draftFrom(mappingFrom(draft, FILE)), FILE)).toEqual(mappingFrom(draft, FILE));
   });
 });
 
-describe("missingRoles", () => {
-  it("names the columns a mapping needs before it can read a file", () => {
-    expect(missingRoles(emptyDraft()).map((r) => r.label)).toEqual(["Date", "Kind of row", "Bitcoin amount"]);
+describe("stillToAnswer", () => {
+  it("names the columns a mapping needs before it can read a file, then the file's zone (#1131)", () => {
+    expect(stillToAnswer(emptyDraft(), FILE)).toEqual(["Date", "Kind of row", "Bitcoin amount", "Time zone"]);
     const draft: Draft = { ...emptyDraft(), columns: { date: "When", kind: "Type", btc: "Coins" }, kinds: { Bought: "buy" } };
-    expect(missingRoles(draft)).toEqual([]);
+    expect(stillToAnswer(draft, FILE)).toEqual(["Time zone"]);
+    expect(stillToAnswer({ ...draft, zone: "UTC" }, FILE)).toEqual([]);
   });
 
   it("asks for at least one word read as a kind", () => {
-    const draft = { ...emptyDraft(), columns: { date: "When", kind: "Type", btc: "Coins" } };
-    expect(missingRoles(draft).map((r) => r.label)).toEqual(["What each kind of row is"]);
+    const draft = { ...emptyDraft(), zone: "UTC", columns: { date: "When", kind: "Type", btc: "Coins" } };
+    expect(stillToAnswer(draft, FILE)).toEqual(["What each kind of row is"]);
   });
 
   it("lists every role with a label the matcher shows", () => {
