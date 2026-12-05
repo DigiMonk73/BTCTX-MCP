@@ -264,11 +264,11 @@ def test_a_row_saved_on_a_swapped_day_isnt_known_as_the_files_row(swapped):
 
 
 def test_the_swapped_rows_deleted_the_file_imports_as_into_an_empty_ledger(emptied_ledger):
-    """The repair the release notes give: the rows saved on swapped days
-    deleted, a sale before the buy its coins came from, the file imported
-    again. The ledger is then the one a first import of the file gives:
-    each row at its own moment, the payout at its own day's price, the
-    sale long-term."""
+    """The repair the release notes give: every transaction that import
+    saved deleted, also the one whose date looks right, the newest first,
+    then the file imported again. The ledger is then the one a first import
+    of the file gives: each row at its own moment, the payout at its own
+    day's price, the sale long-term."""
     assert save(emptied_ledger, preview(emptied_ledger, THE_FILE, INTEREST)) == 5
     fresh = ledger(emptied_ledger)
     assert [(t["type"], t["holding_period"], t["realized_gain_usd"]) for t in fresh if t["type"] == "Sell"] == [
@@ -282,12 +282,12 @@ def test_the_swapped_rows_deleted_the_file_imports_as_into_an_empty_ledger(empti
     refused = delete(emptied_ledger, "2024-11-02")  # the buy, while its coins' sale stands
     assert refused.status_code == 400 and "later transactions depend on this one" in refused.json()["detail"]
     assert ledger(emptied_ledger) == as_saved
-    for day in ("2025-05-03", "2024-11-02", "2025-03-02"):  # the sale, then the buy and the payout
+    for day in ("2025-05-05", "2025-05-03", "2025-03-02", "2024-11-02"):  # the newest first
         assert delete(emptied_ledger, day).status_code == 204
 
     again = preview(emptied_ledger, THE_FILE, INTEREST)
-    assert again["errors"] == [] and [p["status"] for p in again["proposals"]] == ["new", "new", "new", "matched", "new"]
-    assert save(emptied_ledger, again) == 4
+    assert again["errors"] == [] and [p["status"] for p in again["proposals"]] == ["new"] * 5
+    assert save(emptied_ledger, again) == 5
     assert ledger(emptied_ledger) == fresh
 
 
@@ -298,7 +298,7 @@ def test_a_transaction_entered_since_that_spends_those_coins_keeps_them_from_bei
     names its day and changes nothing."""
     typed = swapped.post("/api/transactions", json={
         "type": "Sell", "timestamp": "2025-06-01T12:00:00Z", "from_account_id": 4, "to_account_id": 3,
-        "amount": "0.003", "proceeds_usd": "330.00", "fee_amount": "0", "fee_currency": "USD"})
+        "amount": "0.003", "gross_proceeds_usd": "330.00", "fee_amount": "0", "fee_currency": "USD"})
     assert typed.status_code in (200, 201), typed.text
     before = ledger(swapped)
     refused = delete(swapped, "2025-03-02")  # the payout, whose coins the typed sale takes
@@ -329,7 +329,7 @@ TYPED_FILE = [
     "2025/01/13 10:00,Sold,0.01000000,900.00",  # refused, so typed in by hand
 ]
 TYPED_SALE = {"type": "Sell", "timestamp": "2025-01-13T10:00:00Z", "from_account_id": 4, "to_account_id": 3,
-              "amount": "0.01", "proceeds_usd": "900.00", "fee_amount": "0", "fee_currency": "USD"}
+              "amount": "0.01", "gross_proceeds_usd": "900.00", "fee_amount": "0", "fee_currency": "USD"}
 
 
 def typed_in(client) -> int:
