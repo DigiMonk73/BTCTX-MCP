@@ -131,27 +131,36 @@ All notable changes to BitcoinTX are documented in this file.
   written**: month first or day first. That answer is about one way of
   writing a date, the one its choices show: 04/01/2025. With **Day
   first**, a date written with its year first and slashes was read as
-  year/day/month, which nobody writes: 2025/04/01 was saved as 4 January
-  2025 instead of 1 April, and 2025/04/13 was refused ("isn't a date and
-  time BitcoinTX can read"). A date whose four-digit year comes first is
-  now year, month, day under either answer, as one written with dashes
-  (2025-04-01) always was. Every other date is read exactly as before,
-  and nothing already saved changes. Only a file whose dates are written
-  year first with slashes, read by a mapping set to day first, was
-  affected; River's import and the other ready-made ones never were. In
-  the column matcher since 2.0.0, for any tax year (`tax-figures`): the
-  year was always read right, so a transaction stayed in its tax year,
-  but a wrong day can turn a long-term sale into a short-term one (or
-  the other way), change which coins a sale takes and the price a payout
-  is valued at. **What to do:** if you imported
-  such a file with **Day first**, look at the dates of its transactions
-  in the Transactions list: one whose day is 12 or less was saved with
-  its day and month swapped, and one whose day is above 12 wasn't
-  imported at all. Correct each swapped date by editing its transaction,
-  then import the file again for the rows that were refused. Correct the
-  dates first: importing again before that would add each swapped row a
-  second time, since a row is known as already in the ledger by its kind,
-  amount and minute.
+  year/day/month, which no exchange we know of writes: 2025/04/01 was
+  saved as 4 January 2025 instead of 1 April, and 2025/04/13 was refused
+  ("isn't a date and time BitcoinTX can read"). A date whose four-digit
+  year comes first is now year, month, day under either answer, as one
+  written with dashes (2025-04-01) always was. Every other date is read
+  exactly as before, and nothing already saved changes. Only a file
+  whose dates are written year first with slashes, read by a mapping set
+  to day first, was affected; River's import and the other ready-made
+  ones never were. A file that really writes its dates year/day/month
+  is no longer read by **Day first**: a day above 12 is refused, and the
+  rest are read as year, month, day. In the column matcher since 2.0.0,
+  for any tax year (`tax-figures`): the year was always read right, so a
+  transaction stayed in its tax year, but a wrong day can turn a
+  long-term sale into a short-term one (or the other way), change which
+  coins a sale takes and the price a payout is valued at.
+  **What to do:** if you imported such a file with **Day first**, go
+  through the file beside the Transactions list. A row whose day is 13
+  or more wasn't imported. A row whose day is 12 or less was saved with
+  its day and month swapped (2025/04/01 as 4 January), unless the two
+  are the same number. Correct each swapped date by editing its
+  transaction; if a change is refused because the bitcoin isn't there
+  yet on that date, correct the buy or the receive it came from first.
+  For interest, a reward, income or a rebate that BitcoinTX valued from
+  the price, also clear **Cost Basis (USD)** when you correct the date:
+  left as it is, it keeps the wrong day's price; blank, it is filled in
+  from the right day's. Then import the file again: the rows that
+  weren't imported come in, and the corrected ones are found and left
+  out. Correct the dates first: importing again before that would add
+  each swapped row a second time, since a row is known as already in the
+  ledger by its kind, amount and minute.
 - **The Dashboard no longer waits forever for the average cost** (#1133).
   When the server couldn't give Avg. Cost per BTC, Portfolio Overview
   showed "Loading..." for good. It now says "Couldn't load: reload the

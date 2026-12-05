@@ -2,9 +2,11 @@
 A date whose four-digit year comes first is year, month, day, whatever a
 mapping says of its dates (#1141). "Day first" is an answer about one way
 of writing a date, the one its choice shows on screen: digits, a slash,
-digits, a slash, the year ("04/01/2025"). Read by it, "2025/04/01" was
-year/day/month: 4 January in the ledger, and "2025/04/13" refused. A
-wrong day moves a row's tax year, its holding period and a payout's price.
+digits, a slash, the year ("04/01/2025"). Applied to "2025/04/01" it would
+give year/day/month, which no exchange writes: 4 January for 1 April, and
+no reading at all for a day above 12. The year is never in doubt, so a row
+stays in its tax year; a wrong day changes a sale's holding period, the
+coins it takes and the price a payout is valued at.
 
 All rows are synthetic.
 """
@@ -28,9 +30,18 @@ MAPPING = {
 }
 
 
+KEYS = ("row_number", "date", "type", "amount", "from_account", "to_account", "cost_basis_usd", "proceeds_usd",
+        "fee_amount", "fee_currency", "source", "purpose")
+
+
+def price(day) -> float:
+    """Each day its own price, so a payout's value says which day it was valued on."""
+    return 1000.0 * day.month + day.day
+
+
 @pytest.fixture(autouse=True)
 def _no_network(monkeypatch):
-    stub_daily_prices(monkeypatch, lambda day: 100000.0)
+    stub_daily_prices(monkeypatch, price)
 
 
 @pytest.fixture
@@ -40,12 +51,24 @@ def client(auth_client):
     return auth_client
 
 
-def preview(client, rows: list[str], mapping: dict) -> dict:
-    content = ("\n".join([HEADER, *rows]) + "\n").encode()
-    r = client.post("/api/import/exchange/preview", data={"mapping": json.dumps(mapping)},
-                    files={"file": ("f.csv", io.BytesIO(content), "text/csv")})
+def preview(client, rows: list[str], mapping: dict | None = None, header: str = HEADER, mapping_id: str | None = None) -> dict:
+    content = ("\n".join([header, *rows]) + "\n").encode()
+    data = {"mapping_id": mapping_id} if mapping_id else {"mapping": json.dumps(mapping or MAPPING)}
+    r = client.post("/api/import/exchange/preview", data=data, files={"file": ("f.csv", io.BytesIO(content), "text/csv")})
     assert r.status_code == 200, r.text
     return r.json()
+
+
+def save(client, answer: dict) -> int:
+    """The preview's new rows saved, as the screen sends them; how many were."""
+    rows = [{key: proposal[key] for key in KEYS} for proposal in answer["proposals"] if proposal["status"] == "new"]
+    r = client.post("/api/import/exchange/execute", json={"rows": rows})
+    assert r.status_code == 200, r.text
+    return r.json()["imported_count"]
+
+
+def days_and_statuses(answer: dict) -> list[tuple[str, str]]:
+    return [(proposal["date"][:10], proposal["status"]) for proposal in answer["proposals"]]
 
 
 @pytest.mark.parametrize("text, expected", [
@@ -130,17 +153,13 @@ def test_a_day_first_mapping_previews_a_year_first_file_on_its_days(client):
 
 
 def test_a_sale_held_over_a_year_is_long_term_once_saved(emptied_ledger):
-    """What the wrong days cost: bought 11 February 2024 and sold 5 March
-    2025, read as 2 November and 3 May, the sale was short-term."""
+    """Bought 11 February 2024 and sold 5 March 2025: over a year. With
+    each day and month swapped, 2 November to 3 May, it would be short-term."""
     answer = preview(emptied_ledger, [
         "2024/02/11 10:00,Bought,0.01000000,500.00",
         "2025/03/05 10:00,Sold,0.01000000,900.00",
     ], MAPPING)
-    keys = ("row_number", "date", "type", "amount", "from_account", "to_account", "cost_basis_usd", "proceeds_usd",
-            "fee_amount", "fee_currency", "source", "purpose")
-    rows = [{key: proposal[key] for key in keys} for proposal in answer["proposals"]]
-    saved = emptied_ledger.post("/api/import/exchange/execute", json={"rows": rows})
-    assert saved.status_code == 200 and saved.json()["imported_count"] == 2, saved.text
+    assert save(emptied_ledger, answer) == 2
     sale = next(t for t in emptied_ledger.get("/api/transactions").json() if t["type"] == "Sell")
     assert (sale["timestamp"], sale["holding_period"], sale["realized_gain_usd"]) == ("2025-03-05T10:00:00Z", "LONG", "400.00")
 
@@ -160,3 +179,94 @@ def test_a_day_first_mapping_still_reads_its_own_dates_beside_a_year_first_one(c
     ], MAPPING)
     assert answer["errors"] == []
     assert [p["date"][:16] for p in answer["proposals"]] == ["2025-01-04T09:00", "2025-04-13T09:00", "2025-04-14T09:00"]
+
+
+@pytest.mark.parametrize("zone, expected", [
+    ("America/Chicago", datetime(2025, 4, 1, 15, tzinfo=UTC)),  # 10:00 CDT
+    ("Europe/Berlin", datetime(2025, 4, 1, 8, tzinfo=UTC)),
+])
+def test_a_year_first_date_in_the_mappings_zone(zone, expected):
+    assert read_moment("2025/04/01 10:00", zone, day_first=True) == read_moment("2025/04/01 10:00", zone) == expected
+
+
+def test_a_year_first_date_with_its_time_in_another_column(client):
+    mapping = {**MAPPING, "columns": {**MAPPING["columns"], "date": "Day", "time": "Clock"}}
+    answer = preview(client, ["2025/04/01,09:00,Bought,0.01000000,1000.00", "2025/04/13,09:00,Bought,0.01000000,1000.00"],
+                     mapping, header="Day,Clock,Type,Coins,Dollars")
+    assert answer["errors"] == []
+    assert [p["date"][:16] for p in answer["proposals"]] == ["2025-04-01T09:00", "2025-04-13T09:00"]
+
+
+def test_a_saved_day_first_mapping_reads_a_year_first_file_on_its_days(client):
+    """A mapping saved with "Day first" keeps that answer for every file it
+    reads: its year-first dates are read right without saving it again."""
+    made = client.post("/api/import/exchange/mappings", json={**MAPPING, "name": "Year First Exchange"})
+    assert made.status_code == 200, made.text
+    try:
+        answer = preview(client, ["2025/04/01 09:00,Bought,0.01000000,1000.00",
+                                  "2025/04/13 09:00,Bought,0.01000000,1000.00"], mapping_id=made.json()["id"])
+    finally:
+        assert client.delete(f"/api/import/exchange/mappings/{made.json()['id']}").status_code == 204
+    assert (answer["errors"], days_and_statuses(answer)) == ([], [("2025-04-01", "new"), ("2025-04-13", "new")])
+
+
+# A ledger a year-first file was imported into with its days and months swapped, and the file again
+
+THE_FILE = [
+    "2025/04/01 09:00,Bought,0.01000000,1000.00",  # in the ledger on 4 January
+    "2025/03/02 09:00,Interest,0.00010000,",  # in the ledger on 3 February, valued at that day's price
+    "2025/05/05 09:00,Bought,0.01000000,1000.00",  # its day and month the same number: on its own day
+    "2025/04/13 09:00,Bought,0.01000000,1000.00",  # never saved: no month 13
+]
+WITH_DAYS_SWAPPED = [
+    "2025-01-04 09:00,Bought,0.01000000,1000.00",
+    "2025-02-03 09:00,Interest,0.00010000,",
+    "2025-05-05 09:00,Bought,0.01000000,1000.00",
+]
+INTEREST = {**MAPPING, "kinds": {**MAPPING["kinds"], "Interest": "interest"}}
+
+
+@pytest.fixture
+def swapped(emptied_ledger):
+    """The shared ledger holding the file's rows on their swapped days."""
+    assert save(emptied_ledger, preview(emptied_ledger, WITH_DAYS_SWAPPED, INTEREST)) == 3
+    return emptied_ledger
+
+
+def saved_on(client, day: str) -> dict:
+    return next(t for t in client.get("/api/transactions").json() if t["timestamp"].startswith(day))
+
+
+def corrected(client, day: str, to: str, **more) -> dict:
+    r = client.put(f"/api/transactions/{saved_on(client, day)['id']}", json={"timestamp": f"{to}T09:00:00Z", **more})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_a_row_saved_on_a_swapped_day_isnt_known_as_the_files_row(swapped):
+    """The duplicate check knows a row by its kind, amount and minute
+    (#253): a row in the ledger on another day is proposed again, so the
+    release notes say to correct the dates before the file is imported
+    again."""
+    assert days_and_statuses(preview(swapped, THE_FILE, INTEREST)) == [
+        ("2025-04-01", "new"), ("2025-03-02", "new"), ("2025-05-05", "matched"), ("2025-04-13", "new")]
+
+
+def test_once_its_date_is_corrected_a_row_is_found_in_the_ledger(swapped):
+    corrected(swapped, "2025-01-04", "2025-04-01")
+    corrected(swapped, "2025-02-03", "2025-03-02")
+    assert days_and_statuses(preview(swapped, THE_FILE, INTEREST)) == [
+        ("2025-04-01", "matched"), ("2025-03-02", "matched"), ("2025-05-05", "matched"), ("2025-04-13", "new")]
+
+
+def test_a_payout_keeps_the_swapped_days_price_until_its_value_is_cleared(swapped):
+    """A value in the ledger is the owner's to keep: correcting the date
+    alone doesn't price the payout again, and the import, finding the row
+    in the ledger, says nothing of its value. Cleared, it is filled from
+    its own day's price, as a fresh import values it. The release notes
+    say so."""
+    fresh = next(p for p in preview(swapped, THE_FILE, INTEREST)["proposals"] if p["type"] == "Deposit")
+    assert fresh["cost_basis_usd"] == "0.30"  # 2 March
+    assert saved_on(swapped, "2025-02-03")["cost_basis_usd"] == "0.20"  # 3 February
+    assert corrected(swapped, "2025-02-03", "2025-03-02")["cost_basis_usd"] == "0.20"
+    assert corrected(swapped, "2025-03-02", "2025-03-02", cost_basis_usd=None)["cost_basis_usd"] == "0.30"
