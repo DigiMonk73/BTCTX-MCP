@@ -50,7 +50,7 @@ function refused(data: unknown): AxiosError {
 // The card asks for the saved mappings when it shows (#683): River's alone here
 beforeEach(() => {
   vi.spyOn(api, "get").mockResolvedValue({ data: { mappings: [
-    { id: "river", name: "River", ready_made: true, help: "", checked: true },
+    { id: "river", name: "River", ready_made: true, help: "" },
   ] } });
 });
 

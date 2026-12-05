@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 
+from backend.services.exchange_mappings import listed
 from backend.services.reports.complete_tax_report import fmt_btc, fmt_gain, fmt_usd
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,7 +49,8 @@ class ExchangeFile:
     after: str | None = None
 
 
-# Every file of testdata/exchange_files/, by exchange (the guide's test fails on one left out)
+# Every file of testdata/exchange_files/, by exchange (the guide's test fails on one left out); the guide
+# lists files_on_screen() of them
 EXCHANGE_FILES = (
     ExchangeFile("river_bitcoin_activity.csv", "river", "River", "Bitcoin activity: each kind of row River's file has"),
     ExchangeFile("coinbase_2021.csv", "coinbase", "Coinbase", "the oldest statement"),
@@ -67,6 +69,14 @@ EXCHANGE_FILES = (
     ExchangeFile("cash_app_bitcoin.csv", "cash-app", "Cash App", "the Bitcoin file"),
     ExchangeFile("cash_app_activity.csv", "cash-app", "Cash App", "the activity file"),
 )
+
+
+def files_on_screen() -> tuple[ExchangeFile, ...]:
+    """The sample files a person can follow in the guide: those whose mapping
+    "Exchange file" offers (#1131). The others' mappings are read by the
+    automatic tests only, until a real export has been checked against each."""
+    offered = {mapping.id for mapping in listed()}
+    return tuple(file for file in EXCHANGE_FILES if file.mapping_id in offered)
 
 
 def replace_sections(text: str, sections: dict[str, str]) -> str:

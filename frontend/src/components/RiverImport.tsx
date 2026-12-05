@@ -1,5 +1,5 @@
-// An exchange's CSV (River's, another ready-made mapping's, or any other
-// exchange's once its columns are matched, B5b): upload, an editable
+// An exchange's CSV (River's, or any other exchange's once its columns
+// are matched, B5b): upload, an editable
 // preview, then one import of every ticked row. Unlike the onboarding CSV
 // import (empty ledger only), this adds to a ledger in use: rows already in
 // it come back from the server matched, and are left out unless the owner
@@ -168,6 +168,11 @@ const RiverImport: React.FC<RiverImportProps> = ({ onPreviewShown, book }) => {
 
   return (
     <>
+      {/* Told apart from Data Management's import, which starts an empty ledger (#1131) */}
+      <p className="settings-option-subtitle">
+        This adds transactions to the ledger you already have. To start a new, empty ledger from BitcoinTX&apos;s
+        own CSV or its template, use Data Management.
+      </p>
 
       <ExchangeFileChoice exchange={exchange} file={file} disabled={busy} onMappingChanged={mappingChanged} />
 
@@ -177,7 +182,7 @@ const RiverImport: React.FC<RiverImportProps> = ({ onPreviewShown, book }) => {
 
       <ExchangeFileRow name={exchange.name} river={isRiver} processing={loading && !preview} busy={busy}
         canPreview={!loading && file !== null && !needed && exchange.ready} waitingFor={needed}
-        explainedBy={exchange.refusedId}
+        explainedBy={exchange.previewExplainedBy}
         onFile={(chosen) => {
           // Another file: the preview on screen is the last one's, and so is the exchange it was made with; a
           // pick no preview used yet, made above the file (#773), is this file's

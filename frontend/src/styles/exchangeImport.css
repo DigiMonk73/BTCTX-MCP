@@ -40,6 +40,18 @@
   min-height: 44px;
 }
 
+/* A yes-or-no question inside a group: its answers under it, no frame of its own */
+.match-question {
+  border: 0;
+  padding: 0;
+  margin: var(--space-3) 0 0;
+  min-width: 0;
+}
+
+.match-group .match-question legend {
+  padding: 0;
+}
+
 .match-samples {
   max-height: 240px;
 }

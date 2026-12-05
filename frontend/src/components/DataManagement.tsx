@@ -204,8 +204,9 @@ const DataManagement: React.FC<SettingsSectionProps> = ({ loading, setLoading, s
         <div className="option-info">
           <span className="settings-option-title">Import Transactions (CSV)</span>
           <p className="settings-option-subtitle">
-            Import BitcoinTX&apos;s own CSV (the template, or an export from Backup &amp; Restore) into
-            an empty ledger. An exchange&apos;s file goes through Import from an exchange.
+            A fresh start: loads BitcoinTX&apos;s own CSV (the template, or an export from Backup &amp; Restore)
+            into an empty ledger, all rows or none. To add an exchange&apos;s transactions to the ledger you
+            already have, use Import from an exchange.
           </p>
         </div>
         <div className="import-controls">

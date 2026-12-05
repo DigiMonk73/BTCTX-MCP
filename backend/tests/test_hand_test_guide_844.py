@@ -2,8 +2,9 @@
 docs/HAND-TEST.md, the test pack's guide (#844), says what the app does: its
 tables are worked out here from the reference figures and the app's own
 previews and imports (hand_test_tables.py), and a stale one fails until
-`make test-pack` writes it again. Every sample file is in it, every link
-leads to a file, and it never lets anyone forget the install is a throwaway.
+`make test-pack` writes it again. Every sample file whose exchange the screen
+offers is in it (#1131), every link leads to a file, and it never lets anyone
+forget the install is a throwaway.
 """
 
 import dataclasses
@@ -47,11 +48,12 @@ def import_file(c, file: tables.ExchangeFile) -> dict:
 
 
 def file_sections() -> str:
-    """Each sample file, on a new install with one of each account (the one
-    it follows imported first), its price source chosen."""
+    """Each sample file the screen offers a mapping for, on a new install with
+    one of each account (the one it follows imported first), its price source
+    chosen."""
     by_name = {file.name: file for file in tables.EXCHANGE_FILES}
     said = []
-    for file in tables.EXCHANGE_FILES:
+    for file in tables.files_on_screen():
         with install() as (c, _), pytest.MonkeyPatch.context() as mp:
             mp.setattr(outbound, "_current", outbound.NetworkSettings(price_source="public"))
             stub_daily_prices(mp, lambda day: PRICE)
@@ -96,7 +98,8 @@ def test_the_guides_tables_are_up_to_date(sections):
 
 
 def test_left_ticked_swans_row_stops_the_import_as_the_guide_says(auth_client):
-    """Its coins come from a wallet holding none: the whole file is refused, nothing saved."""
+    """Its coins come from a wallet holding none: the whole file is refused,
+    nothing saved. (The guide says so once Swan's file is back in it, #1131.)"""
     swan = next(file for file in tables.EXCHANGE_FILES if file.untick)
     with install() as (c, _):
         with pytest.raises(AssertionError, match="Not enough BTC"):
@@ -104,10 +107,14 @@ def test_left_ticked_swans_row_stops_the_import_as_the_guide_says(auth_client):
         assert c.get("/api/transactions").json() == []
 
 
-def test_every_sample_file_is_in_the_guide():
+def test_every_sample_file_is_known_and_the_guide_has_those_the_screen_offers():
+    """A file whose exchange isn't in "Exchange file" can't be followed by
+    hand (#1131), so the guide leaves it out and has it again the day its
+    mapping is offered."""
     assert {path.name for path in tables.FILES_FOLDER.glob("*.csv")} == {f.name for f in tables.EXCHANGE_FILES}
     text = GUIDE.read_text()
-    assert all(f"exchange_files/{f.name})" in text for f in tables.EXCHANGE_FILES)
+    in_guide = {f.name for f in tables.EXCHANGE_FILES if f"exchange_files/{f.name})" in text}
+    assert in_guide == {f.name for f in tables.files_on_screen()} == {"river_bitcoin_activity.csv"}
 
 
 def test_every_link_in_the_guide_leads_to_a_file():

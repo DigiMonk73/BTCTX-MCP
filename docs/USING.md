@@ -554,21 +554,38 @@ figure Form 8949 needs, for your tax professional or tax software.
 
 ## Imports and the CSV export
 
-- **An exchange's file** (Settings → Import from an exchange). Under
-  **Exchange file**, choose the exchange's CSV export: River's,
-  Coinbase's, Kraken's (its ledger), Strike's, Swan's (two files: "Swan:
-  deposits and purchases" and "Swan: withdrawals") or Cash App's, read
-  as each writes it (all but River's from the exchange's published format,
-  not yet checked against a real export: check the preview against your
-  file; [a sample of its export with made-up
+- **An exchange's file** (Settings → Import from an exchange). It adds
+  transactions to the ledger you already have; a new, empty ledger is
+  started from BitcoinTX's own CSV instead, below. Under
+  **Exchange file**, choose **River**, whose file is read as River writes
+  it; a mapping you saved, under **Your mappings**; or **Other exchange
+  CSV (match its columns)**, for another exchange's file that writes each
+  transaction on one row, with a column that says what the row is
+  (Kraken's ledger writes a trade over two lines, and can't be
+  matched). A matching reads each row as it stands: a row the exchange
+  writes specially (a purchase it reversed, an order over two lines, a
+  move between its own accounts) is yours to untick or to add by hand,
+  so check the preview row by row. (From 2.0.5
+  River's is the only ready-made one: the others, built from each
+  exchange's published format, come back once a real export of each has
+  been checked, and [a sample of yours with made-up
   values](https://github.com/DigiMonk73/BTCTX-MCP/issues/new?template=exchange_sample.yml)
-  lets it be checked); a mapping you saved, under **Your mappings**; or **Another
-  exchange: match its columns**. Matching columns, you say which of the
+  helps.) Matching columns, you say which of the
   file's columns holds the date, the kind of row, the bitcoin and dollar
-  amounts and the fee; how the file writes its times, numbers and dates;
-  which word is bitcoin's and which is a completed row's (other rows are
-  left out); and what each kind of row is. **Save this mapping**, under a
+  amounts and the fee; which word is bitcoin's and which is a completed
+  row's (other rows are left out); and what each kind of row is. Then
+  you answer what the file itself can't say, and nothing is answered for
+  you: what time zone its times are in (UTC is picked only when the
+  column is named for it in plain words, as "Date (UTC)" is); when a fee column is matched, whether a buy's
+  dollar amount already includes its fee, whether a sell's already has
+  its fee taken out, and whether a send's bitcoin amount includes the
+  network fee; and how numbers and dates are written, asked only when
+  the file's own values leave it unclear (`1,234` or `03/04/2025`).
+  "Still to answer: …" names what's left, and **Preview** stays off
+  until it's empty. **Save this mapping**, under a
   name, puts it in the list for next time; you can preview without saving.
+  A saved mapping reads its files by the answers it was saved with, and
+  shows how it takes numbers and dates to be written, for you to change.
   - River offers more than one CSV: BitcoinTX reads **Bitcoin activity**.
     On river.com (the website, not the app), open Documents, make a custom
     statement, and choose Document type: Bitcoin activity, covering all of

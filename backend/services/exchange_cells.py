@@ -259,6 +259,48 @@ def read_amount(text: str, decimal_comma: bool = False, column: str | None = Non
     return (-value if negative else value), next(iter(units), None)
 
 
+# How a column's numbers or dates are written, as far as its cells say
+POINT, COMMA, MONTH_FIRST, DAY_FIRST, UNCLEAR = "point", "comma", "month", "day", "unclear"
+
+
+def number_format(cells: Iterable[str]) -> str | None:
+    """
+    How a column writes its numbers, by its cells alone (#1131): POINT
+    ("1,234.56") or COMMA ("1.234,56") when a cell can be read that way
+    only and none the other way only; UNCLEAR when cells disagree, or one
+    is two different numbers ("1,234": 1234 or 1.234) and none settles it;
+    None when no cell's number depends on it, so either reading gives the
+    same figures. Read as a dollar amount is (read_amount): a format that
+    reads a cell as dollars is the only one that may read it as bitcoin.
+    """
+    point = comma = either = False
+    for text in cells:
+        if "," not in text and "." not in text:
+            continue
+        as_point, as_comma = _number_if_read(text, False), _number_if_read(text, True)
+        point = point or (as_point is not None and as_comma is None)
+        comma = comma or (as_comma is not None and as_point is None)
+        either = either or (as_point is not None and as_comma is not None and as_point != as_comma)
+    return _settled(point, comma, either, (POINT, COMMA))
+
+
+def _number_if_read(text: str, decimal_comma: bool) -> Decimal | None:
+    try:
+        return read_amount(text, decimal_comma)[0]
+    except RowError:
+        return None
+
+
+def _settled(first: bool, second: bool, either: bool, names: tuple[str, str]) -> str | None:
+    """What a column's cells say of two ways to read them: the one some
+    cell needs when none needs the other; UNCLEAR when cells need both, or
+    one reads differently each way and none needs either; None when no
+    cell depends on it."""
+    if first != second:
+        return names[0] if first else names[1]
+    return UNCLEAR if first or either else None
+
+
 def _without_units(text: str) -> tuple[str, set[str]]:
     """The text without a currency sign or code at either end, and the currencies they write."""
     text, found = text.strip(), set()
@@ -309,6 +351,32 @@ _ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}T")
 _FRACTION = re.compile(r"(:\d{2})\.\d+")
 _TIMES = ("%H:%M:%S", "%H:%M", "%I:%M:%S %p", "%I:%M %p")
 _DAYS = ("%Y-%m-%d", "%Y/%m/%d", "%m/%d/%Y", "%b %d %Y", "%b %d, %Y", "%B %d %Y", "%B %d, %Y", "%d %b %Y")
+
+
+# The date a mapping's day-first is for: digits, a slash, digits, a slash, the year (_DAYS' "%m/%d/%Y")
+_SLASHED_DAY = re.compile(r"(\d{1,2})/(\d{1,2})/\d{4}(?!\d)", re.ASCII)
+
+
+def date_order(cells: Iterable[str]) -> str | None:
+    """
+    Whether a column's dates put the month or the day first, by its cells
+    alone (#1131): MONTH_FIRST when one can only be read so ("04/13/2025")
+    and none only the other way, DAY_FIRST likewise ("13/04/2025");
+    UNCLEAR when cells disagree, or one is two different days
+    ("04/01/2025") and none settles it; None when no cell is a date
+    written that way (its year first, or its month in letters), or every
+    such date reads the same both ways ("05/05/2025").
+    """
+    month = day = either = False
+    for text in cells:
+        found = _SLASHED_DAY.match(text.strip())
+        if found is None:
+            continue
+        first, second = int(found.group(1)), int(found.group(2))
+        month = month or (first <= 12 < second)
+        day = day or (second <= 12 < first)
+        either = either or (first != second and first <= 12 and second <= 12)
+    return _settled(month, day, either, (MONTH_FIRST, DAY_FIRST))
 
 
 def read_moment(text: str, zone: str, day_first: bool = False, column: str = "Date") -> datetime:

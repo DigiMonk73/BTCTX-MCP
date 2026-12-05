@@ -126,9 +126,6 @@ declare global {
     name: string;
     ready_made: boolean;
     help: string;
-    // False for a mapping built from its exchange's published format that
-    // no real export has been checked against yet
-    checked: boolean;
     mapping?: OwnMapping | null;
   }
 
@@ -146,6 +143,10 @@ declare global {
     twice?: string[];
     /** For a file no mapping reads (River's Account activity file, #1130): the sentence the import refuses it with. */
     refused?: string | null;
+    /** How each column's cells say its numbers are written, over every row; none for a column no cell settles (#1131). */
+    numbers?: Record<string, "point" | "comma" | "unclear">;
+    /** Whether each column's dates put the month or the day first, likewise. */
+    date_orders?: Record<string, "month" | "day" | "unclear">;
   }
 }
 

@@ -8,7 +8,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import api from "../api";
 import { detailOr } from "./apiError";
 import {
-  MATCH_COLUMNS, draftFrom, emptyDraft, guessColumns, guessKinds, mappingFrom, missingRoles, type Draft,
+  MATCH_COLUMNS, STILL_TO_ANSWER_ID, draftFrom, emptyDraft, guessColumns, guessKinds, mappingFrom, stillToAnswer,
+  type Draft,
 } from "./exchangeMapping";
 
 interface Toasts {
@@ -42,6 +43,20 @@ function refusal(columns: FileColumnsResponse | null) {
   return { refused, refusedId: refused ? REFUSED_ID : undefined };
 }
 
+/** Whether the chosen file can be previewed, and where the card says why not. A matched file previews
+ * once its columns are read and say what each holds, and every question about how it writes things has
+ * its answer (#1131); never one the import refuses whole. */
+function standing(matching: boolean, columns: FileColumnsResponse | null, draft: Draft) {
+  const { refused, refusedId } = refusal(columns);
+  const unanswered = matching && columns && !refused ? stillToAnswer(draft, columns) : [];
+  return {
+    refused, refusedId,
+    ready: !matching || (columns !== null && !refused && unanswered.length === 0),
+    // The refusal, or the matcher's line of what's still to answer
+    previewExplainedBy: refusedId ?? (unanswered.length > 0 ? STILL_TO_ANSWER_ID : undefined),
+  };
+}
+
 export function useExchangeFile(toast: Toasts) {
   const [mappings, setMappings] = useState<ExchangeMapping[] | undefined>();
   const [chosenId, setChosenId] = useState("river");
@@ -66,7 +81,7 @@ export function useExchangeFile(toast: Toasts) {
   const matches = (id: string) => id === MATCH_COLUMNS || listed(id)?.ready_made === false;
   const chosen = listed(chosenId);
   const matching = matches(chosenId);
-  const { refused, refusedId } = refusal(columns);
+  const { refused, refusedId, ready, previewExplainedBy } = standing(matching, columns, draft);
 
   /** The file's columns, for the matcher: the saved mapping's for one of the owner's; for another
    * exchange's, the matching so far when the file has its columns, else what their names say. */
@@ -109,21 +124,24 @@ export function useExchangeFile(toast: Toasts) {
       form.append("mapping_id", chosenId);
       return;
     }
-    form.append("mapping", JSON.stringify(mappingFrom({ ...draft, name: draft.name.trim() || UNNAMED })));
+    // Only a file whose columns are read is previewed (`ready`)
+    if (columns) form.append("mapping", JSON.stringify(mappingFrom({ ...draft, name: draft.name.trim() || UNNAMED }, columns)));
   };
 
   /** Save the draft: a new mapping of the owner's, or the one being edited. */
   const save = async () => {
+    if (!columns) return; // the matcher, with its Save button, shows only a file's columns
     asked.current += 1; // a file's columns asked for before the save are the last mapping's
     setSaving(true);
     try {
-      const own = mappingFrom(draft);
+      const own = mappingFrom(draft, columns);
       const saved = chosenId === MATCH_COLUMNS
         ? (await api.post<ExchangeMapping>("/import/exchange/mappings", own)).data
         : (await api.put<ExchangeMapping>(`/import/exchange/mappings/${chosenId}`, own)).data;
       await reload();
       setChosenId(saved.id);
       setDraftOf(saved.id);
+      if (saved.mapping) setDraft(draftFrom(saved.mapping)); // a saved mapping from here on: its answers are the stored ones
       toast.success(`Saved “${saved.name}”.`);
     } catch (err) {
       toast.error(detailOr(err, "Couldn't save the mapping."));
@@ -132,13 +150,16 @@ export function useExchangeFile(toast: Toasts) {
     }
   };
 
-  /** Delete the owner's mapping being edited; the matcher keeps its draft, to save again. */
+  /** Delete the owner's mapping being edited; the matcher keeps its draft, to save again: a new
+   * matching from then on, whose numbers and dates the file settles or the owner is asked, as any other's. */
   const remove = async () => {
     try {
       await api.delete(`/import/exchange/mappings/${chosenId}`);
+      asked.current += 1; // a file's columns still on their way were asked for the deleted mapping: never its draft again
       await reload();
       setChosenId(MATCH_COLUMNS);
       setDraftOf(MATCH_COLUMNS);
+      setDraft((kept) => ({ ...kept, saved: false, decimalComma: null, dayFirst: null }));
       toast.success(`Deleted “${chosen?.name ?? draft.name}”.`);
     } catch (err) {
       toast.error(detailOr(err, "Couldn't delete the mapping."));
@@ -152,8 +173,7 @@ export function useExchangeFile(toast: Toasts) {
     // The exchange the file is from by the mapping's name, none for one not yet named: never 1.x's "Exchange" (#707)
     fileExchange: chosenId === "river" ? "River" : chosen?.name ?? draft.name.trim(),
     urls: chosenId === "river" ? RIVER_URLS : EXCHANGE_URLS,
-    // A matched file previews once its columns are read and say what each holds; never one the import refuses whole
-    ready: !matching || (columns !== null && !refused && missingRoles(draft).length === 0),
+    ready, previewExplainedBy,
   };
 }
 

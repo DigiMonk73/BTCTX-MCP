@@ -2,7 +2,7 @@
 // one of the owner's saved mappings) the column matcher (B5b, #567).
 
 import React from "react";
-import { MATCH_COLUMNS, mappingFrom, type Draft } from "../../utils/exchangeMapping";
+import { MATCH_COLUMNS, mappingFrom, stillToAnswer, type Draft } from "../../utils/exchangeMapping";
 import type { ExchangeFile } from "../../utils/useExchangeFile";
 import ColumnMatcher from "./ColumnMatcher";
 import ExchangeFilePicker from "./ExchangeFilePicker";
@@ -16,9 +16,12 @@ interface ExchangeFileChoiceProps {
   onMappingChanged: () => void;
 }
 
+/** How a draft reads the file, and what it has yet to be told: an answer taken back reads no file. */
+const read = (draft: Draft, file: FileColumnsResponse) =>
+  JSON.stringify([mappingFrom({ ...draft, name: "" }, file), stillToAnswer(draft, file)]);
+
 /** Whether a draft reads the file another way than the one before: its name alone doesn't. */
-const readsOtherwise = (before: Draft, after: Draft) =>
-  JSON.stringify(mappingFrom({ ...before, name: "" })) !== JSON.stringify(mappingFrom({ ...after, name: "" }));
+const readsOtherwise = (before: Draft, after: Draft, file: FileColumnsResponse) => read(before, file) !== read(after, file);
 
 const ExchangeFileChoice: React.FC<ExchangeFileChoiceProps> = ({ exchange, file, disabled, onMappingChanged }) => {
   const choose = (id: string) => {
@@ -32,7 +35,8 @@ const ExchangeFileChoice: React.FC<ExchangeFileChoiceProps> = ({ exchange, file,
   const removeIt = () => {
     if (window.confirm(`Delete your mapping “${exchange.chosen?.name ?? ""}”? Its files can still be matched again.`)) {
       onMappingChanged();
-      void exchange.remove();
+      // And again once it's gone: a preview made while the delete was on its way read the file by the deleted mapping
+      void exchange.remove().then(onMappingChanged);
     }
   };
   return (
@@ -52,7 +56,7 @@ const ExchangeFileChoice: React.FC<ExchangeFileChoiceProps> = ({ exchange, file,
       {exchange.matching && exchange.columns && !exchange.refused && (
         <ColumnMatcher file={exchange.columns} draft={exchange.draft} disabled={disabled} saving={exchange.saving}
           onChange={(draft) => {
-            if (readsOtherwise(exchange.draft, draft)) onMappingChanged();
+            if (exchange.columns && readsOtherwise(exchange.draft, draft, exchange.columns)) onMappingChanged();
             exchange.setDraft(draft);
           }}
           onSave={() => void exchange.save()} />

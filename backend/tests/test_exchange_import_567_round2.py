@@ -120,7 +120,7 @@ def test_two_kind_words_alike_but_for_their_case_need_one_kind(client):
 
 
 def test_an_own_mapping_cant_take_a_ready_made_ones_name(client):
-    r = client.post("/api/import/exchange/mappings", json={**OWN, "name": "kraken"})
+    r = client.post("/api/import/exchange/mappings", json={**OWN, "name": "river"})
     assert r.status_code == 409 and r.json()["detail"] == "A ready-made mapping has that name."
 
 

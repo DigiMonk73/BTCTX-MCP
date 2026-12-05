@@ -18,12 +18,14 @@ row not read is named by a warning; total_rows counts every row of data.
 """
 
 import io
+from dataclasses import replace
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
+from backend.services import exchange_mappings
 from backend.tests.conftest import stub_daily_prices
 
 FILES = Path(__file__).resolve().parents[2] / "testdata" / "exchange_files"
@@ -327,7 +329,9 @@ def test_another_exchanges_file_is_said_to_be_one(client, mapping_id, name):
     ("swan_deposits_and_purchases.csv", "swan"), ("swan_withdrawals.csv", "swan-withdrawals"),
     ("cash_app_bitcoin.csv", "cash-app"), ("cash_app_activity.csv", "cash-app"),
 ])
-def test_the_columns_route_says_which_exchanges_file_it_is(client, name, expected):
+def test_the_columns_route_says_which_exchanges_file_it_is(client, monkeypatch, name, expected):
+    """Once its mapping is on offer: one no real export was checked against isn't (#1131)."""
+    monkeypatch.setitem(exchange_mappings.READY_MADE, expected, replace(exchange_mappings.READY_MADE[expected], checked=True))
     r = client.post("/api/import/exchange/columns", files={"file": (name, (FILES / name).read_bytes(), "text/csv")})
     assert r.status_code == 200, r.text
     assert r.json()["looks_like"] == expected

@@ -541,8 +541,8 @@ moves must be what the CHANGELOG says a recalculation changes.
 
 [HAND-TEST.md](HAND-TEST.md) is for a person, in plain words, on a throwaway
 install: which file, where to click, and what to expect. It takes the CSV
-template, a made-up file for each exchange importer
-(`testdata/exchange_files/`) and the whole reference ledger as a CSV
+template, the made-up file of each exchange the import screen offers
+(River's, of `testdata/exchange_files/`) and the whole reference ledger as a CSV
 (`testdata/reference_ledger.csv`). [testdata/README.md](../testdata/README.md)
 says what each file is.
 
@@ -563,7 +563,8 @@ make test-pack               # testdata/reference_ledger.csv and HAND-TEST.md's 
 ```
 
 The pull request shows the difference. A new sample file also needs its line in
-`hand_test_tables.py`'s `EXCHANGE_FILES`.
+`hand_test_tables.py`'s `EXCHANGE_FILES`; the guide has it once its mapping
+is one the screen offers.
 
 ## The landing page's pictures
 

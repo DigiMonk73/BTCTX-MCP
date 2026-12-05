@@ -29,7 +29,7 @@ function answered<T>(data: T): AxiosResponse<T> {
 // The card asks for the saved mappings when it shows (#683): River's alone here
 beforeEach(() => {
   vi.spyOn(api, "get").mockResolvedValue(answered({ mappings: [
-    { id: "river", name: "River", ready_made: true, help: "", checked: true },
+    { id: "river", name: "River", ready_made: true, help: "" },
   ] }));
 });
 
