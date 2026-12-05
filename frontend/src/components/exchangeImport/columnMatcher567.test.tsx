@@ -7,7 +7,7 @@ import "../../test/setup";
 import React, { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { emptyDraft, guessColumns, type Draft } from "../../utils/exchangeMapping";
+import { STATUS_HINT, STATUS_QUESTION, emptyDraft, guessColumns, type Draft } from "../../utils/exchangeMapping";
 import ColumnMatcher from "./ColumnMatcher";
 
 const FILE: FileColumnsResponse = {
@@ -33,11 +33,14 @@ describe("ColumnMatcher", () => {
   it("says what's still to answer, and saves only once nothing is", () => {
     const save = vi.fn();
     render(<Matcher onSave={save} />);
-    expect(screen.getByRole("status").textContent).toBe("Still to answer: Date, Bitcoin amount, Time zone.");
+    expect(screen.getByRole("status").textContent).toBe("Still to answer: Date, Bitcoin amount, A completed row's status, Time zone.");
     fireEvent.change(screen.getByLabelText("Date"), { target: { value: "When" } });
     fireEvent.change(screen.getByLabelText("Bitcoin amount"), { target: { value: "Coins" } });
-    expect(screen.getByRole("status").textContent).toBe("Still to answer: What each kind of row is, Time zone.");
+    expect(screen.getByRole("status").textContent).toBe("Still to answer: What each kind of row is, A completed row's status, Time zone.");
     fireEvent.change(screen.getByLabelText("“Bought” is"), { target: { value: "buy" } });
+    // The file's State column is matched by its name, so its completed status is asked (#1145)
+    expect(screen.getByRole("status").textContent).toBe("Still to answer: A completed row's status, Time zone.");
+    fireEvent.click(screen.getByLabelText("done"));
     expect(screen.getByRole("status").textContent).toBe("Still to answer: Time zone.");
     fireEvent.change(screen.getByLabelText("What time zone are the file's times in?"), { target: { value: "UTC" } });
     expect(screen.queryByRole("status")).toBeNull();
@@ -47,6 +50,31 @@ describe("ColumnMatcher", () => {
     expect(button.disabled).toBe(false);
     fireEvent.click(button);
     expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps Save off while a Status column is matched and no status is ticked (#1145)", () => {
+    const answered: Draft = {
+      ...emptyDraft(), name: "Example Exchange", zone: "UTC", kinds: { Bought: "buy" },
+      columns: { date: "When", kind: "Type", btc: "Coins", status: "State" },
+    };
+    render(<Matcher start={answered} />);
+    const button = screen.getByRole("button", { name: "Save this mapping" }) as HTMLButtonElement;
+    expect(screen.getByRole("status").textContent).toBe("Still to answer: A completed row's status.");
+    expect(button.disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText("done"));
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(button.disabled).toBe(false);
+    fireEvent.click(screen.getByLabelText("done"));
+    expect(button.disabled).toBe(true);
+    // Another column matched as the Status: the ticks were the last column's words, so it's asked again
+    fireEvent.click(screen.getByLabelText("done"));
+    fireEvent.change(screen.getByLabelText("Status (if any)"), { target: { value: "Dollars" } });
+    expect(screen.getByRole("status").textContent).toBe("Still to answer: A completed row's status.");
+    expect(button.disabled).toBe(true);
+    // No Status column matched: every row counts, and nothing is asked
+    fireEvent.change(screen.getByLabelText("Status (if any)"), { target: { value: "" } });
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(button.disabled).toBe(false);
   });
 
   it("lists the words of the kind column, each with what it means", () => {
@@ -62,6 +90,8 @@ describe("ColumnMatcher", () => {
     const seen = vi.fn();
     render(<Matcher seen={seen} />);
     fireEvent.change(screen.getByLabelText("Status (if any)"), { target: { value: "State" } });
+    const group = screen.getByRole("group", { name: STATUS_QUESTION });
+    expect(group.textContent).toContain(STATUS_HINT);
     fireEvent.click(screen.getByLabelText("done"));
     expect(seen.mock.lastCall?.[0].done).toEqual(["done"]);
   });

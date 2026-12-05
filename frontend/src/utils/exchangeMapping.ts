@@ -288,15 +288,28 @@ export function draftFrom(mapping: OwnMapping): Draft {
   };
 }
 
+/** The matcher's question about a Status column, and how "Still to answer" names it. */
+export const STATUS_QUESTION = "A completed row's status";
+/** What the matcher says under it. Nothing ticked is no answer: every row
+ * would be read, a pending or failed purchase as a buy (#1145). */
+export const STATUS_HINT = "Tick each status that means a row completed: the rows of any other status are left out. "
+  + "If every row counts, match no Status column.";
+
+/** Whether the Status column matched still has no completed status: asked
+ * of a saved mapping too, one saved before the question was. */
+const statusUnanswered = (draft: Draft) => Boolean(draft.columns.status) && draft.done.length === 0;
+
 /** The id of the matcher's "Still to answer" line: why Preview can't be clicked. */
 export const STILL_TO_ANSWER_ID = "match-still-to-answer";
 
 /** What the draft still needs before it can read `file`, each by its
- * label: the columns required, then a word read as a kind, then each
- * question about how the file writes things that has no answer. */
+ * label: the columns required, then a word read as a kind, then a Status
+ * column's completed status, then each question about how the file writes
+ * things that has no answer. */
 export function stillToAnswer(draft: Draft, file: FileColumnsResponse): string[] {
   const missing = ROLES.filter((r) => r.required && !draft.columns[r.role]).map((r) => r.label);
   if (missing.length === 0 && !Object.values(draft.kinds).some(Boolean)) missing.push("What each kind of row is");
+  if (statusUnanswered(draft)) missing.push(STATUS_QUESTION);
   return [...missing, ...unanswered(reading(draft, file)).map((question) => QUESTION_LABELS[question])];
 }
 
