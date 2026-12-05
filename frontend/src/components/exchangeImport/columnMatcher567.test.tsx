@@ -66,6 +66,11 @@ describe("ColumnMatcher", () => {
     expect(button.disabled).toBe(false);
     fireEvent.click(screen.getByLabelText("done"));
     expect(button.disabled).toBe(true);
+    // Another column matched as the Status: the ticks were the last column's words, so it's asked again
+    fireEvent.click(screen.getByLabelText("done"));
+    fireEvent.change(screen.getByLabelText("Status (if any)"), { target: { value: "Dollars" } });
+    expect(screen.getByRole("status").textContent).toBe("Still to answer: A completed row's status.");
+    expect(button.disabled).toBe(true);
     // No Status column matched: every row counts, and nothing is asked
     fireEvent.change(screen.getByLabelText("Status (if any)"), { target: { value: "" } });
     expect(screen.queryByRole("status")).toBeNull();

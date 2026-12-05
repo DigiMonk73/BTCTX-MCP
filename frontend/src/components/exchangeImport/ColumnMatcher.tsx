@@ -26,7 +26,9 @@ const ColumnMatcher: React.FC<ColumnMatcherProps> = ({ file, draft, disabled, sa
   const wordsOf = (role: Role) => (draft.columns[role] ? file.values[draft.columns[role] as string] ?? [] : []);
   // The import reads a kind word in any case, so each is asked once ("Buy" for "BUY" too)
   const kindWords = wordsOf("kind").filter((w, i, all) => all.findIndex((v) => v.toLowerCase() === w.toLowerCase()) === i);
-  const setColumn = (role: Role, column: string) => onChange({ ...draft, columns: { ...draft.columns, [role]: column } });
+  // Another Status column has other words: the statuses ticked for the last one are no answer for it (#1145)
+  const setColumn = (role: Role, column: string) =>
+    onChange({ ...draft, columns: { ...draft.columns, [role]: column }, ...(role === "status" ? { done: [] } : {}) });
   return (
     <div className="column-matcher">
       <SampleRows file={file} />

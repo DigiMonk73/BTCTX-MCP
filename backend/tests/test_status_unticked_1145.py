@@ -2,7 +2,7 @@
 #1145: a file's columns matched by hand, with a Status column matched and
 no status said to be a completed row's, read every row: a purchase the
 exchange marked pending or failed was proposed as a buy, unasked. Such a
-mapping is now refused wherever it is used or saved; one saved before the
+mapping is refused wherever it is used or saved; one saved before the
 rule stays listed (the screen asks its question) and reads no file by its
 id until a status is given. A mapping with a status given, or with no
 Status column matched, reads as it did.
@@ -58,6 +58,12 @@ def preview(client, **how):
     return client.post(f"{URL}/preview", data=how, files={"file": ("file.csv", io.BytesIO(FILE), "text/csv")})
 
 
+def refused(response) -> bool:
+    """Whether the answer is the refusal, in its words."""
+    assert response.status_code == 422, response.text
+    return response.json()["detail"] == STATUS_NOT_ASKED
+
+
 def bought(response) -> list[str]:
     assert response.status_code == 200, response.text
     return [p["amount"] for p in response.json()["proposals"] if p["type"] == "Buy"]
@@ -67,7 +73,7 @@ def bought(response) -> list[str]:
 def saved_before(client, monkeypatch):
     """The id of a mapping saved before the rule: a Status column, no status."""
     with monkeypatch.context() as before:
-        before.setattr(exchange_mappings, "status_asked", lambda own: None)
+        before.setattr(exchange_mappings, "refuse_status_unasked", lambda own: None)
         r = client.post(f"{URL}/mappings", json=UNANSWERED)
     assert r.status_code == 200, r.text
     return r.json()["id"]
@@ -81,24 +87,24 @@ def test_the_refusal_says_what_to_do():
 
 def test_an_unsaved_mapping_with_no_status_given_reads_no_row(client):
     r = preview(client, mapping=json.dumps(UNANSWERED))
-    assert (r.status_code, r.json()["detail"]) == (422, STATUS_NOT_ASKED)
+    assert refused(r)
 
 
 def test_no_status_given_as_an_empty_list_is_refused_too(client):
     r = preview(client, mapping=json.dumps({**UNANSWERED, "done": []}))
-    assert (r.status_code, r.json()["detail"]) == (422, STATUS_NOT_ASKED)
+    assert refused(r)
 
 
 def test_it_isn_t_saved(client):
     r = client.post(f"{URL}/mappings", json=UNANSWERED)
-    assert (r.status_code, r.json()["detail"]) == (422, STATUS_NOT_ASKED)
+    assert refused(r)
     assert all(m["ready_made"] for m in client.get(f"{URL}/mappings").json()["mappings"])
 
 
 def test_a_saved_mapping_isn_t_replaced_by_one(client):
     saved = client.post(f"{URL}/mappings", json=ANSWERED).json()["id"]
     r = client.put(f"{URL}/mappings/{saved}", json=UNANSWERED)
-    assert (r.status_code, r.json()["detail"]) == (422, STATUS_NOT_ASKED)
+    assert refused(r)
     assert exchange_mappings_of(client)[saved]["done"] == ["Completed"]
 
 
@@ -123,12 +129,12 @@ def test_one_saved_before_stays_listed_as_it_was_saved(client, saved_before):
 
 def test_one_saved_before_reads_no_file_by_its_id(client, saved_before):
     r = preview(client, mapping_id=saved_before)
-    assert (r.status_code, r.json()["detail"]) == (422, STATUS_NOT_ASKED)
+    assert refused(r)
 
 
 def test_one_saved_before_isn_t_saved_again_unanswered(client, saved_before):
     r = client.put(f"{URL}/mappings/{saved_before}", json=UNANSWERED)
-    assert (r.status_code, r.json()["detail"]) == (422, STATUS_NOT_ASKED)
+    assert refused(r)
 
 
 def test_one_saved_before_reads_its_file_once_a_status_is_given(client, saved_before):
@@ -143,11 +149,13 @@ def test_one_saved_with_a_status_reads_by_its_id_as_it_did(client):
 
 
 def test_the_stored_mappings_are_read_without_the_rule():
-    # Refusing one where the stored ones are read would drop it from the list, unasked
-    assert OwnMapping.model_validate(UNANSWERED).done == []
+    # Refusing one where the stored ones are read (the list, a restore) would drop it, unasked
+    stored = json.dumps({"last_id": 1, "mappings": {"own-1": OwnMapping.model_validate(UNANSWERED).model_dump(mode="json")}})
+    last_id, mappings = exchange_mappings._read(stored)
+    assert (last_id, list(mappings), mappings["own-1"].done) == (1, ["own-1"], [])
 
 
-def test_a_ready_made_mapping_with_no_completed_word_still_reads(client):
+def test_a_ready_made_mapping_with_no_completed_word_is_not_refused():
     # Cash App's knows the statuses that aren't a completed row's instead: the rule is for the owner's mappings
     cash_app = exchange_mappings.READY_MADE["cash-app"]
     assert not cash_app.done and cash_app.not_done
