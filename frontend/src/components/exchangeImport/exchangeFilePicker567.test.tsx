@@ -24,8 +24,8 @@ describe("ExchangeFilePicker", () => {
     const view = render(<ExchangeFilePicker mappings={MAPPINGS} value="kraken" disabled={false} onChange={() => {}} />);
     expect(screen.getByText("kraken.com → Documents → Export → Ledgers.")).toBeTruthy();
     view.rerender(<ExchangeFilePicker mappings={MAPPINGS} value={MATCH_COLUMNS} disabled={false} onChange={() => {}} />);
-    expect(screen.getByText("Choose the file, then say which column holds what. Nothing is saved until you've checked "
-      + "the preview, and you can save the matching for next time.")).toBeTruthy();
+    expect(screen.getByText("Choose the file, then say which column holds what. The file needs one row per "
+      + "transaction. Nothing is saved until you've checked the preview, and you can save the matching for next time.")).toBeTruthy();
   });
 
   it("warns of no mapping: the list holds only ones a real export was checked against (#1131)", () => {

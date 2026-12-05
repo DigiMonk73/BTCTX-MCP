@@ -176,11 +176,8 @@ QUOTES_THE_OWNER = re.compile("|".join((
     rf"\b[Oo]wner (?:said|says|wrote|writes|answered|replied),?:? [\"“](?!{GATE_WORDS})",
     r"\b[Oo]wner's (?:own )?words\)?:? [\"“]",
 )))
-# History, kept as written; one comment in a released version file of the
-# StartOS package (the package's own review: on 2.0.5's board, #1132); and
-# this file's made-up examples.
-KEEP_THEIR_WORDS = ("docs/archive/", "docs/spec/", "startos/startos/versions/v2.0.3_0.ts",
-                    "backend/tests/test_agent_rules.py")
+# History, kept as written, and this file's made-up examples.
+KEEP_THEIR_WORDS = ("docs/archive/", "docs/spec/", "backend/tests/test_agent_rules.py")
 TEXT = (".md", ".py", ".sh", ".ts", ".tsx", ".mjs", ".yml", ".yaml", ".toml", ".css", ".spec", ".in")
 NAMED = ("Dockerfile", "Makefile")
 

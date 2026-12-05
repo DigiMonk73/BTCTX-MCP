@@ -67,6 +67,10 @@ All notable changes to BitcoinTX are documented in this file.
     thousands mark, no `03/04/2025`) is saved as `1,234.56` and month
     first, as every mapping was before. Its saved answers show whenever
     it's used.
+  - The hint under **Other exchange CSV (match its columns)** says what
+    the file must be: "The file needs one row per transaction." The
+    StartOS package's instructions (step 6) say the same, as `README.md`
+    does.
   - One line on each screen says which import is which: the exchange
     import "adds transactions to the ledger you already have", and
     Data Management's import is "A fresh start: loads BitcoinTX's own
