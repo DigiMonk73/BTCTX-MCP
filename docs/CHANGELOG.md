@@ -146,32 +146,23 @@ All notable changes to BitcoinTX are documented in this file.
   transaction stayed in its tax year, but a wrong day can turn a
   long-term sale into a short-term one (or the other way), change which
   coins a sale takes and the price a payout is valued at.
-  **What to do:** if you imported such a file with **Day first**, go
-  through the file beside the Transactions list. A row whose day is 13
-  or more wasn't imported. A row whose day is 12 or less was saved with
-  its day and month swapped (2025/04/01 as 4 January), unless the two
-  are the same number. Correct each swapped one by editing its
-  transaction to the file's date. The form shows your computer's time,
-  not the file's: between a winter date and a summer one, the same time
-  in the file can be an hour apart on your clock, and the preview
-  (below) shows when a time is off. If
-  a correction is refused because the bitcoin isn't there on a date,
-  correct the other transaction first: the buy or the receive the coins
-  came from, or the sale the message names. A payout BitcoinTX valued
-  from the price (interest, a reward, income, a rebate) is valued again
-  at the corrected date's price when you save; a value the file gave or
-  you typed is kept. Then import the file again and read the preview
-  before you save: the rows that weren't imported are new, and every
-  corrected row should be counted as already in the ledger. A row
-  offered as new that you already have, or marked Review as the same
-  amount within two days of a transaction in the ledger, is one whose
-  date or time still differs from the file's: untick it (it comes
-  ticked), or cancel and correct it first. Don't import the file again
-  before the dates are corrected: each swapped row would be added a
-  second time, since a row is known as already in the ledger by its
-  kind, amount and minute. If your file really does write its dates
-  year/day/month, its rows were read right: leave them as they are, and
-  don't import that file again with **Day first**.
+  **What to do:** if you imported such a file with **Day first**, its
+  rows with a day of 13 or more weren't imported, and the others were
+  saved with their day and month swapped (2025/04/01 as 4 January),
+  unless the two are the same number. To repair it, delete the
+  transactions that import saved, then import the file again: every row
+  comes in at its own date and time, and a payout is valued at its own
+  day's price. Delete a sale or a send before the buy or the receive
+  its coins came from: BitcoinTX refuses the other order and changes
+  nothing. The same holds for a transaction you entered since that
+  spends those coins: the refusal names its date; delete it first and
+  enter it again afterwards. Anything you changed by hand on the
+  deleted rows is chosen again in the import's preview. Don't import
+  the file again while its swapped rows are still in the ledger: they
+  aren't known as the file's rows (a row is known by its kind, amount
+  and minute), and each would be added a second time. If your file
+  really does write its dates year/day/month, its rows were read right:
+  leave them as they are, and don't import that file again.
 - **The Dashboard no longer waits forever for the average cost** (#1133).
   When the server couldn't give Avg. Cost per BTC, Portfolio Overview
   showed "Loading..." for good. It now says "Couldn't load: reload the

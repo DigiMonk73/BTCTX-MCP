@@ -218,78 +218,104 @@ def test_a_saved_day_first_mapping_reads_a_year_first_file_on_its_days(client):
 # A ledger a year-first file was imported into with its days and months swapped, and the file again
 
 THE_FILE = [
-    "2025/04/01 09:00,Bought,0.01000000,1000.00",  # in the ledger on 4 January
-    "2025/03/02 09:00,Interest,0.00010000,",  # in the ledger on 3 February, valued at that day's price
-    "2025/05/05 09:00,Bought,0.01000000,1000.00",  # its day and month the same number: on its own day
-    "2025/04/13 09:00,Bought,0.01000000,1000.00",  # never saved: no month 13
+    "2024/02/11 10:00,Bought,0.01000000,500.00",  # in the ledger on 2 November 2024
+    "2025/02/03 10:00,Interest,0.00100000,",  # in the ledger on 2 March, valued at that day's price
+    "2025/03/05 10:00,Sold,0.01000000,900.00",  # in the ledger on 3 May: short-term there, long-term on its own day
+    "2025/05/05 10:00,Bought,0.00200000,200.00",  # its day and month the same number: on its own day
+    "2025/04/13 10:00,Bought,0.00500000,400.00",  # never saved: no month 13
 ]
 WITH_DAYS_SWAPPED = [
-    "2025-01-04 09:00,Bought,0.01000000,1000.00",
-    "2025-02-03 09:00,Interest,0.00010000,",
-    "2025-05-05 09:00,Bought,0.01000000,1000.00",
+    "2024-11-02 10:00,Bought,0.01000000,500.00",
+    "2025-03-02 10:00,Interest,0.00100000,",
+    "2025-05-03 10:00,Sold,0.01000000,900.00",
+    "2025-05-05 10:00,Bought,0.00200000,200.00",
 ]
 INTEREST = {**MAPPING, "kinds": {**MAPPING["kinds"], "Interest": "interest"}}
+FIGURES = ("timestamp", "type", "amount", "from_account_id", "to_account_id", "cost_basis_usd", "proceeds_usd",
+           "realized_gain_usd", "holding_period", "source")
 
 
 @pytest.fixture
 def swapped(emptied_ledger):
     """The shared ledger holding the file's rows on their swapped days."""
-    assert save(emptied_ledger, preview(emptied_ledger, WITH_DAYS_SWAPPED, INTEREST)) == 3
+    assert save(emptied_ledger, preview(emptied_ledger, WITH_DAYS_SWAPPED, INTEREST)) == 4
     return emptied_ledger
 
 
-def saved_on(client, day: str) -> dict:
-    return next(t for t in client.get("/api/transactions").json() if t["timestamp"].startswith(day))
+def ledger(client) -> list[dict]:
+    """The ledger's transactions by date, each with the figures a tax form reads."""
+    saved = sorted(client.get("/api/transactions").json(), key=lambda t: t["timestamp"])
+    return [{key: t[key] for key in FIGURES} for t in saved]
 
 
-def corrected(client, day: str, to: str, **more) -> dict:
-    r = client.put(f"/api/transactions/{saved_on(client, day)['id']}", json={"timestamp": f"{to}T09:00:00Z", **more})
-    assert r.status_code == 200, r.text
-    return r.json()
+def delete(client, day: str):
+    saved = next(t for t in client.get("/api/transactions").json() if t["timestamp"].startswith(day))
+    return client.delete(f"/api/transactions/{saved['id']}")
 
 
 def test_a_row_saved_on_a_swapped_day_isnt_known_as_the_files_row(swapped):
     """The duplicate check knows a row by its kind, amount and minute
-    (#253): a row in the ledger on another day is proposed again, so the
-    release notes say to correct the dates before the file is imported
-    again."""
+    (#253): a row in the ledger on another day is proposed again. So the
+    release notes say not to import the file again while such rows are in
+    the ledger."""
     assert days_and_statuses(preview(swapped, THE_FILE, INTEREST)) == [
-        ("2025-04-01", "new"), ("2025-03-02", "new"), ("2025-05-05", "matched"), ("2025-04-13", "new")]
+        ("2024-02-11", "new"), ("2025-02-03", "new"), ("2025-03-05", "new"), ("2025-05-05", "matched"),
+        ("2025-04-13", "new")]
 
 
-def test_once_its_date_is_corrected_a_row_is_found_in_the_ledger(swapped):
-    corrected(swapped, "2025-01-04", "2025-04-01")
-    corrected(swapped, "2025-02-03", "2025-03-02")
-    assert days_and_statuses(preview(swapped, THE_FILE, INTEREST)) == [
-        ("2025-04-01", "matched"), ("2025-03-02", "matched"), ("2025-05-05", "matched"), ("2025-04-13", "new")]
+def test_the_swapped_rows_deleted_the_file_imports_as_into_an_empty_ledger(emptied_ledger):
+    """The repair the release notes give: the rows saved on swapped days
+    deleted, a sale before the buy its coins came from, the file imported
+    again. The ledger is then the one a first import of the file gives:
+    each row at its own moment, the payout at its own day's price, the
+    sale long-term."""
+    assert save(emptied_ledger, preview(emptied_ledger, THE_FILE, INTEREST)) == 5
+    fresh = ledger(emptied_ledger)
+    assert [(t["type"], t["holding_period"], t["realized_gain_usd"]) for t in fresh if t["type"] == "Sell"] == [
+        ("Sell", "LONG", "400.00")]
+    assert emptied_ledger.delete("/api/transactions/delete_all?confirm=DELETE").status_code in (200, 204)
+
+    assert save(emptied_ledger, preview(emptied_ledger, WITH_DAYS_SWAPPED, INTEREST)) == 4
+    as_saved = ledger(emptied_ledger)
+    assert [(t["type"], t["holding_period"]) for t in as_saved if t["type"] == "Sell"] == [("Sell", "SHORT")]
+
+    refused = delete(emptied_ledger, "2024-11-02")  # the buy, while its coins' sale stands
+    assert refused.status_code == 400 and "later transactions depend on this one" in refused.json()["detail"]
+    assert ledger(emptied_ledger) == as_saved
+    for day in ("2025-05-03", "2024-11-02", "2025-03-02"):  # the sale, then the buy and the payout
+        assert delete(emptied_ledger, day).status_code == 204
+
+    again = preview(emptied_ledger, THE_FILE, INTEREST)
+    assert again["errors"] == [] and [p["status"] for p in again["proposals"]] == ["new", "new", "new", "matched", "new"]
+    assert save(emptied_ledger, again) == 4
+    assert ledger(emptied_ledger) == fresh
 
 
-def test_a_payout_valued_from_the_price_is_valued_again_at_its_corrected_date(swapped):
-    """A value the import filled from the price follows the date (#76):
-    corrected, the payout is worth what a fresh import of its row gives.
-    The release notes say so."""
-    fresh = next(p for p in preview(swapped, THE_FILE, INTEREST)["proposals"] if p["type"] == "Deposit")
-    assert fresh["cost_basis_usd"] == "0.30"  # 2 March's price
-    assert saved_on(swapped, "2025-02-03")["cost_basis_usd"] == "0.20"  # 3 February's
-    assert corrected(swapped, "2025-02-03", "2025-03-02")["cost_basis_usd"] == "0.30"
+def test_a_transaction_entered_since_that_spends_those_coins_keeps_them_from_being_deleted(swapped):
+    """The repair's cost, as the release notes say it: a sale typed in
+    since, of coins a swapped row brought in, stands in the way until it
+    is deleted first (and typed in again after the import). The refusal
+    names its day and changes nothing."""
+    typed = swapped.post("/api/transactions", json={
+        "type": "Sell", "timestamp": "2025-06-01T12:00:00Z", "from_account_id": 4, "to_account_id": 3,
+        "amount": "0.003", "proceeds_usd": "330.00", "fee_amount": "0", "fee_currency": "USD"})
+    assert typed.status_code in (200, 201), typed.text
+    before = ledger(swapped)
+    refused = delete(swapped, "2025-03-02")  # the payout, whose coins the typed sale takes
+    assert refused.status_code == 400, refused.text
+    assert "later transactions depend on this one" in refused.json()["detail"] and "2025-06-01" in refused.json()["detail"]
+    assert ledger(swapped) == before
+    assert delete(swapped, "2025-06-01").status_code == 204
+    assert delete(swapped, "2025-03-02").status_code == 204
 
 
-def test_a_payouts_value_from_the_file_stays_when_its_date_is_corrected(emptied_ledger):
-    """The exchange's own dollar figure is never replaced by a price."""
-    assert save(emptied_ledger, preview(emptied_ledger, ["2025-02-03 09:00,Interest,0.00010000,7.77"], INTEREST)) == 1
-    assert corrected(emptied_ledger, "2025-02-03", "2025-03-02")["cost_basis_usd"] == "7.77"
-    again = preview(emptied_ledger, ["2025/03/02 09:00,Interest,0.00010000,7.77"], INTEREST)
-    assert days_and_statuses(again) == [("2025-03-02", "matched")]
-
-
-def test_a_row_corrected_to_its_day_but_another_hour_is_only_similar(swapped):
-    """The edit form shows the computer's time, not the file's: a date
-    corrected with its hour left as shown can land an hour off (winter
-    time on the swapped day, summer time on the right one). The file's row
-    is then not found in the ledger but marked for review, ticked: the
-    release notes say to untick it or correct the time."""
-    r = swapped.put(f"/api/transactions/{saved_on(swapped, '2025-01-04')['id']}", json={"timestamp": "2025-04-01T08:00:00Z"})
-    assert r.status_code == 200, r.text
-    first = preview(swapped, THE_FILE, INTEREST)["proposals"][0]
-    assert (first["date"][:16], first["status"], first["near_amount"]) == ("2025-04-01T09:00", "discrepancy", False)
-    assert "it may be the same transaction" in first["discrepancy"]
+def test_a_change_made_by_hand_to_a_swapped_row_goes_with_it(swapped):
+    """The repair's other cost: the file's row comes back as the file has
+    it, so a figure the owner had corrected on the old row is chosen again
+    in the preview."""
+    buy = next(t for t in swapped.get("/api/transactions").json() if t["timestamp"].startswith("2024-11-02"))
+    assert swapped.put(f"/api/transactions/{buy['id']}", json={"cost_basis_usd": "505.00"}).status_code == 200
+    for day in ("2025-05-03", "2024-11-02"):
+        assert delete(swapped, day).status_code == 204
+    again = preview(swapped, THE_FILE, INTEREST)
+    assert [(p["date"][:10], p["cost_basis_usd"]) for p in again["proposals"] if p["type"] == "Buy"][0] == ("2024-02-11", "500.00")
