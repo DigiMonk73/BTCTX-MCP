@@ -232,8 +232,9 @@ All notable changes to BitcoinTX are documented in this file.
   the owner now gives the date and, in our words, what was decided. A
   test keeps a quotation of the owner out of every tracked text file
   from now on. The released entries below, `docs/archive/` and
-  `docs/spec/` keep their words, and so does one comment in a released
-  version file of the StartOS package until the package's own review.
+  `docs/spec/` keep their words. The one comment in a released version
+  file of the StartOS package that quoted the owner is reworded the same
+  way, and `startos/AGENTS.md` now carries the rule (for #1132).
   `AGENTS.md`'s size limit goes from 12 KB to 12.5 KB to hold the rule.
   No app change.
 - **The owner's approval is recorded, not quoted, and a rollback pin is
