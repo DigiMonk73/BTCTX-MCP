@@ -311,11 +311,88 @@ def test_a_transaction_entered_since_that_spends_those_coins_keeps_them_from_bei
 
 def test_a_change_made_by_hand_to_a_swapped_row_goes_with_it(swapped):
     """The repair's other cost: the file's row comes back as the file has
-    it, so a figure the owner had corrected on the old row is chosen again
-    in the preview."""
+    it. A buy's cost corrected by hand is the file's again, and the preview
+    doesn't ask it: it is changed again on the transaction, after the
+    import."""
     buy = next(t for t in swapped.get("/api/transactions").json() if t["timestamp"].startswith("2024-11-02"))
     assert swapped.put(f"/api/transactions/{buy['id']}", json={"cost_basis_usd": "505.00"}).status_code == 200
     for day in ("2025-05-03", "2024-11-02"):
         assert delete(swapped, day).status_code == 204
     again = preview(swapped, THE_FILE, INTEREST)
     assert [(p["date"][:10], p["cost_basis_usd"]) for p in again["proposals"] if p["type"] == "Buy"][0] == ("2024-02-11", "500.00")
+
+
+# A row the import refused (its day above 12), typed in by hand since
+
+TYPED_FILE = [
+    "2024/02/11 10:00,Bought,0.02000000,1000.00",  # in the ledger on 2 November 2024
+    "2025/01/13 10:00,Sold,0.01000000,900.00",  # refused, so typed in by hand
+]
+TYPED_SALE = {"type": "Sell", "timestamp": "2025-01-13T10:00:00Z", "from_account_id": 4, "to_account_id": 3,
+              "amount": "0.01", "proceeds_usd": "900.00", "fee_amount": "0", "fee_currency": "USD"}
+
+
+def typed_in(client) -> int:
+    r = client.post("/api/transactions", json=TYPED_SALE)
+    return r.status_code
+
+
+def test_a_row_of_the_file_typed_in_by_hand_isnt_entered_again_after_the_repair(emptied_ledger):
+    """The import refused every row with a day above 12, so its owner may
+    have typed some in. One that sells a swapped buy's coins stands in the
+    way of the buy's delete and goes first, like any transaction entered
+    since; but the file imported again brings it in, and typing has no
+    duplicate check: entered again, as a transaction of the owner's own
+    is, it would be in the ledger twice. The release notes say not to."""
+    assert save(emptied_ledger, preview(emptied_ledger, TYPED_FILE)) == 2
+    fresh = ledger(emptied_ledger)
+    assert emptied_ledger.delete("/api/transactions/delete_all?confirm=DELETE").status_code in (200, 204)
+
+    assert save(emptied_ledger, preview(emptied_ledger, ["2024-11-02 10:00,Bought,0.02000000,1000.00"])) == 1
+    assert typed_in(emptied_ledger) in (200, 201)
+    refused = delete(emptied_ledger, "2024-11-02")
+    assert refused.status_code == 400 and "2025-01-13" in refused.json()["detail"]
+    for day in ("2025-01-13", "2024-11-02"):  # the newest first
+        assert delete(emptied_ledger, day).status_code == 204
+    again = preview(emptied_ledger, TYPED_FILE)
+    assert days_and_statuses(again) == [("2024-02-11", "new"), ("2025-01-13", "new")]
+    assert save(emptied_ledger, again) == 2
+    assert ledger(emptied_ledger) == fresh
+
+    assert typed_in(emptied_ledger) in (200, 201)  # nothing stops it
+    sales = [t for t in ledger(emptied_ledger) if t["type"] == "Sell"]
+    assert len(sales) == 2 and len([t for t in fresh if t["type"] == "Sell"]) == 1
+
+
+# Two rows of one kind, amount and minute on mirrored days, each saved on the other's day
+
+MIRRORED_FILE = [
+    "2025/01/02 10:00,Bought,0.01000000,100.00",
+    "2025/02/01 10:00,Bought,0.01000000,200.00",
+]
+MIRRORED_AS_SAVED = [
+    "2025-02-01 10:00,Bought,0.01000000,100.00",
+    "2025-01-02 10:00,Bought,0.01000000,200.00",
+]
+
+
+def costs_by_day(client) -> dict[str, str]:
+    return {t["timestamp"][:10]: t["cost_basis_usd"] for t in ledger(client)}
+
+
+def test_rows_on_mirrored_days_look_right_and_keep_each_others_dollars(emptied_ledger):
+    """Both dates are in the file, so neither row looks wrong, and the
+    file imported again finds each in the ledger (kind, amount and minute)
+    without a word about its dollars. So the release notes say to delete
+    every transaction that import saved, also the ones whose date looks
+    right: deleted and imported again, each day has its own cost."""
+    assert save(emptied_ledger, preview(emptied_ledger, MIRRORED_AS_SAVED)) == 2
+    left_behind = preview(emptied_ledger, MIRRORED_FILE)
+    assert days_and_statuses(left_behind) == [("2025-01-02", "matched"), ("2025-02-01", "matched")]
+    assert left_behind["warnings"] == []
+    assert costs_by_day(emptied_ledger) == {"2025-01-02": "200.00", "2025-02-01": "100.00"}  # crossed
+
+    for day in ("2025-02-01", "2025-01-02"):  # the newest first
+        assert delete(emptied_ledger, day).status_code == 204
+    assert save(emptied_ledger, preview(emptied_ledger, MIRRORED_FILE)) == 2
+    assert costs_by_day(emptied_ledger) == {"2025-01-02": "100.00", "2025-02-01": "200.00"}

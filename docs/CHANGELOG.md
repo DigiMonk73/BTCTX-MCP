@@ -149,20 +149,30 @@ All notable changes to BitcoinTX are documented in this file.
   **What to do:** if you imported such a file with **Day first**, its
   rows with a day of 13 or more weren't imported, and the others were
   saved with their day and month swapped (2025/04/01 as 4 January),
-  unless the two are the same number. To repair it, delete the
-  transactions that import saved, then import the file again: every row
-  comes in at its own date and time, and a payout is valued at its own
-  day's price. Delete a sale or a send before the buy or the receive
-  its coins came from: BitcoinTX refuses the other order and changes
-  nothing. The same holds for a transaction you entered since that
-  spends those coins: the refusal names its date; delete it first and
-  enter it again afterwards. Anything you changed by hand on the
-  deleted rows is chosen again in the import's preview. Don't import
-  the file again while its swapped rows are still in the ledger: they
-  aren't known as the file's rows (a row is known by its kind, amount
-  and minute), and each would be added a second time. If your file
-  really does write its dates year/day/month, its rows were read right:
-  leave them as they are, and don't import that file again.
+  unless the two are the same number. To repair it, delete every
+  transaction that import saved, also the ones whose date looks right,
+  then import the file again: every row comes in at its own date and
+  time, and a payout is valued at its own day's price. To find them, the
+  Transactions page has a filter by exchange and the sort "Last added",
+  which keeps an import's rows together. Delete the newest first:
+  BitcoinTX refuses to delete a transaction while a later one needs its
+  coins, names that one's date and changes nothing. A transaction you
+  entered since that spends those coins stands in the way too: delete it
+  first and enter it again afterwards, unless it is one of the file's
+  own rows that you typed in because the import refused it: the import
+  now brings that one in. Delete such a typed-in row in any case, and
+  don't enter it again. In the import's preview you can choose again a
+  row's type where it has a choice, a deposit's source and value, a
+  withdrawal's purpose, a transfer's bitcoin fee and the account a buy
+  was paid from. A buy's cost or fee, a sale's proceeds or fee, a date
+  originally acquired or a broker form that you had changed by hand are
+  changed again on the transaction, after the import. Don't import the
+  file again before its rows are deleted: a swapped row isn't known as
+  the file's row (a row is known by its kind, amount and minute), and
+  would be added a second time. If your file really does write
+  its dates year/day/month, its rows were read right: leave them as they
+  are, and don't import that file, or a newer export from that exchange,
+  again: BitcoinTX no longer reads dates written that way.
 - **The Dashboard no longer waits forever for the average cost** (#1133).
   When the server couldn't give Avg. Cost per BTC, Portfolio Overview
   showed "Loading..." for good. It now says "Couldn't load: reload the
