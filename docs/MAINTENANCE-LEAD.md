@@ -270,6 +270,14 @@ decision of 2026-12-02 is applied; they don't replace it.
   highest item in its batch: the Fix lane is first-tier when its batch
   has a `tax-figures` item, and so is the StartOS lane when it changes
   `startos/`.
+- **A routine version update is third-tier work** (the lead,
+  2026-12-04, under that approval): one whose whole change is a version
+  pin or a lock. An update that needs app code changed, or that reaches
+  first-tier ground (a security update, the database, `startos/`),
+  moves up.
+- **A review never runs below the tier of the work it reviews** (the
+  lead, 2026-12-04, under that approval): second-tier work is reviewed
+  on Fable 5.2 at its default effort.
 - **A thread at any effort but high says so on its commits**: the
   `Agent-Harness`, `Agent-Model` and `Agent-Effort` lines beside
   `Co-Authored-By` (`docs/HOW-CHANGES-FLOW.md`, "Who does what"), which

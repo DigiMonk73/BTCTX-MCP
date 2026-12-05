@@ -71,7 +71,10 @@ All notable changes to BitcoinTX are documented in this file.
   owner thread by thread. It replaces "a thread runs on Opus 5.5 unless
   there is a reason for Fable 5.2", which named no effort and counted
   the Updates and StartOS lanes as routine work: each now takes the
-  tier of its work. The section also points to the rule that a commit
+  tier of its work. Two rules of the lead's under that approval: a
+  routine version update (only a version pin or a lock changes) stays
+  third-tier, and a review never runs below the tier of the work it
+  reviews. The section also points to the rule that a commit
   made at any effort but high carries its agent lines
   (`docs/HOW-CHANGES-FLOW.md`, "Who does what"). Docs and the test that
   pins them; nothing in the app changes.
