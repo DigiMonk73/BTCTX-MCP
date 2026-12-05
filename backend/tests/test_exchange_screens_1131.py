@@ -204,11 +204,11 @@ def _moment(text: str, day_first: bool) -> datetime | None:
         return None
 
 
-# A year-first date with slashes is left out: day-first reads it as year/day/month, which is #1141's to fix
 @pytest.mark.parametrize("text", [
     "04/13/2025 10:00", "13/04/2025 10:00", "04/01/2025 10:00", "4/1/2025 10:00", "05/05/2025 10:00",
     "13/13/2025 10:00", "2025-04-01 10:00", "2025-04-01T10:00:00Z", "Jan 5 2025 10:00", "5 Jan 2025 10:00",
     "April 1, 2025 10:00 AM", "04/01/2025 10:00:00 PST", "04/01/25 10:00",
+    "2025/04/01 10:00", "2025/04/13 10:00", "2025/13/04 10:00", "2025/4/1 10:00",  # its year first (#1141)
 ])
 def test_the_date_order_found_is_the_one_the_importer_reads_by(text):
     month_first, day_first = _moment(text, False), _moment(text, True)
