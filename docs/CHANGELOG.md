@@ -136,6 +136,25 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Development
 
+- **The lead's guide says which model and which effort a thread runs
+  on, in three tiers** (approved by the owner, 2026-12-04; #1132).
+  `docs/MAINTENANCE-LEAD.md`, "Which model": Fable 5.2 at high effort
+  for tax figures, the IRS forms, the database, `startos/`, security, a
+  release step and every review of those; Fable 5.2 at its default
+  effort for any other change to the app and for hard debugging; Opus
+  5.5 at its default effort for reading, triage, GitHub housekeeping,
+  docs and tooling with no app change. A thread moves up a tier when
+  its work needs it, never down, and the lead picks without asking the
+  owner thread by thread. It replaces "a thread runs on Opus 5.5 unless
+  there is a reason for Fable 5.2", which named no effort and counted
+  the Updates and StartOS lanes as routine work: each now takes the
+  tier of its work. Two rules of the lead's under that approval: a
+  routine version update (only a version pin or a lock changes) stays
+  third-tier, and a review never runs below the tier of the work it
+  reviews. The section also points to the rule that a commit
+  made at any effort but high carries its agent lines
+  (`docs/HOW-CHANGES-FLOW.md`, "Who does what"). Docs and the test that
+  pins them; nothing in the app changes.
 - **Nobody quotes the owner on GitHub: the rule is in every instruction
   file, and the docs' own citations are reworded** (the owner,
   2026-12-04; #1132). `AGENTS.md` ("Public, and on GitHub"), which every
