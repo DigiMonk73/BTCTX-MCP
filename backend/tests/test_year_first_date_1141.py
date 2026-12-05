@@ -129,6 +129,22 @@ def test_a_day_first_mapping_previews_a_year_first_file_on_its_days(client):
     assert [p["date"][:16] for p in answer["proposals"]] == ["2025-04-01T09:00", "2025-04-13T09:00", "2025-12-01T09:00"]
 
 
+def test_a_sale_held_over_a_year_is_long_term_once_saved(emptied_ledger):
+    """What the wrong days cost: bought 11 February 2024 and sold 5 March
+    2025, read as 2 November and 3 May, the sale was short-term."""
+    answer = preview(emptied_ledger, [
+        "2024/02/11 10:00,Bought,0.01000000,500.00",
+        "2025/03/05 10:00,Sold,0.01000000,900.00",
+    ], MAPPING)
+    keys = ("row_number", "date", "type", "amount", "from_account", "to_account", "cost_basis_usd", "proceeds_usd",
+            "fee_amount", "fee_currency", "source", "purpose")
+    rows = [{key: proposal[key] for key in keys} for proposal in answer["proposals"]]
+    saved = emptied_ledger.post("/api/import/exchange/execute", json={"rows": rows})
+    assert saved.status_code == 200 and saved.json()["imported_count"] == 2, saved.text
+    sale = next(t for t in emptied_ledger.get("/api/transactions").json() if t["type"] == "Sell")
+    assert (sale["timestamp"], sale["holding_period"], sale["realized_gain_usd"]) == ("2025-03-05T10:00:00Z", "LONG", "400.00")
+
+
 def test_a_year_first_file_previews_the_same_under_either_answer(client):
     rows = ["2025/04/01 09:00,Bought,0.01000000,1000.00", "2025/11/12 09:00,Sold,0.00500000,600.00"]
     by_day, by_month = preview(client, rows, MAPPING), preview(client, rows, {**MAPPING, "day_first": False})

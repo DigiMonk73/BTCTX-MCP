@@ -139,9 +139,11 @@ All notable changes to BitcoinTX are documented in this file.
   and nothing already saved changes. Only a file whose dates are written
   year first with slashes, read by a mapping set to day first, was
   affected; River's import and the other ready-made ones never were. In
-  the column matcher since 2.0.0, for any tax year (`tax-figures`): a
-  wrong day can move a transaction's tax year, a sale's holding period
-  and the price a payout is valued at. **What to do:** if you imported
+  the column matcher since 2.0.0, for any tax year (`tax-figures`): the
+  year was always read right, so a transaction stayed in its tax year,
+  but a wrong day can turn a long-term sale into a short-term one (or
+  the other way), change which coins a sale takes and the price a payout
+  is valued at. **What to do:** if you imported
   such a file with **Day first**, look at the dates of its transactions
   in the Transactions list: one whose day is 12 or less was saved with
   its day and month swapped, and one whose day is above 12 wasn't
