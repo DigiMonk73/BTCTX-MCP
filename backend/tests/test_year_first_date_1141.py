@@ -60,8 +60,13 @@ def preview(client, rows: list[str], mapping: dict | None = None, header: str = 
 
 
 def save(client, answer: dict) -> int:
-    """The preview's new rows saved, as the screen sends them; how many were."""
-    rows = [{key: proposal[key] for key in KEYS} for proposal in answer["proposals"] if proposal["status"] == "new"]
+    """The preview's new rows saved, as the screen sends them (riverImport.ts
+    importRow): a value the preview filled from the price is marked as not
+    typed, with the price's moment; how many were saved."""
+    rows = [{**{key: proposal[key] for key in KEYS},
+             "cost_basis_typed": "no" if proposal["basis_autofilled"] else None,
+             "price_moment": proposal["price_moment"] if proposal["basis_autofilled"] else None}
+            for proposal in answer["proposals"] if proposal["status"] == "new"]
     r = client.post("/api/import/exchange/execute", json={"rows": rows})
     assert r.status_code == 200, r.text
     return r.json()["imported_count"]
@@ -259,14 +264,32 @@ def test_once_its_date_is_corrected_a_row_is_found_in_the_ledger(swapped):
         ("2025-04-01", "matched"), ("2025-03-02", "matched"), ("2025-05-05", "matched"), ("2025-04-13", "new")]
 
 
-def test_a_payout_keeps_the_swapped_days_price_until_its_value_is_cleared(swapped):
-    """A value in the ledger is the owner's to keep: correcting the date
-    alone doesn't price the payout again, and the import, finding the row
-    in the ledger, says nothing of its value. Cleared, it is filled from
-    its own day's price, as a fresh import values it. The release notes
-    say so."""
+def test_a_payout_valued_from_the_price_is_valued_again_at_its_corrected_date(swapped):
+    """A value the import filled from the price follows the date (#76):
+    corrected, the payout is worth what a fresh import of its row gives.
+    The release notes say so."""
     fresh = next(p for p in preview(swapped, THE_FILE, INTEREST)["proposals"] if p["type"] == "Deposit")
-    assert fresh["cost_basis_usd"] == "0.30"  # 2 March
-    assert saved_on(swapped, "2025-02-03")["cost_basis_usd"] == "0.20"  # 3 February
-    assert corrected(swapped, "2025-02-03", "2025-03-02")["cost_basis_usd"] == "0.20"
-    assert corrected(swapped, "2025-03-02", "2025-03-02", cost_basis_usd=None)["cost_basis_usd"] == "0.30"
+    assert fresh["cost_basis_usd"] == "0.30"  # 2 March's price
+    assert saved_on(swapped, "2025-02-03")["cost_basis_usd"] == "0.20"  # 3 February's
+    assert corrected(swapped, "2025-02-03", "2025-03-02")["cost_basis_usd"] == "0.30"
+
+
+def test_a_payouts_value_from_the_file_stays_when_its_date_is_corrected(emptied_ledger):
+    """The exchange's own dollar figure is never replaced by a price."""
+    assert save(emptied_ledger, preview(emptied_ledger, ["2025-02-03 09:00,Interest,0.00010000,7.77"], INTEREST)) == 1
+    assert corrected(emptied_ledger, "2025-02-03", "2025-03-02")["cost_basis_usd"] == "7.77"
+    again = preview(emptied_ledger, ["2025/03/02 09:00,Interest,0.00010000,7.77"], INTEREST)
+    assert days_and_statuses(again) == [("2025-03-02", "matched")]
+
+
+def test_a_row_corrected_to_its_day_but_another_hour_is_only_similar(swapped):
+    """The edit form shows the computer's time, not the file's: a date
+    corrected with its hour left as shown can land an hour off (winter
+    time on the swapped day, summer time on the right one). The file's row
+    is then not found in the ledger but marked for review, ticked: the
+    release notes say to untick it or correct the time."""
+    r = swapped.put(f"/api/transactions/{saved_on(swapped, '2025-01-04')['id']}", json={"timestamp": "2025-04-01T08:00:00Z"})
+    assert r.status_code == 200, r.text
+    first = preview(swapped, THE_FILE, INTEREST)["proposals"][0]
+    assert (first["date"][:16], first["status"], first["near_amount"]) == ("2025-04-01T09:00", "discrepancy", False)
+    assert "it may be the same transaction" in first["discrepancy"]
