@@ -125,6 +125,54 @@ All notable changes to BitcoinTX are documented in this file.
   sells, check that your River buys and sells are in the Transactions
   list. If they aren't, download River's Bitcoin activity file and
   import it: the rows already in your ledger are found and left out.
+- **A date written year first with slashes (2025/04/01) is read as year,
+  month, day, whatever the mapping says of its dates** (#1141). In
+  **Import from an exchange**, a mapping of your own answers **Dates are
+  written**: month first or day first. That answer is about one way of
+  writing a date, the one its choices show: 04/01/2025. With **Day
+  first**, a date written with its year first and slashes was read as
+  year/day/month, which no exchange we know of writes: 2025/04/01 was
+  saved as 4 January 2025 instead of 1 April, and 2025/04/13 was refused
+  ("isn't a date and time BitcoinTX can read"). A date whose four-digit
+  year comes first is now year, month, day under either answer, as one
+  written with dashes (2025-04-01) always was. Every other date is read
+  exactly as before, and nothing already saved changes. Only a file
+  whose dates are written year first with slashes, read by a mapping set
+  to day first, was affected; River's import and the other ready-made
+  ones never were. A file that really writes its dates year/day/month
+  is no longer read by **Day first**: a day above 12 is refused, and the
+  rest are read as year, month, day. In the column matcher since 2.0.0,
+  for any tax year (`tax-figures`): the year was always read right, so a
+  transaction stayed in its tax year, but a wrong day can turn a
+  long-term sale into a short-term one (or the other way), change which
+  coins a sale takes and the price a payout is valued at.
+  **What to do:** if you imported such a file with **Day first**, its
+  rows with a day of 13 or more weren't imported, and the others were
+  saved with their day and month swapped (2025/04/01 as 4 January),
+  unless the two are the same number. To repair it, delete every
+  transaction that import saved, also the ones whose date looks right,
+  then import the file again: every row comes in at its own date and
+  time, and a payout is valued at its own day's price. To find them, the
+  Transactions page has a filter by exchange and the sort "Last added",
+  which keeps an import's rows together. Delete the newest first:
+  BitcoinTX refuses to delete a transaction while a later one needs its
+  coins, names that one's date and changes nothing. A transaction you
+  entered since that spends those coins stands in the way too: delete it
+  first and enter it again afterwards, unless it is one of the file's
+  own rows that you typed in because the import refused it: the import
+  now brings that one in. Delete such a typed-in row in any case, and
+  don't enter it again. In the import's preview you can choose again a
+  row's type where it has a choice, a deposit's source and value, a
+  withdrawal's purpose, a transfer's bitcoin fee and the account a buy
+  was paid from. A buy's cost or fee, a sale's proceeds or fee, a date
+  originally acquired or a broker form that you had changed by hand are
+  changed again on the transaction, after the import. Don't import the
+  file again before its rows are deleted: a swapped row isn't known as
+  the file's row (a row is known by its kind, amount and minute), and
+  would be added a second time. If your file really does write
+  its dates year/day/month, its rows were read right: leave them as they
+  are, and don't import that file, or a newer export from that exchange,
+  again: BitcoinTX no longer reads dates written that way.
 - **The Dashboard no longer waits forever for the average cost** (#1133).
   When the server couldn't give Avg. Cost per BTC, Portfolio Overview
   showed "Loading..." for good. It now says "Couldn't load: reload the
