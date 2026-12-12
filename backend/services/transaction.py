@@ -124,7 +124,6 @@ def _prepare_input(tx_data: dict, db: Session) -> None:
     proceeds, an income deposit's value, a BTC fee's USD value."""
     _validate_transaction(tx_data, db)
     _fill_fee_currency(tx_data, db)
-    _enforce_transaction_type_rules(tx_data, db)
     _enforce_fee_rules(tx_data, db)
     _enforce_broker_reporting(tx_data.get("type"), tx_data.get("broker_reporting"))
     tx_data["chosen_coins"] = chosen_coins.checked(tx_data, db)
@@ -714,16 +713,16 @@ def _check_edit(tx: Transaction, tx_data: dict, type_changed: bool, db: Session)
         merged["cost_basis_usd"] = None  # so the check asks for the cost, as a new deposit's does
     # Only a source this edit sets (or a new type) is checked against the list
     check_source = ("source" in tx_data and tx_data["source"] != tx.source) or type_changed
+    check_accounts = any(k in tx_data for k in ("type", "from_account_id", "to_account_id"))
     # Text an edit leaves as stored stays as it is (rows saved before the
     # one-line rule load and edit; the form sends them back unchanged)
     kept_text = frozenset(k for k in ("purpose", "source") if tx_data.get(k, getattr(tx, k)) == getattr(tx, k))
-    _validate_transaction(merged, db, check_source=check_source, kept_text=kept_text, stored=tx)
+    _validate_transaction(merged, db, check_source=check_source, kept_text=kept_text, stored=tx,
+                          check_accounts=check_accounts)
     # Canonical spellings, whole seconds, and what a dollar withdrawal can't hold dropped
     for key in ("type", "purpose", "source", "timestamp", "acquired_at", *_BTC_WITHDRAWAL_VALUES):
         if merged.get(key) != getattr(tx, key) or key in tx_data:
             tx_data[key] = merged.get(key)
-    if any(k in tx_data for k in ("type", "from_account_id", "to_account_id")):
-        _enforce_transaction_type_rules(merged, db)
     if any(k in tx_data for k in ("fee_amount", "fee_currency", "type", "amount", "from_account_id",
                                   "to_account_id")):
         _enforce_fee_rules(merged, db)
@@ -2583,21 +2582,26 @@ def _bad(detail: str):
 
 
 def _validate_transaction(data: dict, db: Session, check_source: bool = True,
-                          kept_text: frozenset = frozenset(), stored: Transaction | None = None) -> None:
+                          kept_text: frozenset = frozenset(), stored: Transaction | None = None,
+                          check_accounts: bool = True) -> None:
     """
     Reject input the ledger would record wrongly, with a clear message; set
     canonical spellings in `data`, and drop what a dollar withdrawal can't
     hold (_drop_btc_withdrawal_fields). Used on create, and on update with the
     stored row merged with the change, so a partial edit is checked as a
     whole transaction. check_source=False keeps a deposit's stored source
-    unchecked (an edit that doesn't change it); `stored` is the row an edit
-    changes. The checks run in a fixed order, and the first that fails is
-    the message.
+    unchecked (an edit that doesn't change it); check_accounts=False keeps
+    stored accounts unchecked when an edit touches neither type nor accounts;
+    `stored` is the row an edit changes. The checks run in a fixed order, and
+    the first that fails is the message: allowed accounts for the type are
+    checked before the amount, fee, proceeds and type-field rules (#1154).
     """
     tx_type = _checked_type(data)
     _check_timestamp(data)
     from_acct, to_acct = _checked_accounts(data, db)
     _check_money_limits(data)
+    if check_accounts:
+        _enforce_transaction_type_rules(data, db)
     _check_amount(data, tx_type, from_acct, to_acct)
     fee = Decimal(data.get("fee_amount") or 0)
     _check_not_negative(data, fee)
