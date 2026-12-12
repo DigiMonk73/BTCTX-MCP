@@ -393,7 +393,13 @@ none; the IRS asks for one only "if available".
    on its date of death in the tax timezone ("hour"), or that date's 00:00
    UTC price ("day": no hourly price, or valued before 2.0.4). With values but no "at", the stored price no longer gives that
    value (priced elsewhere, e.g. imported): say only that it came from a
-   price.
+   price. Two things preview_transactions leaves out on purpose: a BTC
+   network fee is a small sale of its own, so its gain or loss isn't in
+   the row's preview figures (only its value, fee_usd, is shown) and
+   appears on Form 8949 instead; and coins is null for a Sell or any move
+   from an exchange, which always takes its oldest coins first (after
+   saving, get_coins_moved shows a Sell's, Transfer's or BTC Withdrawal's
+   coins).
 3. Only after the user confirms, call add_transactions with the same rows
    (minus anything they rejected; keep duplicates in: they're skipped
    anyway, and dropping one can leave an identical row beside it taken for

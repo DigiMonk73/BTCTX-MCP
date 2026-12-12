@@ -6,6 +6,15 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Changed
 
+- **The AI connector's ledger guide explains two things `preview_transactions`
+  leaves out on purpose** (#1156). In the preview workflow step, the guide
+  now tells an AI assistant that a BTC network fee is a small sale of its
+  own whose gain or loss isn't in the row's preview figures (only `fee_usd`
+  is shown) and appears on Form 8949 instead, and that `coins` is null for
+  a Sell or any move from an exchange, which always takes its oldest coins
+  first (after saving, `get_coins_moved` shows a Sell's, Transfer's or BTC
+  Withdrawal's coins). Guide wording only; app and connector behaviour are
+  unchanged.
 - **The exchange import offers River and "Other exchange CSV (match its
   columns)", and its matcher asks every fee and time-zone question**
   (#1131). **Exchange file** listed six more ready-made exchanges

@@ -158,6 +158,20 @@ def test_the_guide_says_a_late_choice_is_a_reminder():
     assert "pass it on as it says, never as something to fix" in GUIDE
 
 
+def test_the_guide_explains_preview_network_fee_gain_and_exchange_coins_null():
+    """#1156: preview_transactions shows fee_usd without the network fee's
+    own gain/loss (which is on Form 8949), and returns coins: null for a
+    Sell or any move from an exchange (oldest coins first)."""
+    workflow = flat(section(LEDGER_GUIDE, "## Workflow (always)"))
+    assert "a BTC network fee is a small sale of its own" in workflow
+    assert "gain or loss isn't in the row's preview figures" in workflow
+    assert "only its value, fee_usd, is shown" in workflow
+    assert "appears on Form 8949 instead" in workflow
+    assert "coins is null for a Sell or any move from an exchange" in workflow
+    assert "always takes its oldest coins first" in workflow
+    assert "get_coins_moved shows a Sell's, Transfer's or BTC Withdrawal's coins" in workflow
+
+
 # The tools' descriptions
 
 async def test_the_tools_say_what_2_0_does(mcp_client):  # noqa: F811
