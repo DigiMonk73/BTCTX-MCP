@@ -101,8 +101,8 @@ pointers that still name its sections (`AGENTS.md, "Prices"`):
   Grok finding is a claim until Claude checks it, and every Grok-written
   change gets a fresh Claude review.
 - **2.0.5 trial** (the owner, 2026-12-12): Antigravity leads and writes
-  2.0.5 (IRS forms, release; never merges); Claude reviews each pull
-  request; gates stay.
+  2.0.5 (IRS forms, release), merging only after Claude's review and the
+  owner's "merge".
 
 Each AI signs what it posts on GitHub ("— Claude", "— Grok"…); Claude's
 commits carry its `Co-Authored-By` line.

@@ -26,15 +26,19 @@ for what only it can do ("The Mac mini", below), reached from a thread
 by Remote Control.
 
 **2.0.5 trial: Antigravity leads, Claude shadows** (approved by the owner,
-2026-12-12 8:52 AM Central, in the project chat; for 2.0.5 only): for the
-rest of 2.0.5, Antigravity is the lead and writer, including the final
-2026 IRS forms and the release, and never merges. Claude shadows and
-reviews every Antigravity pull request (a fresh review, and a re-check
-for app code) before the owner's word. Antigravity signs its GitHub
-comments with role and date (`— Antigravity (2.0.5 lead), <date>`) and
-marks its commits with `Agent-Harness`, `Agent-Model` and `Agent-Effort`.
-Every other rule in this file and every gate the owner holds stay
-unchanged.
+2026-12-12 8:52 AM Central, in the project chat; merge rule approved
+2026-12-12 9:23 AM Central, in the Antigravity chat; for 2.0.5 only,
+until 2.0.5's close-out, when this note is removed): for the rest of
+2.0.5, Antigravity is the lead and writer, including the final 2026 IRS
+forms and the release. Claude shadows and reviews every Antigravity pull
+request (a fresh review, and a re-check for app code). Antigravity merges
+only after Claude's review passes and the owner's "merge" is recorded on
+#1132: squash, pinned to the reviewed head (`--match-head-commit <sha>`),
+then compare the merge commit's tree with that head's and update the
+board. Antigravity signs its GitHub comments with role and date
+(`— Antigravity (2.0.5 lead), <date>`) and marks its commits with
+`Agent-Harness`, `Agent-Model` and `Agent-Effort`. Every other rule in
+this file and every gate the owner holds stay unchanged.
 
 **Why lanes at all** (the owner, 2026-11-09, after 2.0.2 cost 15 sessions
 and about 54,000 words of plans, prompts and reviews for 173 shipped

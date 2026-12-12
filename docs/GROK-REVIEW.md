@@ -16,12 +16,15 @@ routine. `docs/PRIVACY_AUDIT.md`'s first table, with the notes under it, is the 
   StartOS package, and releases. Claude checks every finder report in the
   code before it counts, then fixes it. Claude's fresh pull-request review
   stays as `AGENTS.md` describes it.
-- **2.0.5 trial** (the owner, 2026-12-12; for 2.0.5 only): Antigravity is
-  the lead and writer for the rest of 2.0.5, including the final 2026 IRS
-  forms and the release, and never merges. Claude shadows and reviews
-  every Antigravity pull request (a fresh review, and a re-check for app
-  code) before the owner's word. Grok's role, every other rule, and the
-  owner's gates are unchanged.
+- **2.0.5 trial** (the owner, 2026-12-12; for 2.0.5 only, until 2.0.5's
+  close-out): Antigravity is the lead and writer for the rest of 2.0.5,
+  including the final 2026 IRS forms and the release. Claude shadows and
+  reviews every Antigravity pull request (a fresh review, and a re-check
+  for app code). Antigravity squash-merges a pull request only after
+  Claude's review passes and the owner's "merge" is recorded on #1132,
+  pinned to the reviewed head, then checks that the merge commit's tree
+  matches that head and updates the board. Grok's role, every other rule,
+  and the owner's gates are unchanged.
 - **Cursor's Grok, at its highest setting,** is the finder: a second set
   of eyes when the owner asks. Read-only unless the owner names one job
   (see "A small fix"). A finding is a claim until Claude checks it.
