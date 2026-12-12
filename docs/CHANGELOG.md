@@ -104,6 +104,16 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Fixed
 
+- **Changing only a transaction's type (or sending the wrong accounts)
+  now reports the account rule instead of a dollar decimal-places error**
+  (#1154). Editing a Buy to a Sell with only `type` sent, or creating a
+  Sell with its accounts swapped, used to fail with "A USD amount can
+  have at most 2 decimal places." because the save checked the amount's
+  decimals against the From account before checking which accounts a Sell
+  allows. The save now checks which accounts the type allows before the
+  amount, fee, proceeds and type-field checks (on create, and on edits
+  that touch `type`, `from_account_id` or `to_account_id`). No saved
+  transaction or tax figure changes.
 - **The AI connector now requires `source` on a BTC deposit (`N/A`
   allowed)** (#1155). The connector's schema and guide already said a BTC
   deposit needed `source`, but `preview_transactions` and
