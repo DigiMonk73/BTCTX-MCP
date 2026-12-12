@@ -104,6 +104,14 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Fixed
 
+- **CSV import now warns when a file has text in the `notes` column**
+  (#1134). BitcoinTX's CSV import accepts a `notes` column, but
+  transactions have no notes field in the database yet, so notes were
+  dropped on save without a word. When any row has text in `notes`, the
+  import preview now shows one warning that BitcoinTX doesn't store
+  notes and won't keep them on import, and the CSV Instructions PDF says
+  the same (files with blank `notes`, including BitcoinTX's own CSV
+  exports, get no warning). No saved transaction or tax figure changes.
 - **Changing only a transaction's type (or sending the wrong accounts)
   now reports the account rule instead of a dollar decimal-places error**
   (#1154). Editing a Buy to a Sell with only `type` sent, or creating a
