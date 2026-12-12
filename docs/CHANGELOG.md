@@ -104,6 +104,19 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Fixed
 
+- **The AI connector now requires `source` on a BTC deposit (`N/A`
+  allowed)** (#1155). The connector's schema and guide already said a BTC
+  deposit needed `source`, but `preview_transactions` and
+  `add_transactions` sent one without it and BitcoinTX accepted it with a
+  blank source (treated as `N/A`) once `cost_basis_usd` was given, so an
+  AI could record an income deposit without choosing its source. The
+  connector now refuses a BTC deposit with no `source` before calling
+  BitcoinTX's preview or execute endpoint, adds `N/A` to the allowed
+  deposit sources, and explains in the refusal, schema and ledger guide
+  what `N/A` does (no income counted, `cost_basis_usd` required as given,
+  holding period from the deposit's date, `acquired_at` not allowed). USD
+  deposits, every other transaction type, and BitcoinTX itself are
+  unchanged; no figure moves for any saved row.
 - **Matching an exchange's columns: a Status column now asks which
   statuses mean a row completed** (#1145). With a Status column matched
   and no status ticked, every row of the file was read, so a purchase
