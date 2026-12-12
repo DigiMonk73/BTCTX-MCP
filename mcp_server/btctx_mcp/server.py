@@ -50,7 +50,7 @@ ToolResult = Dict[str, Any]  # noqa: UP006
 AccountName = Annotated[str, Field(description="One of the user's accounts, by name (get_portfolio lists them), "
                                                "or External.")]
 TxTypeName = Literal["Buy", "Sell", "Deposit", "Withdrawal", "Transfer"]
-DepositSource = Literal["MyBTC", "Gift", "Inherited", "Income", "Interest", "Reward", "Rebate"]
+DepositSource = Literal["MyBTC", "Gift", "Inherited", "Income", "Interest", "Reward", "Rebate", "N/A"]
 WithdrawalPurpose = Literal["Spent", "Gift", "Donation", "Lost"]
 
 # The largest values BitcoinTX takes (backend/schemas/transaction.py, what
@@ -87,6 +87,15 @@ CHOICE_NEEDS_2_0 = ("This BitcoinTX is 1.x: choosing which coins move needs Bitc
                     "Without the choice, 1.x sends the oldest coins first, not the ones the user chose: tell "
                     "them, and leave chosen_coins out only if they say so.")
 COINS_MOVED_NEEDS_2_0 = "This BitcoinTX is 1.x: listing the coins a transaction moves needs BitcoinTX 2.0."
+# A BTC deposit without `source` is accepted by BitcoinTX as N/A once
+# cost_basis_usd is given, so an AI could skip deciding whether it was income
+# (#1155); refused here before any preview or save call so it must choose
+BTC_DEPOSIT_NEEDS_SOURCE = (
+    "A BTC deposit needs a source: MyBTC, Gift, Inherited, Income, Interest, Reward, Rebate or N/A. "
+    "Ask the user which it is; never guess. Choose N/A only on purpose: it counts no income, "
+    "requires cost_basis_usd as given, and starts the holding period on the deposit's date "
+    "(acquired_at isn't allowed)."
+)
 TO_CONFIRM = ("Nothing was saved: this would change the figures of tax years the user may already have filed. "
               "Show the user detail, the years and the changes, whose dates are in timezone (and pending apart: "
               "rules fixed since those rows were saved), and ask whether to go ahead. Only if they say yes, call {tool} again with the same "
@@ -130,7 +139,12 @@ class TransactionInput(BaseModel):
         default=None, description="Fee amount; USD for Buy/Sell and moves out of a bank or an exchange's USD account, "
                                   "BTC for on-chain moves.")
     fee_currency: Literal["BTC", "USD"] | None = None
-    source: DepositSource | None = Field(default=None, description="Required for BTC deposits.")
+    source: DepositSource | None = Field(
+        default=None,
+        description="Required for BTC deposits (MyBTC, Gift, Inherited, Income, Interest, Reward, Rebate or N/A; "
+                    "not needed for USD deposits). N/A means no income is counted, cost_basis_usd is required as "
+                    "given, and the holding period starts on the deposit's date (acquired_at isn't allowed).",
+    )
     purpose: WithdrawalPurpose | None = Field(default=None, description="Required for BTC withdrawals.")
     fmv_usd: UsdValue | None = Field(
         default=None, description="Gift/Donation/Lost withdrawals: fair market value when it left "
@@ -283,15 +297,31 @@ def _asks(warning: dict[str, Any], tool: str) -> dict[str, Any]:
             "to_confirm": TO_CONFIRM.format(tool=tool) + show_too}
 
 
+def _check_btc_deposit_source(rows: list[dict[str, Any]], was_btc: list[bool], names: AccountNames) -> None:
+    """A Deposit into a BTC account needs `source` (#1155): refused here
+    before any preview or save call so an AI must choose the source (or N/A
+    on purpose) rather than sending a blank one."""
+    for index, (row, saw_btc) in enumerate(zip(rows, was_btc), 1):
+        found = names.find(row["to_account"])
+        is_btc = names.is_btc(found[0]) if found is not None else saw_btc
+        if row["type"] == "Deposit" and is_btc and not row.get("source"):
+            prefix = f"Row {index}: " if len(rows) > 1 else ""
+            raise ToolError(f"{prefix}{BTC_DEPOSIT_NEEDS_SOURCE}")
+
+
 async def _rows(transactions: list[TransactionInput]) -> list[dict[str, Any]]:
     """The rows as BitcoinTX takes them, each account by its name now: an
-    unknown name is refused before the rows are sent."""
+    unknown name, or a BTC deposit without `source`, is refused before the
+    rows are sent."""
     if not transactions:
         raise ToolError("Provide at least one transaction.")
     rows = [t.model_dump(mode="json", exclude_none=True) for t in transactions]
+    was_btc: list[bool] = []
     for row in rows:
-        for side in ("from_account", "to_account"):
-            row[side] = (await _account(row[side]))[1]
+        row["from_account"] = (await _account(row["from_account"]))[1]
+        to_id, row["to_account"] = await _account(row["to_account"])
+        was_btc.append((await _account_names()).is_btc(to_id))
+    _check_btc_deposit_source(rows, was_btc, await _account_names())
     if any(row.get("chosen_coins") for row in rows):  # [] is oldest first, as 1.x does too
         await _refused_before_2_0(CHOICE_NEEDS_2_0)
     return rows

@@ -74,6 +74,7 @@ class AccountNames:
         self.yours = [{key: account.get(key) for key in SHOWN} for account in listed
                       if account.get("kind") in YOUR_KINDS]
         self._names = {account["id"]: account["name"] for account in self.yours}
+        self._currency = {account["id"]: account.get("currency") for account in self.yours}
         self._by_key = {name_key(account["name"]): (account["id"], account["name"]) for account in self.yours}
 
     def find(self, name: str) -> tuple[int, str] | None:
@@ -83,6 +84,10 @@ class AccountNames:
         if key == name_key("External"):
             return EXTERNAL_ID, "External"
         return self._by_key.get(key)
+
+    def is_btc(self, account_id: int) -> bool:
+        """Whether `account_id` is one of the user's BTC accounts."""
+        return self._currency.get(account_id) == "BTC"
 
     def name(self, account_id: Any) -> Any:
         """An account's name now, External's; the id itself for one not listed."""

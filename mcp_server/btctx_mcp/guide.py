@@ -176,6 +176,11 @@ Deposit: External -> any account
     no price for a value it doesn't have: pass on BitcoinTX's own message
     (it says where to change the choice), ask the user for the value, and
     never offer to change the choice yourself (only the user can).
+    N/A      = none of the above, chosen only on purpose (the connector
+               refuses a BTC deposit without a source; ask the user rather
+               than guessing). Counts no income, interest, reward or rebate;
+               cost_basis_usd is REQUIRED as given; the holding period
+               starts on the deposit's date (acquired_at isn't allowed).
   USD deposits to a bank or an exchange's USD account: amount is USD, no
   source needed.
 Withdrawal: any account -> External
