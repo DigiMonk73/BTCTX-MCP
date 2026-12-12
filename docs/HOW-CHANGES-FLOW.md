@@ -380,6 +380,15 @@ map.
 
   A Grok finding is a claim until Claude checks it, and every
   Grok-written change gets a fresh Claude review.
+- **Antigravity (2.0.5 trial only)** (approved by the owner, 2026-12-12
+  8:52 AM Central, in the project chat): for the rest of 2.0.5,
+  Antigravity is the lead and writer, including the final 2026 IRS forms
+  and the release, and never merges. Claude shadows and reviews every
+  Antigravity pull request (a fresh review, and a re-check for app code)
+  before the owner's word. Every other rule and every gate the owner holds
+  stay unchanged. Antigravity signs its GitHub comments with its role and
+  date (`— Antigravity (2.0.5 lead), <date>`) and marks its commits with
+  the three `Agent-*` lines below.
 
 Everything goes through GitHub under the owner's account, so each AI ends
 what it posts there with its name ("— Claude", "— Claude (reviewer)",

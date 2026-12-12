@@ -198,6 +198,16 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Development
 
+- **2.0.5 trial rules: Antigravity leads and writes the rest of 2.0.5,
+  Claude shadows and reviews** (approved by the owner, 2026-12-12; for
+  #1132). `AGENTS.md` ("Who does what"), `docs/GROK-REVIEW.md`,
+  `docs/HOW-CHANGES-FLOW.md` and `docs/MAINTENANCE-LEAD.md` record the
+  dated 2.0.5-only trial: Antigravity leads and writes the rest of 2.0.5
+  (the final 2026 IRS forms and the release included) and never merges;
+  Claude shadows and reviews every Antigravity pull request (a fresh
+  review, and a re-check for app code) before the owner's word; every
+  other rule and every gate the owner holds stay unchanged. Docs only;
+  nothing in the app changes.
 - **The lead's guide says which model and which effort a thread runs
   on, in three tiers** (approved by the owner, 2026-12-04; #1132).
   `docs/MAINTENANCE-LEAD.md`, "Which model": Fable 5.2 at high effort
