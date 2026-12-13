@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import api from "../api";
+import { useConfirm } from "../contexts/useConfirm";
 import { extractErrorMessage } from "../utils/apiError";
 import { PASSWORD_RULE, passwordTooShort, setupCodeHint, type SetupStatus } from "../utils/credentials";
 import TaxTimezoneSetting from "./TaxTimezoneSetting";
@@ -20,6 +21,7 @@ interface AccountSettingsProps extends SettingsSectionProps {
 /** Settings' Account section: log out, change the login, the tax timezone,
  * recalculate the ledger. */
 const AccountSettings: React.FC<AccountSettingsProps> = ({ loading, setLoading, setMessage, onFiguresChanged }) => {
+  const askConfirm = useConfirm();
   const [newUsername, setNewUsername] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -40,7 +42,15 @@ const AccountSettings: React.FC<AccountSettingsProps> = ({ loading, setLoading, 
   }, []);
 
   const handleLogout = async () => {
-    if (!window.confirm("Are you sure you want to log out?")) return;
+    if (
+      !(await askConfirm({
+        title: "Log out?",
+        message: "Are you sure you want to log out?",
+        confirmLabel: "Log out",
+      }))
+    ) {
+      return;
+    }
     setLoading(true);
     setMessage("");
     try {
@@ -64,17 +74,21 @@ const AccountSettings: React.FC<AccountSettingsProps> = ({ loading, setLoading, 
 
   const handleCredentialUpdate = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setLoading(true);
+    if (loading) return;
     setMessage("");
 
     if (
-      !window.confirm(
-        "This will reset your username and password, but keep existing transactions.\n\nContinue?"
-      )
+      !(await askConfirm({
+        title: "Reset credentials?",
+        message:
+          "This will reset your username and password, but keep existing transactions.\n\nContinue?",
+        confirmLabel: "Continue",
+      }))
     ) {
-      setLoading(false);
       return;
     }
+
+    setLoading(true);
 
     try {
       const userId = await getUserId();

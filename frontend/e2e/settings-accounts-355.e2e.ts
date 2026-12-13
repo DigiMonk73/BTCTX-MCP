@@ -5,7 +5,7 @@
 // exchange's 1099-DA switch; with the gate open (B7a), a Buy and a Sell on an
 // added exchange, and River saving into the exchange and wallet picked.
 import {
-  test, expect, createTx, listTx, openAddForm, openSection, saveForm, seedFunds, seedKnownLedger, SAVE_ANYWAY,
+  test, expect, answerConfirm, createTx, listTx, openAddForm, openSection, saveForm, seedFunds, seedKnownLedger, SAVE_ANYWAY,
 } from "./fixtures";
 import type { Locator, Page } from "@playwright/test";
 
@@ -481,11 +481,7 @@ test("a second exchange added in Settings takes a Buy and a Sell, which keep it 
 });
 
 test("River with two exchanges and two wallets saves into the ones picked", async ({ authedPage: page }) => {
-  const dialogs: string[] = [];
-  page.on("dialog", async (d) => {
-    dialogs.push(d.message());
-    await d.accept();
-  });
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
   await seedFunds(page.request);
   for (const [kind, name] of [["wallet", "Coldcard"], ["exchange", "Kraken"]]) {
     expect((await page.request.post("/api/accounts/", { data: { kind, name } })).status()).toBe(201);
@@ -502,13 +498,13 @@ test("River with two exchanges and two wallets saves into the ones picked", asyn
   await river.getByRole("button", { name: "Preview" }).click();
   await expect(river.getByText("2 rows in file")).toBeVisible();
   await river.getByRole("button", { name: "Import 2 Transaction(s)" }).click();
+  await answerConfirm(page, "Import transactions?", "Import", "Import 2 transaction(s) from River into your ledger?");
   // From 2027 its 2026 rows are in an earlier tax year: the import asks first (B6c), and the test says yes
   const saveAnyway = page.getByRole("button", { name: SAVE_ANYWAY });
   const imported = page.getByText("Imported 2 transaction(s).");
   await expect.poll(async () => (await saveAnyway.isVisible()) || (await imported.isVisible())).toBe(true);
   if (await saveAnyway.isVisible()) await saveAnyway.click();
   await expect(imported).toBeVisible();
-  expect(dialogs).toEqual(["Import 2 transaction(s) from River into your ledger?"]);
 
   // The buy into Kraken's bitcoin, paid from the bank: no sale before it left Kraken's dollars
   // to pay it (#655); the send from Kraken to Coldcard

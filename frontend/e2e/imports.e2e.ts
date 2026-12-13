@@ -1,6 +1,6 @@
 // River CSV import (preview statuses, edits, execute, re-import) and the
 // generic CSV import (template, instructions, empty-database import).
-import { test, expect, createTx, listTx, acceptDialogs, seedFunds, openSection, SAVE_ANYWAY } from "./fixtures";
+import { test, expect, answerConfirm, createTx, listTx, seedFunds, openSection, SAVE_ANYWAY } from "./fixtures";
 import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
@@ -33,6 +33,7 @@ function riverRow(page: Page, n: number) {
  */
 async function importRiver(page: Page, count: number) {
   await river(page).getByRole("button", { name: `Import ${count} Transaction(s)` }).click();
+  await answerConfirm(page, "Import transactions?", "Import", `Import ${count} transaction(s) from River into your ledger?`);
   const saveAnyway = page.getByRole("button", { name: SAVE_ANYWAY });
   const imported = page.getByText(new RegExp(`Imported ${count} transaction`, "i"));
   await expect.poll(async () => (await saveAnyway.isVisible()) || (await imported.isVisible())).toBe(true);
@@ -94,10 +95,9 @@ test("River import: preview statuses, edits, execute, re-import; a ticked duplic
   await r.getByLabel("Include row 5").uncheck();
   await r.getByLabel("Include row 3").uncheck();
 
-  const dialogs = acceptDialogs(page);
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
   await importRiver(page, 3);
   await expect(page.getByText(/Imported 3/i)).toBeVisible();
-  expect(dialogs).toEqual(["Import 3 transaction(s) from River into your ledger?"]);
 
   const all = await listTx(page.request);
   expect(all).toHaveLength(before + 3);
@@ -199,8 +199,14 @@ test("CSV import: template and instructions download; the template imports into 
   const valid = Number(stats.match(/(\d+) valid/)![1]);
   expect(valid).toBeGreaterThan(0);
 
-  acceptDialogs(page);
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
   await data(page).getByRole("button", { name: `Import ${valid} Transactions` }).click();
+  await answerConfirm(
+    page,
+    "Import transactions?",
+    "Import",
+    `Import ${valid} transaction(s)? This will populate your empty database.`,
+  );
   await expect.poll(async () => (await listTx(page.request)).length).toBe(valid);
 });
 

@@ -10,7 +10,9 @@ import userEvent from "@testing-library/user-event";
 import { AxiosError, type AxiosRequestConfig, type AxiosResponse } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import api from "../api";
+import { ConfirmProvider } from "../contexts/ConfirmContext";
 import { ToastProvider, type Toast } from "../contexts/ToastContext";
+import { clickDialogButton } from "../test/clickDialogButton";
 import ToastLog from "../test/ToastLog";
 import { importNote, type PastYearWarning } from "../utils/pastYears";
 import RiverImport from "./RiverImport";
@@ -63,17 +65,19 @@ const warnsUntilConfirmed = (config?: AxiosRequestConfig) => {
   return { success: true, imported_count: 1, skipped_existing: 0, message: "Imported 1 transaction(s)." };
 };
 
-/** River's card with a file previewed, then Import clicked (the browser's own question answered yes). */
+/** River's card with a file previewed, then Import clicked and confirmed in the styled dialog. */
 async function previewAndImport() {
   const sent = vi.spyOn(api, "post").mockImplementation(async (url, _body, config) => ({
     data: url === "/import/river/preview" ? PREVIEW : warnsUntilConfirmed(config),
   }));
-  vi.spyOn(window, "confirm").mockReturnValue(true);
+  const browserConfirm = vi.spyOn(window, "confirm");
   let toasts: Toast[] = [];
   render(
     <ToastProvider>
-      <RiverImport onPreviewShown={() => undefined} />
-      <ToastLog onToasts={(t) => { toasts = t; }} />
+      <ConfirmProvider>
+        <RiverImport onPreviewShown={() => undefined} />
+        <ToastLog onToasts={(t) => { toasts = t; }} />
+      </ConfirmProvider>
     </ToastProvider>,
   );
   const user = userEvent.setup();
@@ -81,6 +85,9 @@ async function previewAndImport() {
   await user.click(screen.getByRole("button", { name: "Preview" }));
   const note = await screen.findByRole("note");
   await user.click(screen.getByRole("button", { name: "Import 1 Transaction(s)" }));
+  const ask = await screen.findByRole("dialog", { name: "Import transactions?" });
+  await clickDialogButton(user, within(ask).getByRole("button", { name: "Import" }));
+  expect(browserConfirm).not.toHaveBeenCalled();
   const dialog = await screen.findByRole("dialog", { name: "Change an earlier tax year?" });
   const imports = () => sent.mock.calls.filter(([url]) => url === "/import/river/execute");
   return { note, dialog, user, imports, toasts: () => toasts.map((t) => t.message) };
@@ -91,7 +98,7 @@ describe("River's import of rows that change an earlier tax year", () => {
     const view = await previewAndImport();
     expect(view.note.textContent).toBe(importNote([2025]));
     expect(within(view.dialog).getByText(WARNING.detail)).toBeTruthy();
-    await view.user.click(within(view.dialog).getByRole("button", { name: "Save anyway (a copy is made first)" }));
+    await clickDialogButton(view.user, within(view.dialog).getByRole("button", { name: "Save anyway (a copy is made first)" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const [first, again] = view.imports();
     expect(again[1]).toEqual(first[1]); // the same rows

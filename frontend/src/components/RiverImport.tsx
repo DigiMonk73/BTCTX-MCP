@@ -7,6 +7,7 @@
 
 import React, { useEffect, useState } from "react";
 import api from "../api";
+import { useConfirm } from "../contexts/useConfirm";
 import { useToast } from "../contexts/useToast";
 import { detailOr } from "../utils/apiError";
 import { importNote } from "../utils/pastYears";
@@ -33,6 +34,7 @@ interface RiverImportProps {
 
 const RiverImport: React.FC<RiverImportProps> = ({ onPreviewShown, book }) => {
   const toast = useToast();
+  const askConfirm = useConfirm();
   const pastYears = usePastYearWarning();
   const exchange = useExchangeFile(toast);
   const isRiver = exchange.chosenId === "river";
@@ -143,7 +145,13 @@ const RiverImport: React.FC<RiverImportProps> = ({ onPreviewShown, book }) => {
   const handleExecute = async () => {
     const toImport = importableRows(rows);
     if (toImport.length === 0) return;
-    if (!window.confirm(`Import ${toImport.length} transaction(s) from ${exchange.name} into your ledger?`)) {
+    if (
+      !(await askConfirm({
+        title: "Import transactions?",
+        message: `Import ${toImport.length} transaction(s) from ${exchange.name} into your ledger?`,
+        confirmLabel: "Import",
+      }))
+    ) {
       return;
     }
     const sent = importRequestRows(rows);

@@ -324,6 +324,9 @@ details[open] > summary.chevron-toggle .chevron { transform: rotate(180deg); }
    is wider than half a phone, #769); on a phone each fills its line, a thumb's size, and its words wrap
    on the narrowest screens, so none runs off the left edge */
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-2); }
+/* Ignore stray pointer clicks during the first moment a dialog opens (#1135);
+   buttons stay focusable for Tab and keyboard activation (Cancel opens focused). */
+.dialog-click-guard { pointer-events: none; }
 @media (max-width: 480px) {
   .dialog-actions .btn { flex: 1 1 auto; min-height: 44px; height: auto; white-space: normal; line-height: 1.25; }
 }

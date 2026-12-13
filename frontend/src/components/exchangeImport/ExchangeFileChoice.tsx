@@ -2,6 +2,7 @@
 // one of the owner's saved mappings) the column matcher (B5b, #567).
 
 import React from "react";
+import { useConfirm } from "../../contexts/useConfirm";
 import { MATCH_COLUMNS, mappingFrom, stillToAnswer, type Draft } from "../../utils/exchangeMapping";
 import type { ExchangeFile } from "../../utils/useExchangeFile";
 import ColumnMatcher from "./ColumnMatcher";
@@ -24,6 +25,7 @@ const read = (draft: Draft, file: FileColumnsResponse) =>
 const readsOtherwise = (before: Draft, after: Draft, file: FileColumnsResponse) => read(before, file) !== read(after, file);
 
 const ExchangeFileChoice: React.FC<ExchangeFileChoiceProps> = ({ exchange, file, disabled, onMappingChanged }) => {
+  const askConfirm = useConfirm();
   const choose = (id: string) => {
     onMappingChanged();
     void exchange.choose(id, file);
@@ -32,8 +34,15 @@ const ExchangeFileChoice: React.FC<ExchangeFileChoiceProps> = ({ exchange, file,
   const looksLike = exchange.chosenId === MATCH_COLUMNS && exchange.columns?.looks_like
     ? exchange.mappings?.find((m) => m.id === exchange.columns?.looks_like) : undefined;
   const ownChosen = exchange.matching && exchange.chosenId !== MATCH_COLUMNS;
-  const removeIt = () => {
-    if (window.confirm(`Delete your mapping “${exchange.chosen?.name ?? ""}”? Its files can still be matched again.`)) {
+  const removeIt = async () => {
+    if (
+      await askConfirm({
+        title: "Delete mapping?",
+        message: `Delete your mapping “${exchange.chosen?.name ?? ""}”? Its files can still be matched again.`,
+        confirmLabel: "Delete",
+        danger: true,
+      })
+    ) {
       onMappingChanged();
       // And again once it's gone: a preview made while the delete was on its way read the file by the deleted mapping
       void exchange.remove().then(onMappingChanged);

@@ -1,7 +1,7 @@
 // #455: the River preview counted only the rows it could read and listed
 // the first ten errors, and an Import refusal named a row by its place among
 // the ticked rows, not the file's row number the preview showed.
-import { test, expect, acceptDialogs, openSection } from "./fixtures";
+import { test, expect, answerConfirm, openSection } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 const RIVER_HEADER =
@@ -53,7 +53,8 @@ test("River import: a refusal names the file's row number (#455)", async ({ auth
   await expect(receive.getByLabel("Deposit source")).toHaveValue("MyBTC");
   await expect(receive.getByLabel("Cost basis (USD)")).toHaveValue("");
 
-  acceptDialogs(page);
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
   await r.getByRole("button", { name: "Import 3 Transaction(s)" }).click();
+  await answerConfirm(page, "Import transactions?", "Import", "Import 3 transaction(s) from River into your ledger?");
   await expect(page.getByText(/Row 4: Enter this deposit's cost basis/)).toBeVisible();
 });

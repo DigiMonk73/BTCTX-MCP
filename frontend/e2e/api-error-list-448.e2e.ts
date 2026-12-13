@@ -1,7 +1,7 @@
 // A field-by-field refusal (FastAPI's 422, its `detail` a list) is said in
 // its words (#448): River's preview crashed to "Something went wrong" and
 // lost every edit; the transaction form said "[object Object]".
-import { test, expect, createTx, listTx, acceptDialogs, openAddForm, seedFunds, openSection } from "./fixtures";
+import { test, expect, answerConfirm, createTx, listTx, openAddForm, seedFunds, openSection } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 const RIVER_CSV = [
@@ -33,8 +33,9 @@ test("River: a refused cost basis is said in words, and the preview keeps every 
   // A thousands comma: the cell is free text, so only the server refuses it
   await riverRow(page, 2).getByLabel("Cost basis (USD)").fill("1,200");
   await riverRow(page, 3).getByLabel("Fee (BTC)").fill("0.00000600");
-  const dialogs = acceptDialogs(page);
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
   await r.getByRole("button", { name: "Import 2 Transaction(s)" }).click();
+  await answerConfirm(page, "Import transactions?", "Import", "Import 2 transaction(s) from River into your ledger?");
 
   await expect(page.getByText("Input should be a valid decimal")).toBeVisible();
   await expect(page.getByText("Something went wrong")).toHaveCount(0);
@@ -47,8 +48,8 @@ test("River: a refused cost basis is said in words, and the preview keeps every 
   // Corrected, the same preview imports
   await riverRow(page, 2).getByLabel("Cost basis (USD)").fill("1200");
   await r.getByRole("button", { name: "Import 2 Transaction(s)" }).click();
+  await answerConfirm(page, "Import transactions?", "Import", "Import 2 transaction(s) from River into your ledger?");
   await expect(page.getByText(/Imported 2/i)).toBeVisible();
-  expect(dialogs).toHaveLength(2);
   const all = await listTx(page.request);
   expect(all).toHaveLength(before + 2);
   expect(Number(all.find((t) => t.source === "Interest")!.cost_basis_usd)).toBe(1200);

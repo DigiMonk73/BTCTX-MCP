@@ -11,6 +11,7 @@ import { AxiosError, type AxiosRequestConfig, type AxiosResponse } from "axios";
 import { vi } from "vitest";
 import api from "../api";
 import TransactionForm from "../components/TransactionForm";
+import { ConfirmProvider } from "../contexts/ConfirmContext";
 import { ToastProvider, type Toast } from "../contexts/ToastContext";
 import { forgetQuietYears } from "../utils/pastYears";
 import { forgetAccounts } from "../utils/useAccounts";
@@ -159,9 +160,11 @@ export async function renderForm(options: RenderFormOptions): Promise<RenderedFo
   };
   const view = render(
     <ToastProvider>
-      <ToastLog onToasts={logToasts} />
-      <TransactionForm id="transaction-form" transactionId={options.transaction?.id} />
-      <button type="submit" form="transaction-form">Save transaction</button>
+      <ConfirmProvider>
+        <ToastLog onToasts={logToasts} />
+        <TransactionForm id="transaction-form" transactionId={options.transaction?.id} />
+        <button type="submit" form="transaction-form">Save transaction</button>
+      </ConfirmProvider>
     </ToastProvider>,
   );
   await settle(pending);

@@ -6,6 +6,21 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Changed
 
+- **The nine remaining browser `window.confirm` boxes are now styled
+  in-app confirmation dialogs** (#1135). Logging out (header and
+  Settings), resetting username and password, importing a CSV into an
+  empty ledger, importing an exchange file, deleting a saved exchange
+  mapping, deleting a transaction, applying Ledger Review's hourly
+  prices, and resetting, replacing or revoking an AI key now open the
+  same styled dialog layout as BitcoinTX's other dialogs (Cancel
+  focused first, Escape cancels without closing the transaction panel
+  behind it, and Tab stays inside the dialog), with the same wording
+  and yes/no behaviour. Because Cancel opens focused, pressing Enter
+  straight away cancels instead of confirming (unlike the browser
+  pop-up); a brief click guard on the confirmation dialog and on the
+  earlier-tax-year dialog's confirm button also keeps a stray second
+  click of a double-click from answering a newly opened dialog unread.
+  No saved transaction or tax figure changes.
 - **The AI connector's ledger guide explains two things `preview_transactions`
   leaves out on purpose** (#1156). In the preview workflow step, the guide
   now tells an AI assistant that a BTC network fee is a small sale of its

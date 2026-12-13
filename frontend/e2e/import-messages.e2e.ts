@@ -2,7 +2,7 @@
 // the file's row and its column (#480), an error about the whole file is
 // said without a "Row 0:" (#534), and the CSV preview counts a row once,
 // however many errors it has (#479).
-import { test, expect, acceptDialogs, openSection } from "./fixtures";
+import { test, expect, answerConfirm, openSection } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 const RIVER_HEADER =
@@ -49,8 +49,9 @@ test("River import: a refused cell is named by the file's row and its column (#4
   await r.getByLabel("Include row 2").uncheck();
   const row3 = r.getByRole("row").filter({ has: page.getByLabel("Include row 3") });
   await row3.getByLabel("Cost basis (USD)").fill("1,200");
-  acceptDialogs(page);
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
   await r.getByRole("button", { name: "Import 1 Transaction(s)" }).click();
+  await answerConfirm(page, "Import transactions?", "Import", "Import 1 transaction(s) from River into your ledger?");
   await expect(page.getByText("Row 3 (Cost Basis): Input should be a valid decimal")).toBeVisible();
 });
 

@@ -1,6 +1,6 @@
 // Editing one field changes only that field; the time survives to the second
 // in every timezone (the v0.9.1 bug shifted it by the UTC offset).
-import { test, expect, createTx, listTx, seedFunds, saveForm, DELETE_ANYWAY, type TxPayload } from "./fixtures";
+import { test, expect, answerConfirm, createTx, listTx, seedFunds, saveForm, DELETE_ANYWAY, type TxPayload } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 // 03:04:05 UTC: the previous evening in Chicago, midday in Tokyo.
@@ -184,17 +184,13 @@ test("a few sats start as plain digits, never 5e-8, and save unchanged (#101)", 
 test("delete asks once, then removes the transaction", async ({ authedPage: page }) => {
   await seedFunds(page.request);
   await createTx(page.request, CASES[4].tx);
-  const dialogs: string[] = [];
-  page.on("dialog", (d) => {
-    dialogs.push(d.message());
-    void d.accept();
-  });
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
   await openEdit(page, "Sell");
   await page.getByRole("button", { name: "Delete" }).click();
+  await answerConfirm(page, "Delete transaction?", "Delete", "Are you sure you want to delete this transaction?");
   // A sale of an earlier tax year: the past-year dialog asks too (2.0 spec 5.8)
   await page.getByRole("button", { name: DELETE_ANYWAY }).click();
   await expect(page.getByRole("heading", { name: "Edit Transaction" })).toHaveCount(0);
-  expect(dialogs).toEqual(["Are you sure you want to delete this transaction?"]);
   expect((await listTx(page.request)).map((t) => t.type).sort()).toEqual(["Buy", "Deposit"]);
   await expect(page.getByRole("listitem").filter({ hasText: "Sell" })).toHaveCount(0);
 });
@@ -203,11 +199,12 @@ test("deleting a buy a later sell spends is refused, says why, and changes nothi
   await seedFunds(page.request);
   await createTx(page.request, CASES[4].tx);
   const before = await listTx(page.request);
-  page.on("dialog", (d) => void d.accept());
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
   await page.getByRole("link", { name: "Transactions" }).click();
   await page.getByRole("listitem").filter({ hasText: "Buy" }).getByRole("button", { name: "Edit" }).click();
   await expect(page.getByRole("heading", { name: "Edit Transaction" })).toBeVisible();
   await page.getByRole("button", { name: "Delete" }).click();
+  await answerConfirm(page, "Delete transaction?", "Delete", "Are you sure you want to delete this transaction?");
   await expect(page.getByText(
     /Failed to delete transaction: Not deleted: later transactions depend on this one\. Not enough BTC to sell/,
   )).toBeVisible();
@@ -217,9 +214,15 @@ test("deleting a buy a later sell spends is refused, says why, and changes nothi
 test("cancelling delete keeps the transaction", async ({ authedPage: page }) => {
   await seedFunds(page.request);
   await createTx(page.request, CASES[4].tx);
-  page.on("dialog", (d) => void d.dismiss());
+  const deletes: string[] = [];
+  page.on("request", (req) => {
+    if (req.method() === "DELETE" && req.url().includes("/api/transactions/")) deletes.push(req.url());
+  });
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
   await openEdit(page, "Sell");
   await page.getByRole("button", { name: "Delete" }).click();
+  await answerConfirm(page, "Delete transaction?", "Cancel", "Are you sure you want to delete this transaction?");
+  expect(deletes).toEqual([]);
   expect(await listTx(page.request)).toHaveLength(3);
 });
 

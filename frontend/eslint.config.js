@@ -60,6 +60,7 @@ export default defineConfig(
       // Past these, divide the function or file (docs/CODE_STYLE.md)
       complexity: ['error', 15],
       'max-lines': ['error', 400],
+      'no-alert': 'error',
       'no-restricted-syntax': ['error', ...NO_ACCOUNT_BY_NUMBER],
     },
   },

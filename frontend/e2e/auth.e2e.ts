@@ -1,5 +1,5 @@
 import { request as playwrightRequest, type Page } from "@playwright/test";
-import { test, expect, USER, PASSWORD, MAC_APP, claimAccount, createTx, loginViaUi, setupCode, type App, openSection } from "./fixtures";
+import { test, expect, answerConfirm, USER, PASSWORD, MAC_APP, claimAccount, createTx, loginViaUi, setupCode, type App, openSection } from "./fixtures";
 
 test("Create account shows only until the default login is claimed", async ({ page, app }) => {
   // Afterwards /register resets the account (every transaction deleted).
@@ -188,11 +188,9 @@ test("protected pages send you to login", async ({ page }) => {
 });
 
 test("logout from the header", async ({ authedPage: page }) => {
-  page.on("dialog", (d) => {
-    expect(d.message()).toBe("Are you sure you want to log out?");
-    void d.accept();
-  });
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
   await page.getByRole("link", { name: "Logout" }).click();
+  await answerConfirm(page, "Log out?", "Log out", "Are you sure you want to log out?");
   await expect(page).toHaveURL(/\/login$/);
   expect((await page.request.get("/api/transactions")).status()).toBe(401);
 });
@@ -210,17 +208,19 @@ test("on a phone every header tab, Logout too, is on screen without scrolling", 
 });
 
 test("logout from Settings", async ({ authedPage: page }) => {
-  page.on("dialog", (d) => void d.accept());
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
   await page.getByRole("link", { name: "Settings" }).click();
   await openSection(page, "Account");
   await page.getByRole("button", { name: "Logout" }).click();
+  await answerConfirm(page, "Log out?", "Log out", "Are you sure you want to log out?");
   await expect(page).toHaveURL(/\/login$/);
   expect((await page.request.get("/api/transactions")).status()).toBe(401);
 });
 
 test("cancelling the logout dialog keeps you logged in", async ({ authedPage: page }) => {
-  page.on("dialog", (d) => void d.dismiss());
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
   await page.getByRole("link", { name: "Logout" }).click();
+  await answerConfirm(page, "Log out?", "Cancel", "Are you sure you want to log out?");
   await expect(page).toHaveURL(/\/dashboard$/);
   expect((await page.request.get("/api/transactions")).status()).toBe(200);
 });

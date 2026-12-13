@@ -5,6 +5,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../api";
+import { useConfirm, type ConfirmOptions } from "../contexts/useConfirm";
 import { useToast } from "../contexts/useToast";
 import {
   KEY_PLACEHOLDER,
@@ -80,6 +81,7 @@ const AiAccessControls: React.FC<{ access: AiAccess; onChange: (a: AiAccess) => 
   onChange,
 }) => {
   const toast = useToast();
+  const askConfirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const [newKey, setNewKey] = useState<string | null>(null);
   const mac = access.mode === "mac";
@@ -99,8 +101,8 @@ const AiAccessControls: React.FC<{ access: AiAccess; onChange: (a: AiAccess) => 
     }
   };
 
-  const run = async (question: string | null, action: () => Promise<void>, failed: string) => {
-    if (question && !window.confirm(question)) return;
+  const run = async (question: ConfirmOptions | null, action: () => Promise<void>, failed: string) => {
+    if (question && !(await askConfirm(question))) return;
     setBusy(true);
     try {
       await action();
@@ -113,7 +115,11 @@ const AiAccessControls: React.FC<{ access: AiAccess; onChange: (a: AiAccess) => 
 
   const resetFile = () =>
     run(
-      "Reset the AI key? Copies of the old key stop working. Your AI app keeps working (it reads the new key).",
+      {
+        title: "Reset AI key?",
+        message: "Reset the AI key? Copies of the old key stop working. Your AI app keeps working (it reads the new key).",
+        confirmLabel: "Reset key",
+      },
       async () => {
         onChange((await api.post<AiAccess>("/settings/ai-access/reset-key")).data);
         toast.success("AI key reset.");
@@ -123,7 +129,13 @@ const AiAccessControls: React.FC<{ access: AiAccess; onChange: (a: AiAccess) => 
 
   const create = () =>
     run(
-      access.has_key ? "Make a new AI key? Your AI app stops working until you paste the new key into it." : null,
+      access.has_key
+        ? {
+            title: "New AI key?",
+            message: "Make a new AI key? Your AI app stops working until you paste the new key into it.",
+            confirmLabel: "New key",
+          }
+        : null,
       async () => {
         const { key, ...state } = (await api.post<AiAccess & { key: string }>("/settings/ai-key")).data;
         onChange(state);
@@ -134,7 +146,12 @@ const AiAccessControls: React.FC<{ access: AiAccess; onChange: (a: AiAccess) => 
 
   const revoke = () =>
     run(
-      "Revoke the AI key? Your AI app can't use BitcoinTX until you create a new key.",
+      {
+        title: "Revoke AI key?",
+        message: "Revoke the AI key? Your AI app can't use BitcoinTX until you create a new key.",
+        confirmLabel: "Revoke key",
+        danger: true,
+      },
       async () => {
         onChange((await api.delete<AiAccess>("/settings/ai-key")).data);
         setNewKey(null);

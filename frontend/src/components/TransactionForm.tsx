@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { FormProvider, useForm, SubmitHandler } from "react-hook-form";
 import api from "../api";
+import { useConfirm } from "../contexts/useConfirm";
 import { useToast } from "../contexts/useToast";
 import "../styles/transactionForm.css";
 import { serverReason } from "../utils/apiError";
@@ -47,6 +48,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
   onUpdateStatusChange,
 }) => {
   const toast = useToast();
+  const askConfirm = useConfirm();
   const toastError = toast.error; // stable callback; `toast` itself changes per render
   // Accounts are the book's, by id (5.13): without it there's nothing to
   // pick or read a row back with, so the type's fields wait for it
@@ -150,14 +152,18 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
   };
 
   const handleDeleteClick = async () => {
-    if (!transactionId) return;
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this transaction?"
-    );
-    if (!confirmed) return;
-
-    setIsSubmitting(true);
+    if (!transactionId || submittingRef.current) return;
+    submittingRef.current = true;
     try {
+      const confirmed = await askConfirm({
+        title: "Delete transaction?",
+        message: "Are you sure you want to delete this transaction?",
+        confirmLabel: "Delete",
+        danger: true,
+      });
+      if (!confirmed) return;
+
+      setIsSubmitting(true);
       const deleted = await pastYears.attempt("delete", (confirm) => deleteTransaction(transactionId, confirm));
       if (deleted === null) return; // the owner cancelled: nothing deleted
       toast.success("Transaction deleted successfully!");
@@ -168,6 +174,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
       const reason = serverReason(error);
       toast.error(reason ? `Failed to delete transaction: ${reason}` : "Failed to delete transaction. Please try again.");
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };

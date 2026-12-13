@@ -8,6 +8,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { clickDialogButton } from "../test/clickDialogButton";
 import type { PastYearChange, PastYearKind, PastYearWarning } from "../utils/pastYears";
 import PastYearDialog from "./PastYearDialog";
 
@@ -50,7 +51,7 @@ describe("what it shows", () => {
     expect(within(within(dialog).getByRole("list", { name: "Tax year 2025" })).getByRole("listitem").textContent)
       .toBe("2025-02-01 10:00 · Withdrawal (Spent) · 0.01 BTC — gain $1.00 → $0.50.");
     await user.click(screen.getByRole("checkbox", { name: "Don't ask again for adds to 2024 and 2025 while this page is open" }));
-    await user.click(screen.getByRole("button", { name: "Save anyway (a copy is made first)" }));
+    await clickDialogButton(user, screen.getByRole("button", { name: "Save anyway (a copy is made first)" }));
     expect(onConfirm).toHaveBeenCalledWith(true);
   });
 
@@ -64,7 +65,7 @@ describe("what it shows", () => {
   it("an edit: no box, and Save anyway confirms without keeping anything quiet", async () => {
     const { onConfirm, user } = renderDialog("edit");
     expect(screen.queryByRole("checkbox")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Save anyway (a copy is made first)" }));
+    await clickDialogButton(user, screen.getByRole("button", { name: "Save anyway (a copy is made first)" }));
     expect(onConfirm).toHaveBeenCalledWith(false);
   });
 
@@ -72,13 +73,13 @@ describe("what it shows", () => {
     const { onConfirm, user } = renderDialog("delete");
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("button", { name: "Save anyway (a copy is made first)" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Delete anyway (a copy is made first)" }));
+    await clickDialogButton(user, screen.getByRole("button", { name: "Delete anyway (a copy is made first)" }));
     expect(onConfirm).toHaveBeenCalledWith(false);
   });
 
   it("a box left unticked keeps nothing quiet", async () => {
     const { onConfirm, user } = renderDialog("add");
-    await user.click(screen.getByRole("button", { name: "Save anyway (a copy is made first)" }));
+    await clickDialogButton(user, screen.getByRole("button", { name: "Save anyway (a copy is made first)" }));
     expect(onConfirm).toHaveBeenCalledWith(false);
   });
 
@@ -206,5 +207,25 @@ describe("the keyboard and the busy state", () => {
     view.unmount();
     expect(document.activeElement).toBe(opener);
     opener.remove();
+  });
+
+  it("ignores a stray pointer click on Save anyway just after opening, and re-arms on a new warning (#1135)", async () => {
+    const { props, rerender, onConfirm, user } = renderDialog("edit");
+    const save = screen.getByRole("button", { name: "Save anyway (a copy is made first)" });
+    expect(save.className).toContain("dialog-click-guard");
+    await user.click(save);
+    expect(onConfirm).not.toHaveBeenCalled();
+
+    await clickDialogButton(user, save);
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+
+    // A new warning re-arms the click guard so a rapid second click cannot answer it unread.
+    const newer = { ...WARNING, years: [2025], confirm: "e".repeat(64) };
+    rerender(<PastYearDialog {...props} warning={newer} changed="confirmed" />);
+    expect(save.className).toContain("dialog-click-guard");
+    await user.click(save);
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    await clickDialogButton(user, save);
+    expect(onConfirm).toHaveBeenCalledTimes(2);
   });
 });

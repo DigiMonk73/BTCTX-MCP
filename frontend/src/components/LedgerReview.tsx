@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import api from "../api";
+import { useConfirm } from "../contexts/useConfirm";
 import { showTheList } from "../utils/reminderList";
 import { reviewSummary } from "../utils/transactionList";
 import HourlyCheck from "./ledgerReview/HourlyCheck";
@@ -110,6 +111,7 @@ interface LedgerReviewProps {
  * themselves, or applies the hourly check's values (#144).
  */
 const LedgerReview: React.FC<LedgerReviewProps> = ({ onReview, round }) => {
+  const askConfirm = useConfirm();
   const [review, setReview] = useState<LedgerReviewResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -154,7 +156,16 @@ const LedgerReview: React.FC<LedgerReviewProps> = ({ onReview, round }) => {
   // Only the hourly check applies anything: it asks first (HourlyCheck)
   // Its outcome stays shown after the review reloads (load() clears `failed`)
   const applyHourly = async (pick: HourlyPick, question: string): Promise<boolean> => {
-    if (!window.confirm(question)) return false;
+    if (
+      !(await askConfirm({
+        title: "Apply hourly prices?",
+        message: question,
+        confirmLabel: "Apply",
+        wide: true,
+      }))
+    ) {
+      return false;
+    }
     setLoading(true);
     setNotice(null);
     let applied = false;

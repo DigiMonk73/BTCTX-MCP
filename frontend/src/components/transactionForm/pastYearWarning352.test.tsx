@@ -8,6 +8,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ONE_OF_EACH } from "../../test/books";
+import { clickDialogButton } from "../../test/clickDialogButton";
 import { renderForm, shown, type PlannedAnswer, type RenderedForm, type SentRequest } from "../../test/renderForm";
 import { keepAddsQuiet, yearsInWords, type PastYearChange, type PastYearWarning } from "../../utils/pastYears";
 
@@ -67,7 +68,7 @@ async function fillDeposit(form: RenderedForm, when: string, amount = "500") {
 const dialog = () => screen.getByRole("dialog", { name: TITLE });
 
 async function click(form: RenderedForm, name: string) {
-  await form.user.click(within(dialog()).getByRole("button", { name }));
+  await clickDialogButton(form.user, within(dialog()).getByRole("button", { name }));
   await form.settle();
 }
 
@@ -328,16 +329,22 @@ describe("a delete", () => {
   const warnsOnDelete = (r: SentRequest) =>
     (r.method === "delete" && !confirmOf(r) ? refused(warning([2024])) : undefined);
 
-  async function deleteIt(form: RenderedForm) {
+  async function askDelete(form: RenderedForm) {
     await form.user.click(document.querySelector("#trigger-form-delete") as HTMLButtonElement);
+    return screen.findByRole("dialog", { name: "Delete transaction?" });
+  }
+
+  async function deleteIt(form: RenderedForm) {
+    const confirmDialog = await askDelete(form);
+    await clickDialogButton(form.user, within(confirmDialog).getByRole("button", { name: "Delete" }));
     await form.settle();
   }
 
-  it("asks the browser first, then the warning, and deletes with its confirm", async () => {
-    const asked = vi.spyOn(window, "confirm").mockReturnValue(true);
+  it("asks the styled confirm first, then the warning, and deletes with its confirm", async () => {
+    const browserConfirm = vi.spyOn(window, "confirm");
     const form = await renderForm({ book: ONE_OF_EACH, transaction: usdDeposit, respond: warnsOnDelete });
     await deleteIt(form);
-    expect(asked).toHaveBeenCalledTimes(1);
+    expect(browserConfirm).not.toHaveBeenCalled();
     expect(form.writes().map((r) => [r.method, r.url, r.params])).toEqual([["delete", "/transactions/7", undefined]]);
     expect(within(dialog()).queryByRole("checkbox")).toBeNull();
     expect(within(dialog()).queryByRole("button", { name: SAVE_ANYWAY })).toBeNull();
@@ -352,7 +359,6 @@ describe("a delete", () => {
   });
 
   it("Cancel deletes nothing and shows no error", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     const form = await renderForm({ book: ONE_OF_EACH, transaction: usdDeposit, respond: warnsOnDelete });
     await deleteIt(form);
     await click(form, "Cancel");
@@ -360,10 +366,13 @@ describe("a delete", () => {
     expect(form.toasts()).toEqual([]);
   });
 
-  it("refused in the browser's question, nothing is sent", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(false);
+  it("refused in the confirm dialog, nothing is sent", async () => {
+    const browserConfirm = vi.spyOn(window, "confirm");
     const form = await renderForm({ book: ONE_OF_EACH, transaction: usdDeposit, respond: warnsOnDelete });
-    await deleteIt(form);
+    const confirmDialog = await askDelete(form);
+    await clickDialogButton(form.user, within(confirmDialog).getByRole("button", { name: "Cancel" }));
+    await form.settle();
+    expect(browserConfirm).not.toHaveBeenCalled();
     expect(form.writes()).toEqual([]);
     expect(screen.queryByRole("dialog")).toBeNull();
   });

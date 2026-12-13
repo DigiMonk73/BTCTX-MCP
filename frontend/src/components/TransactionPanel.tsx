@@ -156,7 +156,15 @@ const TransactionPanel: React.FC<TransactionPanelProps> = ({
 
   return (
     <React.Fragment>
-      <div className="transaction-panel-overlay" onClick={requestClose} />
+      {/* Ignore overlay clicks while a save/delete is in flight, and ignore the
+          second click of a double-click falling through a closing dialog (#1135). */}
+      <div
+        className="transaction-panel-overlay"
+        onClick={(e) => {
+          if (isUpdating || e.detail > 1) return;
+          requestClose();
+        }}
+      />
       <div ref={panel} tabIndex={-1} className="transaction-panel" role="dialog" aria-modal="true"
         aria-labelledby="transaction-panel-title">
         <div className="panel-header">

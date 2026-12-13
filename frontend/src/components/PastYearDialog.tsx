@@ -3,6 +3,7 @@
 // Nothing is saved until "Save anyway" (or "Delete anyway"), and the server
 // makes a copy of the ledger first.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useDialogClickGuard } from "../hooks/useDialogClickGuard";
 import { keepFocusIn } from "../utils/dialogFocus";
 import {
   byTaxYears, yearsInWords, type PastYearChange, type PastYearKind, type PastYearWarning, type WarnedAgain,
@@ -95,6 +96,7 @@ const PastYearDialog: React.FC<PastYearDialogProps> = ({
   const [quiet, setQuiet] = useState(false);
   const dialog = useRef<HTMLDivElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
+  const { guardClick, buttonClass } = useDialogClickGuard(warning.confirm);
   // Cancel first, so Enter or Space straight away saves nothing; and a new
   // warning is answered anew, for the years it names now
   useLayoutEffect(() => {
@@ -163,8 +165,12 @@ const PastYearDialog: React.FC<PastYearDialogProps> = ({
           <button ref={cancelButton} type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy}>
             Cancel
           </button>
-          <button type="button" className={kind === "delete" ? "btn btn-danger" : "btn btn-primary"}
-            onClick={() => onConfirm(kind === "add" && quiet)} disabled={busy}>
+          <button
+            type="button"
+            className={buttonClass(kind === "delete" ? "btn btn-danger" : "btn btn-primary")}
+            onClick={guardClick(() => onConfirm(kind === "add" && quiet))}
+            disabled={busy}
+          >
             {kind === "delete" ? "Delete anyway (a copy is made first)" : "Save anyway (a copy is made first)"}
           </button>
         </div>

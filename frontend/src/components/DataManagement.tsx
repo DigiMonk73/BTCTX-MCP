@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import api from "../api";
+import { useConfirm } from "../contexts/useConfirm";
 import { detailOr, extractErrorMessage } from "../utils/apiError";
 import { CONFIRMATION, describeExtent, extentToConfirm, type LedgerExtent } from "../utils/deleteAll";
 import { downloadMessage } from "../utils/desktopDownload";
@@ -15,6 +16,7 @@ function clearFileInput() {
  * file (the template, the instructions, a preview, the import) into an
  * empty ledger. */
 const DataManagement: React.FC<SettingsSectionProps> = ({ loading, setLoading, setMessage }) => {
+  const askConfirm = useConfirm();
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [csvPreview, setCsvPreview] = useState<CSVPreviewResponse | null>(null);
   const [showPreview, setShowPreview] = useState(false);
@@ -141,7 +143,13 @@ const DataManagement: React.FC<SettingsSectionProps> = ({ loading, setLoading, s
       setMessage("Cannot import: there are errors in the CSV file.");
       return;
     }
-    if (!window.confirm(`Import ${csvPreview.valid_rows} transaction(s)? This will populate your empty database.`)) {
+    if (
+      !(await askConfirm({
+        title: "Import transactions?",
+        message: `Import ${csvPreview.valid_rows} transaction(s)? This will populate your empty database.`,
+        confirmLabel: "Import",
+      }))
+    ) {
       return;
     }
 

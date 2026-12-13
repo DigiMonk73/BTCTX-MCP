@@ -1,5 +1,6 @@
 import React from "react";
 import { NavLink, useNavigate } from "react-router-dom";
+import { useConfirm } from "../contexts/useConfirm";
 import { requestLogout } from "../utils/logoutRequest";
 
 interface HeaderProps {
@@ -9,13 +10,21 @@ interface HeaderProps {
 
 const Header: React.FC<HeaderProps> = ({ hasUnsavedChanges }) => {
   const navigate = useNavigate();
+  const askConfirm = useConfirm();
 
   // One question, and nothing sent before its answer: with unsaved changes
   // the transaction panel's "Discard changes?" stops the way to /logout,
   // which logs out (#536); otherwise this one. The way carries this
   // request's token, which /logout needs (and Discard changes keeps).
-  const handleLogout = () => {
-    if (hasUnsavedChanges() || window.confirm("Are you sure you want to log out?")) {
+  const handleLogout = async () => {
+    if (
+      hasUnsavedChanges() ||
+      (await askConfirm({
+        title: "Log out?",
+        message: "Are you sure you want to log out?",
+        confirmLabel: "Log out",
+      }))
+    ) {
       navigate("/logout", { state: { logout: requestLogout() } });
     }
   };

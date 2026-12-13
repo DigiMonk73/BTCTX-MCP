@@ -3,7 +3,7 @@
 // than show load errors, and Settings' reset form never says "No user
 // found to reset credentials." (#919).
 import type { Browser, Page } from "@playwright/test";
-import { test, expect, PASSWORD, acceptDialogs, loginViaUi, openSection, type App } from "./fixtures";
+import { test, expect, PASSWORD, answerConfirm, loginViaUi, openSection, type App } from "./fixtures";
 
 const NEW_PASSWORD = "e2e-new-password-456";
 
@@ -19,12 +19,12 @@ async function otherBrowser(browser: Browser, app: App, on: string): Promise<Pag
 
 /** The password changed in Settings › Account, as the owner would. */
 async function changePassword(page: Page) {
-  acceptDialogs(page);
   await page.getByRole("link", { name: "Settings" }).click();
   const account = await openSection(page, "Account");
   await account.getByLabel("New password").fill(NEW_PASSWORD);
   await account.getByLabel("Current password").fill(PASSWORD);
   await account.getByRole("button", { name: "Update" }).click();
+  await answerConfirm(page, "Reset credentials?", "Continue", /keep existing transactions/);
   await expect(page.getByText("Credentials updated successfully.")).toBeVisible();
 }
 
@@ -47,10 +47,10 @@ test("Settings' reset form in another browser goes to the sign-in page", async (
   try {
     const form = await openSection(other, "Account");
     await changePassword(page);
-    acceptDialogs(other);
     await form.getByLabel("New username").fill("another-name");
     await form.getByLabel("Current password").fill(PASSWORD);
     await form.getByRole("button", { name: "Update" }).click();
+    await answerConfirm(other, "Reset credentials?", "Continue", /keep existing transactions/);
     await expect(other).toHaveURL(/\/login$/);
   } finally {
     await other.context().close();
