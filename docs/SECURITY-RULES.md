@@ -102,9 +102,11 @@ map.
   refusing every name for a typo would shut the operator out. No value of
   it may fail a request (a part that is no name is left out). The log says
   at the start which names are answered, or that the check is off.
-  StartOS's package never sets it: StartOS refuses a name it doesn't
-  serve before BitcoinTX (measured on 0.4.2, #1010; measured again before a
-  StartOS with plain-HTTP addresses is supported). No server of ours, the
+  StartOS's package sets `BTCTX_ALLOWED_HOSTS` automatically from the
+  service's enabled StartOS addresses (`startos/startos/allowedHosts.ts`,
+  watched in `main.ts` with `sdk.host.getOwn` on `ui-multi`, normalized to
+  ASCII/punycode and updated when addresses change; left unset if empty so
+  it cannot lock the owner out; verified on StartOS 0.4.3, 2026-12-13). No server of ours, the
   Mac app's, the Docker image's or StartOS's (which runs the image's
   command), takes a client's address from `X-Forwarded-For`
   (`desktop/entrypoint.py`; the Dockerfile's `--no-proxy-headers`).

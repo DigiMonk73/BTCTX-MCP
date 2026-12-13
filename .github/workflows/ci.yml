@@ -467,7 +467,7 @@ jobs:
           mkdir -p frontend/dist
           # No pipe into tee: the default shell has no pipefail, and a
           # failing test would pass the step
-          pytest -q -rs backend/tests/test_gate_backup_path_924.py backend/tests/test_image_digest_1009.py > backup-path-tests.txt || failed=1
+          pytest -q -rs backend/tests/test_gate_backup_path_924.py backend/tests/test_image_digest_1009.py backend/tests/test_startos_allowed_hosts.py > backup-path-tests.txt || failed=1
           cat backup-path-tests.txt
           if [ -n "${failed:-}" ]; then exit 1; fi
           if grep -q SKIPPED backup-path-tests.txt; then

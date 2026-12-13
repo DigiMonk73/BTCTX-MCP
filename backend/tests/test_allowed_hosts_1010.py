@@ -6,7 +6,8 @@ a page whose own name points at the server (DNS rebinding) then reaches
 nothing, not even the routes that answer without a login. 127.0.0.1,
 localhost and [::1] always pass. Unset, every name is answered, as before.
 
-StartOS never sets it: StartOS itself refuses a name it doesn't serve.
+On StartOS, the package sets it automatically from the service's enabled
+StartOS addresses (test_startos_allowed_hosts.py).
 The Mac app keeps its own, fixed rule (test_login_protection.py).
 """
 

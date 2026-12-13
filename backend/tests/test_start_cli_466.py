@@ -15,8 +15,7 @@ WORKFLOWS = sorted((Path(__file__).resolve().parents[2] / ".github/workflows").g
 # The oldest start-cli allowed: Start9's newest when the SDK moved to 5.0.1
 # (2.8.0 with 4.1.0, #965; 2.7.0 with 4.0.0, #896), since their builds pack
 # with their newest (docs/STARTOS-PACKAGE.md, "Bumping the SDK", step 3).
-# start-cli 3.0.0 is also needed under SDK 5 to keep the manifest's
-# defaultLocale in the packed s9pk.
+# start-cli 3.0.0 accompanies SDK 5 / StartOS 0.4.3 (shared volumes support).
 OLDEST = (3, 0, 0)
 PIN = re.compile(r"^\s*START_CLI_VERSION:\s*(\S+)\s*(?:#.*)?$", re.M)
 SHA256 = re.compile(r"^\s*START_CLI_SHA256:\s*(\S+)\s*(?:#.*)?$", re.M)

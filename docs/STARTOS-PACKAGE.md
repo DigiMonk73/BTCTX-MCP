@@ -478,9 +478,20 @@ closed by moving to start-sdk 5.0.1; see end of list):
   fast-xml-parser's mended release (5.12.1) is outside the SDK's range.
   Both still wait for Start9's next SDK.
 - **Closed on start-sdk 5.0.1 (2026-12-13):** moving to start-sdk 5.0.1
-  updated `fast-xml-parser` to 5.12.1 and the SDK's lint dependencies,
-  closing both `minimatch` and both `fast-xml-parser` advisories above
-  (`npm audit` reports 0 vulnerabilities).
+  re-resolved the lockfile narrowly from 4.1.0's pins, updating only the SDK,
+  the five sibling commits and the modules their updated ranges require, each
+  non-SDK release 13 or more days old (published on or before 2026-11-30):
+  `smol-toml` 1.9.1 (replaces `@iarna/toml` 3.0.0) and `is-unsafe` 2.0.3;
+  `fast-xml-parser` 5.7.3 → 5.12.1 (`fast-xml-builder` 1.3.2, `strnum` 2.5.1,
+  `@nodable/entities` 3.1.0); `typescript-eslint` and its `@typescript-eslint/*`
+  packages 8.71.1 → 8.73.0 (2026-11-16); and nested `minimatch` 10.2.6 →
+  11.0.10 (2026-11-30, closing both advisories above plus GHSA-3924-r96c-gp9w)
+  with `@isaacs/nonrecursive-glob-match` 1.1.0 (2026-11-05). Unrelated lint
+  tools (`acorn`, `brace-expansion`, `js-yaml`, `flatted`, `semver`,
+  `regexpp`, `@types/estree`, `ignore`, `xml-naming`) stayed at 4.1.0's pins.
+  Every added or moved module was checked against its prior tarball (no
+  install scripts, no network/process/eval calls), and `npm audit` reports 0
+  vulnerabilities.
 
 ## Building locally
 

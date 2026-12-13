@@ -467,6 +467,7 @@ def test_startos_internal_domain_bridge_addresses_are_accepted(auth_client, serv
 
     def fake_bridge(request: httpx.Request) -> httpx.Response:
         seen.append(str(request.url))
+        assert request.extensions[outbound.PROXY_TAG] is None
         if str(request.url) == mempool + "/api/blocks/tip/height":
             return httpx.Response(200, text="912345")
         return httpx.Response(503)

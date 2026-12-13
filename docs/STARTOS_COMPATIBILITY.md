@@ -270,10 +270,12 @@ Change these only together with the package (`startos/`):
   success, 1 with a message on stderr on failure.
 - **Price settings:** the `BTCTX_*` variables above.
 - **Logging:** `LOG_LEVEL` env (default INFO).
-- **Names it answers at:** every name. `BTCTX_ALLOWED_HOSTS` (Docker's
-  optional list, `docs/SECURITY-RULES.md`) is never set by the package:
-  StartOS refuses a name it doesn't serve before BitcoinTX, and the
-  package's health check asks at `127.0.0.1`, which always passes.
+- **Names it answers at:** the package sets `BTCTX_ALLOWED_HOSTS` from the
+  enabled addresses of BitcoinTX's `ui-multi` host
+  (`startos/startos/allowedHosts.ts`, watched in `main.ts`), updating when
+  addresses are added, removed or toggled and leaving the variable unset if
+  the list is empty. The package's health check asks at `127.0.0.1`, which
+  always passes (`docs/SECURITY-RULES.md`).
 - **Volume:** data at `/data`, database path from `DATABASE_FILE`. Only the
   newest 5 pre-upgrade/pre-restore copies, 5 copies before Ledger Review's
   hourly prices were applied, 5 copies before every transaction was deleted

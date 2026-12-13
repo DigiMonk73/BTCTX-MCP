@@ -99,7 +99,7 @@ Two, both optional (`dependencies.ts`). The manifest lists both; each one's `ena
 | `mempool`  | Price source **My Mempool on this server**                   | running, the minimum version in `dependencies.ts`, health check `webui` | `http://<bridge>` from `sdk.host.getBridgeAddress` (host `main`, port 8080, `ssl: false`); its `/api/v1/prices`, `/api/blocks/tip/height`, `/api/v1/historical-price` |
 | `tor`      | **Use Tor**, with public sites, the fallback, or Decide in BitcoinTX | running, the minimum version in `dependencies.ts`, health check `tor` | `socks5h://<bridge>` (host `socks`, port 9050, `fallbackPort: 9050`): `BTCTX_PROXY_URL` for a choice made here, `BTCTX_TOR_PROXY_URL` for the app's own choice (locked on in its card; an invalid value asks nobody) |
 
-The bridge address (`startos.internal:<assigned port>`) is plain HTTP inside StartOS: no certificate to trust and no LAN address that can change. `main.ts` reads both with `.const()`, so installing, removing or re-binding a dependency restarts BitcoinTX with the new address. While Mempool is missing, `BTCTX_MEMPOOL_URL` is left out and the app answers price requests with "install and start Mempool" (or asks public sites if the fallback is on). Tor's address falls back to its fixed port, so without Tor those requests fail instead of going out directly.
+The bridge address (`startos.internal:<assigned port>`) is plain HTTP inside StartOS: no certificate to trust and no LAN address that can change. `main.ts` reads both with `.const()`, so installing, removing or re-binding a dependency restarts BitcoinTX with the new address. While Mempool is missing, `BTCTX_MEMPOOL_URL` is left out and the app answers price requests with "install and start Mempool" (or asks public sites if the fallback is on). While Tor is missing, its address falls back to `<OS IP>:9050` (from `getOsIp`), so without Tor those requests fail instead of going out directly.
 
 ## Network Access and Interfaces
 
@@ -110,7 +110,7 @@ One HTTP port with two interfaces. StartOS terminates TLS; the app serves plain 
 | Web UI    | `webui` | ui   | 80   | `/`    | The BitcoinTX web interface                          |
 | MCP API   | `mcp`   | api  | 80   | `/api` | The address MCP clients use as `BTCTX_URL`           |
 
-Both are on the `ui-multi` host, so a domain added to one is available to both. MCP clients authenticate with an AI key the owner creates in the app (**Settings → Connect an AI Assistant**; `Authorization: Bearer`, env `BTCTX_AI_KEY`), never the password. The MCP server itself runs on the user's computer, not on StartOS, and accepts the `…/api` address as `BTCTX_URL`.
+Both are on the `ui-multi` host, so a domain added to one is available to both. `main.ts` watches the enabled hostnames on `ui-multi` via `sdk.host.getOwn` (`allowedHosts.ts`) and passes them to the web server as `BTCTX_ALLOWED_HOSTS`, so BitcoinTX answers only the addresses enabled on its StartOS interface (restarting automatically when enabled hostnames change, and leaving the setting unset if none are present yet). MCP clients authenticate with an AI key the owner creates in the app (**Settings → Connect an AI Assistant**; `Authorization: Bearer`, env `BTCTX_AI_KEY`), never the password. The MCP server itself runs on the user's computer, not on StartOS, and accepts the `…/api` address as `BTCTX_URL`.
 
 ## Installation and First-Run Flow
 

@@ -340,6 +340,12 @@ upload it under **Sideload**. StartOS 0.4.1 and later ask "Install untrusted
 software?", because the file is signed with BitcoinTX's own key, not one your
 server trusts: check the file as above, then choose **Install anyway**. To
 update a sideloaded copy, sideload the next release's file the same way.
+From 2.0.5, update StartOS to 0.4.3 or later before you sideload: StartOS
+0.4.2 doesn't refuse the file, but there BitcoinTX can't find the Mempool
+service on your server, so My Mempool on this server gets no prices (or, if
+you let it ask public price sites when Mempool can't answer, asks them every
+time) until StartOS is updated. Your ledger isn't touched, but a package can't
+be put back to an earlier version.
 Package details: [startos/README.md](startos/README.md).
 
 ### From source
