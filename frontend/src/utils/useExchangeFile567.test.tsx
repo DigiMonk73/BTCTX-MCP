@@ -153,6 +153,26 @@ describe("useExchangeFile", () => {
     expect(JSON.parse(String(form.get("mapping")))).toMatchObject({ decimal_comma: true, day_first: true });
   });
 
+  // #1142: deleting a saved mapping also clears savedNumbers so a file's settled numbers win again
+  it("after deleting a saved mapping, a file's settled numbers take effect instead of the old saved false", async () => {
+    const stored = { ...OWN, decimal_comma: false, day_first: false };
+    setUp();
+    vi.spyOn(api, "get").mockResolvedValue(answered({ mappings: [{ ...MAPPINGS[2], mapping: stored }] }));
+    vi.spyOn(api, "post").mockResolvedValue(answered({
+      ...COLUMNS, columns: ["When", "Type", "Coins"], numbers: { Coins: "comma" }, date_orders: {},
+    }));
+    vi.spyOn(api, "delete").mockResolvedValue(answered(undefined));
+    const { result } = renderHook(() => useExchangeFile(toast));
+    await waitFor(() => expect(result.current.mappings).toBeDefined());
+    await act(async () => result.current.choose("own-1", FILE));
+    await act(async () => result.current.remove());
+    expect(result.current.draft).toMatchObject({ saved: false, savedNumbers: false, savedDates: false });
+    expect(result.current.ready).toBe(true);
+    const form = new FormData();
+    result.current.addMapping(form);
+    expect(JSON.parse(String(form.get("mapping")))).toMatchObject({ decimal_comma: true, day_first: null });
+  });
+
   // The review of that fix: an answer for the file's columns that arrives after the delete brought the saved draft back
   it("drops a file's columns that arrive after its mapping is deleted: the deleted mapping's draft never comes back", async () => {
     const stored = { ...OWN, decimal_comma: false, day_first: false };

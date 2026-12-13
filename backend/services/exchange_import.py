@@ -15,15 +15,20 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
+
+from fastapi import HTTPException
 
 from backend.schemas.csv_import import CSVParseError
 from backend.services.csv_import import TOO_MANY_FIELDS
 from backend.services.exchange_cells import (
+    COMMA,
+    DAY_FIRST,
     HEADER_AGAIN,
-    another_header,
     HEADER_SEARCH,
+    UNCLEAR,
+    another_header,
     Cells,
     FileRead,
     Header,
@@ -71,6 +76,14 @@ from backend.services.river_import import (
 # What the column matcher shows of a file: its first rows, and the words in each column
 SAMPLES, MAX_VALUES = 5, 30
 NO_ROWS = "No data rows found in file."
+# Refusals when a mapping saved without a number or date format meets a file that leaves it unclear (#1142)
+NUMBERS_NOT_ASKED = ("The mapping can't read this file yet: it doesn't say how numbers are written, and the file's "
+                     "numbers leave it unclear. Choose how numbers are written (1,234.56 or 1.234,56) and try again.")
+DATES_NOT_ASKED = ("The mapping can't read this file yet: it doesn't say how dates are written, and the file's dates "
+                   "leave it unclear. Choose whether dates put the month or the day first and try again.")
+FORMATS_NOT_ASKED = ("The mapping can't read this file yet: it doesn't say how numbers or dates are written, and the "
+                     "file's values leave both unclear. Choose how numbers and dates are written and try again.")
+_NUMBER_ROLES = ("btc", "usd", "before_fee", "fee", "fee_usd", "fee_btc")
 # A group of rows sharing an id whose bitcoin and dollars add up to nothing
 CANCELLED = Reason("were reversed or cancelled (their pieces add up to nothing)",
                    "was reversed or cancelled (its pieces add up to nothing)")
@@ -114,7 +127,76 @@ def read_file(content: bytes, mapping: Mapping) -> FileRead:
     twice = header.twice(_columns_read(mapping))
     if twice:
         return FileRead(errors=twice)
-    return _read_rows([(n, cells) for n, cells in rows if n > header.number], header, mapping)
+    data = [(n, cells) for n, cells in rows if n > header.number]
+    return _read_rows(data, header, _resolve_formats(data, header, mapping))
+
+
+def _resolve_formats(data: list[tuple[int, list[str]]], header: Header, mapping: Mapping) -> Mapping:
+    """Resolve an unset number or date format (None, #1142) from the file's
+    own cells; refuse (422) rather than guess when the file leaves it unclear."""
+    if mapping.decimal_comma is not None and mapping.day_first is not None:
+        return mapping
+    rows = _format_rows(data, header, mapping)
+    decimal_comma, numbers_unclear = _infer_decimal_comma(rows, header, mapping)
+    day_first, dates_unclear = _infer_day_first(rows, header, mapping)
+    if numbers_unclear and dates_unclear:
+        raise HTTPException(status_code=422, detail=FORMATS_NOT_ASKED)
+    if numbers_unclear:
+        raise HTTPException(status_code=422, detail=NUMBERS_NOT_ASKED)
+    if dates_unclear:
+        raise HTTPException(status_code=422, detail=DATES_NOT_ASKED)
+    return replace(mapping, decimal_comma=decimal_comma, day_first=day_first)
+
+
+def _format_rows(data: list[tuple[int, list[str]]], header: Header, mapping: Mapping) -> list[list[str]]:
+    """Data rows before any other header, skipping repeated headers and
+    malformed wide rows (_read_rows rejects those with TOO_MANY_FIELDS, so
+    shifted cells in a broken row never settle or block valid rows)."""
+    rows, needed = [], _needed(mapping)
+    width = len(header.names)
+    for _number, cells in data:
+        if header.other_than(cells, needed):
+            break
+        if not header.repeated_by(cells) and not any(c.strip() for c in cells[width:]):
+            rows.append(cells)
+    return rows
+
+
+def _column_cells(rows: list[list[str]], header: Header, names: tuple[str, ...]) -> list[str] | None:
+    """The cells of the first matched column in `names`; None when absent."""
+    place = header.place(names)
+    if place is None:
+        return None
+    return [cells[place] for cells in rows if place < len(cells)]
+
+
+def _infer_decimal_comma(rows: list[list[str]], header: Header, mapping: Mapping) -> tuple[bool, bool]:
+    """(decimal_comma, unclear) across matched number columns, combining per-column
+    verdicts the same way the matcher's `said()` does."""
+    if mapping.decimal_comma is not None:
+        return mapping.decimal_comma, False
+    verdicts = [
+        verdict
+        for role in _NUMBER_ROLES
+        if (cells := _column_cells(rows, header, getattr(mapping.columns, role))) is not None
+        and (verdict := number_format(cells)) is not None
+    ]
+    if not verdicts:
+        return False, False
+    if UNCLEAR in verdicts or len(set(verdicts)) > 1:
+        return False, True
+    return verdicts[0] == COMMA, False
+
+
+def _infer_day_first(rows: list[list[str]], header: Header, mapping: Mapping) -> tuple[bool, bool]:
+    """(day_first, unclear) from the matched date column."""
+    if mapping.day_first is not None:
+        return mapping.day_first, False
+    cells = _column_cells(rows, header, mapping.columns.date)
+    verdict = date_order(cells) if cells is not None else None
+    if verdict == UNCLEAR:
+        return False, True
+    return verdict == DAY_FIRST, False
 
 
 def _columns_read(mapping: Mapping) -> list[tuple[str, ...]]:
@@ -536,11 +618,14 @@ def file_columns(content: bytes) -> FileColumns | CSVParseError:
     at = next(i for i, width in enumerate(widths) if width >= usual)
     header = Header(*rows[at])
     data = [cells for _number, cells in rows[at + 1:] if not header.repeated_by(cells)]
+    # Skip wide rows (TOO_MANY_FIELDS) for format inference, matching _format_rows
+    width = len(header.names)
+    in_width = [c for c in data if not any(cell.strip() for cell in c[width:])]
     twice = [error.message for error in header.twice([name] for name in header.names if name)]
     refused = account_activity_refused().message if _is_rivers_account_activity(rows) else None
-    return FileColumns(header.number, header.names, [c[:len(header.names)] for c in data[:SAMPLES]],
+    return FileColumns(header.number, header.names, [c[:width] for c in data[:SAMPLES]],
                        _words_by_name(header, data), looks_like(rows), twice, refused,
-                       _said_by_cells(header, data, number_format), _said_by_cells(header, data, date_order))
+                       _said_by_cells(header, in_width, number_format), _said_by_cells(header, in_width, date_order))
 
 
 def _words_by_name(header: Header, data: list[list[str]]) -> dict[str, list[str]]:

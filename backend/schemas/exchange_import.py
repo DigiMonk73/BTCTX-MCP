@@ -51,8 +51,9 @@ class OwnMapping(BaseModel):
     zone: str = "UTC"
     dollars_after_fee: list[Literal["buy", "sell"]] = Field(default_factory=list, max_length=2)
     send_fee_included: bool = False
-    decimal_comma: bool = False
-    day_first: bool = False
+    # None when no file has settled or asked the format yet (#1142): never forced to False
+    decimal_comma: bool | None = None
+    day_first: bool | None = None
     btc_assets: list[str] = Field(default_factory=lambda: ["BTC"], min_length=1, max_length=20)
     done: list[str] = Field(default_factory=list, max_length=50)
 

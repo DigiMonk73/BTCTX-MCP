@@ -159,7 +159,9 @@ export function useExchangeFile(toast: Toasts) {
       await reload();
       setChosenId(MATCH_COLUMNS);
       setDraftOf(MATCH_COLUMNS);
-      setDraft((kept) => ({ ...kept, saved: false, decimalComma: null, dayFirst: null }));
+      setDraft((kept) => ({
+        ...kept, saved: false, savedNumbers: false, savedDates: false, decimalComma: null, dayFirst: null,
+      }));
       toast.success(`Deleted “${chosen?.name ?? draft.name}”.`);
     } catch (err) {
       toast.error(detailOr(err, "Couldn't delete the mapping."));

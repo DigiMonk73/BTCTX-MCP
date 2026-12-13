@@ -60,7 +60,8 @@ def test_a_thousands_group_never_starts_with_a_zero(text, decimal_comma):
 
 
 def test_a_send_of_0_comma_005_bitcoin_is_refused_never_5(client):
-    answer = preview(client, ["2025-04-03 09:00,Withdrew,\"0,005\",,,r-1"])
+    # Explicit decimal_comma=False (point notation): a comma in BTC is refused, never read as 5 BTC (#1142).
+    answer = preview(client, ["2025-04-03 09:00,Withdrew,\"0,005\",,,r-1"], {**MAPPING, "decimal_comma": False})
     assert answer["proposals"] == [] and "Coins '0,005' isn't a number" in said(answer)
 
 

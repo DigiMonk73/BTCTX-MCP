@@ -127,8 +127,9 @@ class Mapping:
     zone: str = "UTC"
     after_fee: frozenset[str] = frozenset()
     send_fee_included: bool = False
-    decimal_comma: bool = False
-    day_first: bool = False
+    # Ready-made mappings state their format; an owner's mapping leaves None until a file settles or asks it (#1142)
+    decimal_comma: bool | None = False
+    day_first: bool | None = False
     btc_assets: frozenset[str] = frozenset({"btc"})
     done: frozenset[str] = frozenset()
     not_done: tuple[str, ...] = ()

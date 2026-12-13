@@ -143,8 +143,8 @@ describe("how numbers are written", () => {
     expect(reading(feeToo, file({ numbers: { Coins: "point", Charge: "unclear" } })).asked).toEqual(["zone", "numbers"]);
   });
 
-  it("isn't asked when no cell depends on it: either way gives the same numbers", () => {
-    expect(reading(utc, file())).toMatchObject({ asked: ["zone"], decimalComma: false });
+  it("isn't asked when no cell depends on it: stays unset (null) until a file does (#1142)", () => {
+    expect(reading(utc, file())).toMatchObject({ asked: ["zone"], decimalComma: null });
   });
 
   it("is what the cells say over an earlier answer", () => {
@@ -158,7 +158,7 @@ describe("how dates are written", () => {
   it("isn't asked when the date column's cells settle it, or none depends on it", () => {
     expect(reading(utc, file({ date_orders: { When: "month" } }))).toMatchObject({ asked: ["zone"], dayFirst: false });
     expect(reading(utc, file({ date_orders: { When: "day" } }))).toMatchObject({ asked: ["zone"], dayFirst: true });
-    expect(reading(utc, file())).toMatchObject({ asked: ["zone"], dayFirst: false });
+    expect(reading(utc, file())).toMatchObject({ asked: ["zone"], dayFirst: null });
     expect(mappingFrom(utc, file({ date_orders: { When: "day" } })).day_first).toBe(true);
   });
 

@@ -115,8 +115,8 @@ declare global {
     zone: string;
     dollars_after_fee: ("buy" | "sell")[];
     send_fee_included: boolean;
-    decimal_comma: boolean;
-    day_first: boolean;
+    decimal_comma: boolean | null;
+    day_first: boolean | null;
     btc_assets: string[];
     done: string[];
   }

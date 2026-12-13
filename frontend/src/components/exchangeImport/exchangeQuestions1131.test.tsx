@@ -216,10 +216,10 @@ describe("the import's card", () => {
     await user.click(previewButton);
     const sent = post.mock.calls.find(([url]) => url === "/import/exchange/preview")!;
     expect(JSON.parse(String((sent[1] as FormData).get("mapping")))).toMatchObject({
-      zone: "UTC", dollars_after_fee: ["buy"], send_fee_included: false, decimal_comma: false, day_first: false });
+      zone: "UTC", dollars_after_fee: ["buy"], send_fee_included: false, decimal_comma: false, day_first: null });
   });
 
-  it("drops a preview when an answer is taken back, even one the mapping would send the same without", async () => {
+  it("drops a preview when a format answer is taken back", async () => {
     const unclear = { ...FILE, values: { Type: ["Bought"] }, numbers: { Coins: "point" as const, Dollars: "unclear" as const } };
     const { user } = card(unclear);
     await user.selectOptions(screen.getByLabelText("Exchange file"),
@@ -231,7 +231,7 @@ describe("the import's card", () => {
     await user.selectOptions(screen.getByLabelText("Numbers are written"), "point");
     await user.click(screen.getByRole("button", { name: "Preview" }));
     expect(await screen.findByRole("button", { name: "Import 1 Transaction(s)" })).toBeTruthy();
-    // "1,234.56" is what an unanswered question is sent as: the mapping is the same, the answer is gone
+    // Taking back the answer leaves decimal_comma null (#1142) and stillToAnswer non-empty: preview drops
     await user.selectOptions(screen.getByLabelText("Numbers are written"), "");
     expect(screen.queryByRole("button", { name: "Import 1 Transaction(s)" })).toBeNull();
     expect((screen.getByRole("button", { name: "Preview" }) as HTMLButtonElement).disabled).toBe(true);
