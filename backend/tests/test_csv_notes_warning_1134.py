@@ -13,6 +13,7 @@ says the same.
 import pytest
 from pypdf import PdfReader
 
+from backend.services import outbound
 from backend.services.csv_import import generate_template_csv, parse_csv_file
 from backend.tests.test_csv_instructions import SHIPPED
 
@@ -76,7 +77,7 @@ def test_file_without_notes_column_produces_no_warning():
 
 
 def test_notes_warning_leads_row_warnings_so_preview_does_not_hide_it():
-    # Six out-of-order rows produce more than CsvImportPreview's 5-warning slice.
+    # Seven rows in reverse order produce six order warnings (more than CsvImportPreview's 5-warning slice).
     rows = [
         f"2024-01-{day:02d}T10:00:00Z,Deposit,100,External,Bank,,keep me"
         for day in (10, 9, 8, 7, 6, 5, 4)
@@ -124,14 +125,20 @@ def test_preview_and_execute_api_warn_on_notes_and_still_import(auth_client):
 
 
 @pytest.mark.usefixtures("emptied_ledger")
-def test_preview_keeps_notes_warning_when_unpriced_row_is_flagged(auth_client):
-    # Price source is off in tests, so flag_unpriced_rows turns the unpriced Buy
-    # into a row error; the file-level notes warning must stay intact.
-    text = HEADER_WITH_NOTES + "\n2024-01-02T10:00:00Z,Buy,0.1,Exchange USD,Exchange BTC,,unpriced note\n"
+def test_preview_keeps_notes_warning_when_unpriced_row_is_flagged(auth_client, monkeypatch):
+    # Turn the price source off so flag_unpriced_rows turns the unpriced Income
+    # deposit into a row error and drops its row-level price warning; the
+    # file-level notes warning must stay intact.
+    monkeypatch.setattr(outbound, "_current", outbound.NetworkSettings())
+    text = (
+        "date,type,amount,from_account,to_account,cost_basis_usd,source,notes\n"
+        "2024-01-02T10:00:00Z,Deposit,0.1,External,Wallet,,Income,unpriced note\n"
+    )
     preview = auth_client.post("/api/import/preview", files=_upload(text))
     assert preview.status_code == 200, preview.text
     body = preview.json()
     assert body["can_import"] is False and len(body["errors"]) == 1
+    assert body["errors"][0]["message"].startswith("Needs the BTC price of")
     assert body["warnings"] == [
         {"row_number": 0, "column": "notes", "message": EXPECTED_WARNING, "severity": "warning"},
     ]
