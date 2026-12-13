@@ -4,8 +4,12 @@
 // both buttons inside the dialog and screen without native browser confirms.
 import type { Locator } from "@playwright/test";
 import {
-  test, expect, answerConfirm, createTx, listTx, openSection, seedFunds, DELETE_ANYWAY,
+  test, expect, answerConfirm, createTx, listTx, openSection, seedFunds, DELETE_ANYWAY, SAVE_ANYWAY, PASSWORD,
 } from "./fixtures";
+
+const RIVER_2025_CSV =
+  "Date,Sent Amount,Sent Currency,Received Amount,Received Currency,Fee Amount,Fee Currency,Tag\n" +
+  "2025-03-05 12:00:00,100.00,USD,0.00100000,BTC,1.00,USD,Buy\n";
 
 async function within(inner: Locator, outer: Locator | number) {
   const box = await inner.boundingBox();
@@ -122,3 +126,169 @@ for (const width of [375, 320]) {
     });
   });
 }
+
+test("stray second click right after River Import confirm does not answer the past-year dialog", async ({
+  authedPage: page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
+  const executes: string[] = [];
+  page.on("request", (req) => {
+    if (req.method() === "POST" && req.url().includes("/api/import/river/execute")) executes.push(req.url());
+  });
+
+  await page.getByRole("link", { name: "Settings" }).click();
+  const card = await openSection(page, "Import from an exchange");
+  await card.getByLabel("River CSV file").setInputFiles({
+    name: "river-2025.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(RIVER_2025_CSV),
+  });
+  await card.getByRole("button", { name: "Preview" }).click();
+  await card.getByRole("button", { name: "Import 1 Transaction(s)" }).click();
+
+  const confirm = page.getByRole("dialog", { name: "Import transactions?" });
+  const importBtn = confirm.getByRole("button", { name: "Import", exact: true });
+  await expect(importBtn).not.toHaveClass(/dialog-click-guard/);
+  const box = (await importBtn.boundingBox())!;
+
+  // Wait for the 409 response before polling the dialog so Playwright never enters backoff past 500 ms.
+  const pastYear409 = page.waitForResponse(
+    (res) => res.url().includes("/api/import/river/execute") && res.status() === 409,
+  );
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height - 2);
+  await pastYear409;
+  const pastYear = page.getByRole("dialog", { name: "Change an earlier tax year?" });
+  const saveAnyway = pastYear.getByRole("button", { name: SAVE_ANYWAY });
+  await expect(saveAnyway).toHaveClass(/dialog-click-guard/);
+  const saveBox = (await saveAnyway.boundingBox())!;
+  await page.mouse.click(saveBox.x + saveBox.width / 2, saveBox.y + saveBox.height / 2);
+
+  await expect(pastYear).toBeVisible();
+  expect(executes.filter((u) => u.includes("confirm="))).toEqual([]);
+  expect(await listTx(page.request)).toHaveLength(0);
+
+  await pastYear.getByRole("button", { name: "Cancel" }).click();
+  await expect(pastYear).toHaveCount(0);
+  expect(await listTx(page.request)).toHaveLength(0);
+});
+
+test("stray second click after past-year Delete leaves the past-year dialog open on short and desktop viewports", async ({
+  authedPage: page,
+}) => {
+  await seedFunds(page.request);
+  await createTx(page.request, {
+    type: "Sell", timestamp: "2024-06-15T03:04:05Z", from_account_id: 4, to_account_id: 3,
+    amount: "0.1", gross_proceeds_usd: "9000", fee_amount: "0", fee_currency: "USD",
+  });
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
+  const deletes: string[] = [];
+  page.on("request", (req) => {
+    if (req.method() === "DELETE" && req.url().includes("/api/transactions/")) deletes.push(req.url());
+  });
+
+  // Short viewport: "Delete anyway" sits behind the confirm button; guard blocks an immediate click on it.
+  await page.setViewportSize({ width: 640, height: 260 });
+  await page.getByRole("link", { name: "Transactions" }).click();
+  await page.getByRole("listitem").filter({ hasText: "Sell" }).getByRole("button", { name: "Edit" }).click();
+  await expect(page.getByRole("heading", { name: "Edit Transaction" })).toBeVisible();
+  await page.getByRole("button", { name: "Delete" }).click();
+
+  const confirm = page.getByRole("dialog", { name: "Delete transaction?" });
+  const deleteBtn = confirm.getByRole("button", { name: "Delete", exact: true });
+  await expect(deleteBtn).not.toHaveClass(/dialog-click-guard/);
+  const shortBox = (await deleteBtn.boundingBox())!;
+  const delete409 = page.waitForResponse(
+    (res) => res.request().method() === "DELETE" && res.url().includes("/api/transactions/") && res.status() === 409,
+  );
+  await page.mouse.click(shortBox.x + shortBox.width / 2, shortBox.y + shortBox.height - 2);
+  await delete409;
+  const pastYear = page.getByRole("dialog", { name: "Change an earlier tax year?" });
+  const deleteAnyway = pastYear.getByRole("button", { name: DELETE_ANYWAY });
+  await expect(deleteAnyway).toHaveClass(/dialog-click-guard/);
+  const anywayBox = (await deleteAnyway.boundingBox())!;
+  await page.mouse.click(anywayBox.x + anywayBox.width / 2, anywayBox.y + anywayBox.height / 2);
+
+  await expect(pastYear).toBeVisible();
+  expect(deletes.filter((u) => u.includes("confirm="))).toEqual([]);
+  expect(await listTx(page.request)).toHaveLength(3);
+  await pastYear.getByRole("button", { name: "Cancel" }).click();
+  await expect(pastYear).toHaveCount(0);
+
+  // Desktop viewport with a dirty form: hold DELETE while double-clicking so click 2 is guaranteed
+  // to hit .transaction-panel-overlay (never silently swallowed by an already-open PastYearDialog).
+  let holdDelete = true;
+  let releaseHeldDelete: () => void = () => {};
+  await page.route("**/api/transactions/*", async (route) => {
+    if (holdDelete && route.request().method() === "DELETE") {
+      holdDelete = false;
+      await new Promise<void>((resolve) => {
+        releaseHeldDelete = resolve;
+      });
+    }
+    await route.fallback();
+  });
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByLabel("Gross Proceeds (USD)").fill("9500");
+  await page.getByRole("button", { name: "Delete" }).click();
+  const desktopDeleteBtn = confirm.getByRole("button", { name: "Delete", exact: true });
+  await expect(desktopDeleteBtn).not.toHaveClass(/dialog-click-guard/);
+  const deskBox = (await desktopDeleteBtn.boundingBox())!;
+  await page.mouse.dblclick(deskBox.x + deskBox.width / 2, deskBox.y + deskBox.height / 2, { delay: 40 });
+  await expect(page.getByRole("dialog", { name: "Discard changes?" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Edit Transaction" })).toBeVisible();
+  releaseHeldDelete();
+
+  await expect(pastYear).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Discard changes?" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Edit Transaction" })).toBeVisible();
+  expect(deletes.filter((u) => u.includes("confirm="))).toEqual([]);
+  expect(await listTx(page.request)).toHaveLength(3);
+});
+
+test("double-clicking Settings Account Update does not confirm Reset credentials unread", async ({
+  authedPage: page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
+  const patches: string[] = [];
+  page.on("request", (req) => {
+    if (req.method() === "PATCH" && req.url().includes("/api/users/")) patches.push(req.url());
+  });
+
+  await page.getByRole("link", { name: "Settings" }).click();
+  const account = await openSection(page, "Account");
+  await account.getByLabel("New username").fill("renamed");
+  await account.getByLabel("Current password").fill(PASSWORD);
+  await account.getByRole("button", { name: "Update" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Reset credentials?" });
+  const contBtn = dialog.getByRole("button", { name: "Continue", exact: true });
+  await expect(contBtn).toHaveClass(/dialog-click-guard/);
+  const contBox = (await contBtn.boundingBox())!;
+  await page.mouse.click(contBox.x + contBox.width / 2, contBox.y + contBox.height / 2);
+
+  await expect(dialog).toBeVisible();
+  expect(patches).toEqual([]);
+});
+
+test("navigating Back cancels an open confirm dialog and sends no request", async ({ authedPage: page }) => {
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
+  const logouts: string[] = [];
+  page.on("request", (req) => {
+    if (req.method() === "POST" && req.url().includes("/api/logout")) logouts.push(req.url());
+  });
+
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  const account = await openSection(page, "Account");
+  await account.getByRole("button", { name: "Logout" }).click();
+  await expect(page.getByRole("dialog", { name: "Log out?" })).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByRole("dialog", { name: "Log out?" })).toHaveCount(0);
+  expect(logouts).toEqual([]);
+});

@@ -34,7 +34,7 @@ interface RiverImportProps {
 
 const RiverImport: React.FC<RiverImportProps> = ({ onPreviewShown, book }) => {
   const toast = useToast();
-  const confirm = useConfirm();
+  const askConfirm = useConfirm();
   const pastYears = usePastYearWarning();
   const exchange = useExchangeFile(toast);
   const isRiver = exchange.chosenId === "river";
@@ -146,7 +146,7 @@ const RiverImport: React.FC<RiverImportProps> = ({ onPreviewShown, book }) => {
     const toImport = importableRows(rows);
     if (toImport.length === 0) return;
     if (
-      !(await confirm({
+      !(await askConfirm({
         title: "Import transactions?",
         message: `Import ${toImport.length} transaction(s) from ${exchange.name} into your ledger?`,
         confirmLabel: "Import",

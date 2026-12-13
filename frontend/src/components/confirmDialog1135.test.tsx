@@ -12,6 +12,7 @@ import { ConfirmProvider } from "../contexts/ConfirmContext";
 import { ToastProvider } from "../contexts/ToastContext";
 import { useConfirm, type ConfirmOptions } from "../contexts/useConfirm";
 import { ONE_OF_EACH } from "../test/books";
+import { clickDialogButton } from "../test/clickDialogButton";
 import { answers, pageAt } from "../test/endedSession";
 import { renderForm } from "../test/renderForm";
 import AccountSettings from "./AccountSettings";
@@ -42,14 +43,14 @@ describe("ConfirmDialog and ConfirmProvider mechanics", () => {
     routeKey?: string;
   }) {
     const Trigger = () => {
-      const confirm = useConfirm();
+      const askConfirm = useConfirm();
       return (
         <div>
           <button type="button">Outside before</button>
           <button
             type="button"
             onClick={async () => {
-              const ok = await confirm(options);
+              const ok = await askConfirm(options);
               onResult(ok, document.activeElement);
             }}
           >
@@ -85,6 +86,7 @@ describe("ConfirmDialog and ConfirmProvider mechanics", () => {
     await user.click(trigger);
 
     const dialog = await screen.findByRole("dialog", { name: "Test?" });
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(dialog.className).toContain("dialog-narrow");
     expect(dialog.getAttribute("aria-describedby")).toBe("confirm-dialog-body-0 confirm-dialog-body-1");
     expect(within(dialog).getByText("Paragraph one.").parentElement).toBe(dialog);
@@ -93,7 +95,16 @@ describe("ConfirmDialog and ConfirmProvider mechanics", () => {
     const cancel = within(dialog).getByRole("button", { name: "Cancel" });
     const confirmBtn = within(dialog).getByRole("button", { name: "Do it" });
     expect(confirmBtn.className).toContain("btn-danger");
+    expect(cancel.className).toContain("dialog-click-guard");
+    expect(confirmBtn.className).toContain("dialog-click-guard");
     expect(document.activeElement).toBe(cancel);
+
+    // Stray pointer clicks immediately after opening are ignored on both buttons (#1135).
+    await user.click(confirmBtn);
+    await user.click(cancel);
+    expect(screen.getByRole("dialog", { name: "Test?" })).toBeTruthy();
+    expect(results).toEqual([]);
+    cancel.focus();
 
     // Tab cycles only inside the dialog.
     await user.tab();
@@ -118,11 +129,12 @@ describe("ConfirmDialog and ConfirmProvider mechanics", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it("intercepts Escape in capture phase before bubble listeners, and resolves confirm with focus restored first", async () => {
+  it("intercepts Escape in capture phase before bubble listeners, and restores opener focus on confirm", async () => {
     const bubbleEscape = vi.fn();
     const onBubble = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !e.defaultPrevented) bubbleEscape();
     };
+    document.body.addEventListener("keydown", onBubble);
     document.addEventListener("keydown", onBubble);
     try {
       const results: Array<{ ok: boolean; active: Element | null }> = [];
@@ -143,13 +155,14 @@ describe("ConfirmDialog and ConfirmProvider mechanics", () => {
       expect(bubbleEscape).not.toHaveBeenCalled();
       expect(results).toEqual([{ ok: false, active: trigger }]);
 
-      // Confirm restores opener focus synchronously before resolving the promise.
+      // Confirm restores opener focus synchronously so resuming callers see the trigger button.
       await user.click(trigger);
       const again = await screen.findByRole("dialog", { name: "Wide?" });
-      await user.click(within(again).getByRole("button", { name: "Apply" }));
+      await clickDialogButton(user, within(again).getByRole("button", { name: "Apply" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       expect(results[1]).toEqual({ ok: true, active: trigger });
     } finally {
+      document.body.removeEventListener("keydown", onBubble);
       document.removeEventListener("keydown", onBubble);
     }
   });
@@ -214,14 +227,14 @@ describe("all nine confirm dialogs", () => {
     await user.click(screen.getByRole("link", { name: "Logout" }));
     const dialog = await screen.findByRole("dialog", { name: "Log out?" });
     expect(within(dialog).getByText("Are you sure you want to log out?")).toBeTruthy();
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await clickDialogButton(user, within(dialog).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByText("on-dashboard")).toBeTruthy();
 
     // Confirm navigates to /logout with a logout token.
     await user.click(screen.getByRole("link", { name: "Logout" }));
     const dialog2 = await screen.findByRole("dialog", { name: "Log out?" });
-    await user.click(within(dialog2).getByRole("button", { name: "Log out" }));
+    await clickDialogButton(user, within(dialog2).getByRole("button", { name: "Log out" }));
     expect(await screen.findByTestId("at-logout")).toHaveProperty("textContent", "with-token");
     expect(browserConfirm).not.toHaveBeenCalled();
 
@@ -263,16 +276,17 @@ describe("all nine confirm dialogs", () => {
     await user.click(screen.getByRole("button", { name: "Logout" }));
     const logoutDialog = await screen.findByRole("dialog", { name: "Log out?" });
     expect(within(logoutDialog).getByText("Are you sure you want to log out?")).toBeTruthy();
-    await user.click(within(logoutDialog).getByRole("button", { name: "Cancel" }));
+    await clickDialogButton(user, within(logoutDialog).getByRole("button", { name: "Cancel" }));
     expect(calls.filter((c) => c.includes("/logout"))).toEqual([]);
 
     await user.click(screen.getByRole("button", { name: "Logout" }));
     const logoutDialog2 = await screen.findByRole("dialog", { name: "Log out?" });
-    await user.click(within(logoutDialog2).getByRole("button", { name: "Log out" }));
+    await clickDialogButton(user, within(logoutDialog2).getByRole("button", { name: "Log out" }));
     await waitFor(() => expect(calls).toContain("POST /logout"));
     await waitFor(() => expect(sentTo).toEqual(["/login"]));
 
-    // Dialog 3: Reset credentials — cancel sends nothing and returns focus to Update; confirm patches user.
+    // Dialog 3: Reset credentials — cancel clears earlier message, sends nothing, and returns focus to Update.
+    setMessage.mockClear();
     await user.type(screen.getByLabelText("New username"), "renamed");
     await user.type(screen.getByLabelText("Current password"), "old-pass");
     const updateBtn = screen.getByRole("button", { name: "Update" });
@@ -280,13 +294,14 @@ describe("all nine confirm dialogs", () => {
     const resetDialog = await screen.findByRole("dialog", { name: "Reset credentials?" });
     expect(within(resetDialog).getByText("This will reset your username and password, but keep existing transactions.")).toBeTruthy();
     expect(within(resetDialog).getByText("Continue?")).toBeTruthy();
-    await user.click(within(resetDialog).getByRole("button", { name: "Cancel" }));
+    await clickDialogButton(user, within(resetDialog).getByRole("button", { name: "Cancel" }));
+    expect(setMessage).toHaveBeenCalledWith("");
     expect(document.activeElement).toBe(updateBtn);
     expect(calls.filter((c) => c.startsWith("PATCH"))).toEqual([]);
 
     await user.click(updateBtn);
     const resetDialog2 = await screen.findByRole("dialog", { name: "Reset credentials?" });
-    await user.click(within(resetDialog2).getByRole("button", { name: "Continue" }));
+    await clickDialogButton(user, within(resetDialog2).getByRole("button", { name: "Continue" }));
     await waitFor(() => expect(calls).toContain("PATCH /users/1"));
     expect(setMessage).toHaveBeenCalledWith("Credentials updated successfully.");
     expect(browserConfirm).not.toHaveBeenCalled();
@@ -337,12 +352,12 @@ describe("all nine confirm dialogs", () => {
     await user.click(importBtn);
     const dialog = await screen.findByRole("dialog", { name: "Import transactions?" });
     expect(within(dialog).getByText("Import 1 transaction(s)? This will populate your empty database.")).toBeTruthy();
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await clickDialogButton(user, within(dialog).getByRole("button", { name: "Cancel" }));
     expect(post.mock.calls.filter(([u]) => u === "/import/execute")).toEqual([]);
 
     await user.click(importBtn);
     const dialog2 = await screen.findByRole("dialog", { name: "Import transactions?" });
-    await user.click(within(dialog2).getByRole("button", { name: "Import" }));
+    await clickDialogButton(user, within(dialog2).getByRole("button", { name: "Import" }));
     await waitFor(() => expect(post.mock.calls.filter(([u]) => u === "/import/execute")).toHaveLength(1));
     expect(setMessage).toHaveBeenCalledWith("Imported 1 transaction(s).");
     expect(browserConfirm).not.toHaveBeenCalled();
@@ -408,7 +423,7 @@ describe("all nine confirm dialogs", () => {
     const deleteDialog = await screen.findByRole("dialog", { name: "Delete mapping?" });
     expect(within(deleteDialog).getByText("Delete your mapping “Example Exchange”? Its files can still be matched again.")).toBeTruthy();
     expect(within(deleteDialog).getByRole("button", { name: "Delete" }).className).toContain("btn-danger");
-    await user.click(within(deleteDialog).getByRole("button", { name: "Cancel" }));
+    await clickDialogButton(user, within(deleteDialog).getByRole("button", { name: "Cancel" }));
     expect(del).not.toHaveBeenCalled();
 
     // Dialog 5: Exchange import — cancel sends no execute; confirm executes.
@@ -417,18 +432,18 @@ describe("all nine confirm dialogs", () => {
     await user.click(importBtn);
     const importDialog = await screen.findByRole("dialog", { name: "Import transactions?" });
     expect(within(importDialog).getByText("Import 1 transaction(s) from Example Exchange into your ledger?")).toBeTruthy();
-    await user.click(within(importDialog).getByRole("button", { name: "Cancel" }));
+    await clickDialogButton(user, within(importDialog).getByRole("button", { name: "Cancel" }));
     expect(post.mock.calls.filter(([u]) => u.endsWith("/execute"))).toEqual([]);
 
     await user.click(importBtn);
     const importDialog2 = await screen.findByRole("dialog", { name: "Import transactions?" });
-    await user.click(within(importDialog2).getByRole("button", { name: "Import" }));
+    await clickDialogButton(user, within(importDialog2).getByRole("button", { name: "Import" }));
     await waitFor(() => expect(post.mock.calls.filter(([u]) => u.endsWith("/execute"))).toHaveLength(1));
 
     // Confirm delete mapping works too.
     await user.click(screen.getByRole("button", { name: "Delete this mapping" }));
     const deleteDialog2 = await screen.findByRole("dialog", { name: "Delete mapping?" });
-    await user.click(within(deleteDialog2).getByRole("button", { name: "Delete" }));
+    await clickDialogButton(user, within(deleteDialog2).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(del).toHaveBeenCalledWith("/import/exchange/mappings/own-1"));
     expect(browserConfirm).not.toHaveBeenCalled();
   });
@@ -436,7 +451,8 @@ describe("all nine confirm dialogs", () => {
   it("7. TransactionForm delete inside TransactionPanel: Escape keeps panel open, Cancel/Confirm match existing flow", async () => {
     const browserConfirm = vi.spyOn(window, "confirm");
     const deleted: string[] = [];
-    api.defaults.adapter = answers((config) => {
+    let releaseDelete: () => void = () => {};
+    const baseAdapter = answers((config) => {
       if (config.url === "/accounts/") return [200, ONE_OF_EACH];
       if (config.url === "/bitcoin/price/status") return [200, { history: null }];
       if (config.url === "/settings/network") {
@@ -448,12 +464,18 @@ describe("all nine confirm dialogs", () => {
           amount: "500", fee_amount: "0", fee_currency: "USD", cost_basis_usd: null, proceeds_usd: null,
         }];
       }
-      if (config.url === "/transactions/7" && config.method === "delete") {
-        deleted.push("deleted");
-        return [204, null];
-      }
       return [200, {}];
     });
+    api.defaults.adapter = async (config) => {
+      if (config.url === "/transactions/7" && config.method === "delete") {
+        deleted.push("deleted");
+        await new Promise<void>((resolve) => {
+          releaseDelete = resolve;
+        });
+        return { data: null, status: 204, statusText: "No Content", headers: {}, config };
+      }
+      return baseAdapter(config);
+    };
     const onClose = vi.fn();
     const user = userEvent.setup();
     const router = createMemoryRouter([{
@@ -480,12 +502,18 @@ describe("all nine confirm dialogs", () => {
     expect(screen.getByRole("heading", { name: "Edit Transaction" })).toBeTruthy();
     expect(deleted).toEqual([]);
 
-    // Confirming sends DELETE and closes the panel.
+    // Confirming sends DELETE once; while DELETE is in flight (confirm dialog already closed,
+    // pendingRef is null), submittingRef blocks a second trigger from opening another confirm.
     await user.click(screen.getByRole("button", { name: "Delete" }));
     const dialog2 = await screen.findByRole("dialog", { name: "Delete transaction?" });
-    await user.click(within(dialog2).getByRole("button", { name: "Delete" }));
+    await clickDialogButton(user, within(dialog2).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(deleted).toEqual(["deleted"]));
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog", { name: "Delete transaction?" })).toBeNull();
+    fireEvent.click(document.querySelector("#trigger-form-delete") as HTMLButtonElement);
+    expect(screen.queryByRole("dialog", { name: "Delete transaction?" })).toBeNull();
+    releaseDelete();
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(deleted).toEqual(["deleted"]);
     expect(browserConfirm).not.toHaveBeenCalled();
     panelView.unmount();
 
@@ -497,7 +525,7 @@ describe("all nine confirm dialogs", () => {
     expect(document.querySelectorAll("#trigger-form-delete")).toHaveLength(1);
     fireEvent.click(document.querySelector("#trigger-form-delete") as HTMLButtonElement);
     const d3 = await screen.findByRole("dialog", { name: "Delete transaction?" });
-    await form.user.click(within(d3).getByRole("button", { name: "Cancel" }));
+    await clickDialogButton(form.user, within(d3).getByRole("button", { name: "Cancel" }));
     expect(form.writes()).toEqual([]);
   });
 
@@ -546,37 +574,81 @@ describe("all nine confirm dialogs", () => {
     await user.click(screen.getByRole("button", { name: "Apply to the ticked ones" }));
     const tickedDialog = await screen.findByRole("dialog", { name: "Apply hourly prices?" });
     expect(tickedDialog.className).not.toContain("dialog-narrow");
-    expect(within(tickedDialog).getByText(/Change the 1 ticked transaction to the values shown/)).toBeTruthy();
-    expect(within(tickedDialog).getByText(/A backup copy of the database is made first\./)).toBeTruthy();
-    await user.click(within(tickedDialog).getByRole("button", { name: "Cancel" }));
+    expect(within(tickedDialog).getByText(
+      "Change the 1 ticked transaction to the values shown and recalculate the ledger?",
+    )).toBeTruthy();
+    expect(within(tickedDialog).getByText(
+      "This changes their tax figures. A backup copy of the database is made first.",
+    )).toBeTruthy();
+    await clickDialogButton(user, within(tickedDialog).getByRole("button", { name: "Cancel" }));
     expect(post).not.toHaveBeenCalled();
     expect(checkbox.checked).toBe(true);
 
     await user.click(screen.getByRole("button", { name: "Apply to the ticked ones" }));
     const tickedDialog2 = await screen.findByRole("dialog", { name: "Apply hourly prices?" });
-    await user.click(within(tickedDialog2).getByRole("button", { name: "Apply" }));
+    await clickDialogButton(user, within(tickedDialog2).getByRole("button", { name: "Apply" }));
     await waitFor(() => expect(post).toHaveBeenCalledWith("/review/hourly-prices", { ids: [42] }));
     await waitFor(() => expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false));
 
-    // Whole year button shows the tax-year totals and filed-return warning; Confirm posts /review/hourly-prices.
+    // Whole year button shows the exact tax-year totals and filed-return warning; Confirm posts /review/hourly-prices.
     await user.click(screen.getByRole("button", { name: "Apply to all of 2024" }));
     const yearDialog = await screen.findByRole("dialog", { name: "Apply hourly prices?" });
-    expect(within(yearDialog).getByText(/Change the 1 transaction of 2024 to the price of their hour/)).toBeTruthy();
-    expect(within(yearDialog).getByText(/If you already filed 2024/)).toBeTruthy();
-    await user.click(within(yearDialog).getByRole("button", { name: "Apply" }));
+    expect(within(yearDialog).getByText(
+      "Change the 1 transaction of 2024 to the price of their hour (that day's where there's none) and recalculate the ledger?",
+    )).toBeTruthy();
+    expect(within(yearDialog).getByText(
+      "This changes 2024's totals: fee values −$1.00. If you already filed 2024, these are figures on a filed return: whether to amend is a question for a tax professional. A backup copy of the database is made first.",
+    )).toBeTruthy();
+    await clickDialogButton(user, within(yearDialog).getByRole("button", { name: "Apply" }));
     await waitFor(() => expect(post).toHaveBeenCalledWith("/review/hourly-prices", { year: 2024 }));
     expect(browserConfirm).not.toHaveBeenCalled();
   });
 
-  it("9. ConnectAiSetting reset, replace, and revoke AI key use styled dialogs (first Create asks nothing)", async () => {
+  it("9a. ConnectAiSetting Mac mode reset AI key uses styled dialog", async () => {
     const browserConfirm = vi.spyOn(window, "confirm");
     const calls: string[] = [];
-    let state = { mode: "mac" as "mac" | "server", on: true, has_key: true, key_file: "/tmp/mcp.json" as string | null };
+    const state = { mode: "mac" as const, on: true, has_key: true, key_file: "/tmp/mcp.json" as string | null };
     api.defaults.adapter = answers((config) => {
       calls.push(`${config.method?.toUpperCase()} ${config.url}`);
       if (config.url === "/health") return [200, { version: "2.0.5" }];
       if (config.url === "/settings/ai-access" && config.method === "get") return [200, state];
       if (config.url === "/settings/ai-access/reset-key") return [200, state];
+      return [200, state];
+    });
+
+    const user = userEvent.setup();
+    render(
+      <ToastProvider>
+        <ConfirmProvider>
+          <ConnectAiSetting />
+        </ConfirmProvider>
+      </ToastProvider>,
+    );
+
+    const resetBtn = await screen.findByRole("button", { name: "Reset key" });
+    await user.click(resetBtn);
+    const resetDialog = await screen.findByRole("dialog", { name: "Reset AI key?" });
+    expect(within(resetDialog).getByText(
+      "Reset the AI key? Copies of the old key stop working. Your AI app keeps working (it reads the new key).",
+    )).toBeTruthy();
+    await clickDialogButton(user, within(resetDialog).getByRole("button", { name: "Cancel" }));
+    expect(calls.filter((c) => c.includes("reset-key"))).toEqual([]);
+
+    await user.click(resetBtn);
+    const resetDialog2 = await screen.findByRole("dialog", { name: "Reset AI key?" });
+    await clickDialogButton(user, within(resetDialog2).getByRole("button", { name: "Reset key" }));
+    await waitFor(() => expect(calls).toContain("POST /settings/ai-access/reset-key"));
+    expect(browserConfirm).not.toHaveBeenCalled();
+  });
+
+  it("9b. ConnectAiSetting server mode replace and revoke AI key use styled dialogs (first Create asks nothing)", async () => {
+    const browserConfirm = vi.spyOn(window, "confirm");
+    const calls: string[] = [];
+    let state = { mode: "server" as const, on: true, has_key: true, key_file: null as string | null };
+    api.defaults.adapter = answers((config) => {
+      calls.push(`${config.method?.toUpperCase()} ${config.url}`);
+      if (config.url === "/health") return [200, { version: "2.0.5" }];
+      if (config.url === "/settings/ai-access" && config.method === "get") return [200, state];
       if (config.url === "/settings/ai-key" && config.method === "post") {
         state = { ...state, has_key: true };
         return [200, { ...state, key: "secret-key-123" }];
@@ -589,32 +661,6 @@ describe("all nine confirm dialogs", () => {
     });
 
     const user = userEvent.setup();
-    const view = render(
-      <ToastProvider>
-        <ConfirmProvider>
-          <ConnectAiSetting />
-        </ConfirmProvider>
-      </ToastProvider>,
-    );
-
-    // Mac mode: Reset key -> Cancel sends nothing, Confirm resets.
-    const resetBtn = await screen.findByRole("button", { name: "Reset key" });
-    await user.click(resetBtn);
-    const resetDialog = await screen.findByRole("dialog", { name: "Reset AI key?" });
-    expect(within(resetDialog).getByText(
-      "Reset the AI key? Copies of the old key stop working. Your AI app keeps working (it reads the new key).",
-    )).toBeTruthy();
-    await user.click(within(resetDialog).getByRole("button", { name: "Cancel" }));
-    expect(calls.filter((c) => c.includes("reset-key"))).toEqual([]);
-
-    await user.click(resetBtn);
-    const resetDialog2 = await screen.findByRole("dialog", { name: "Reset AI key?" });
-    await user.click(within(resetDialog2).getByRole("button", { name: "Reset key" }));
-    await waitFor(() => expect(calls).toContain("POST /settings/ai-access/reset-key"));
-    view.unmount();
-
-    // Server mode with existing key: New key asks; Revoke asks with btn-danger; then Create key asks nothing.
-    state = { mode: "server", on: true, has_key: true, key_file: null };
     render(
       <ToastProvider>
         <ConfirmProvider>
@@ -628,12 +674,12 @@ describe("all nine confirm dialogs", () => {
     expect(within(newDialog).getByText(
       "Make a new AI key? Your AI app stops working until you paste the new key into it.",
     )).toBeTruthy();
-    await user.click(within(newDialog).getByRole("button", { name: "Cancel" }));
+    await clickDialogButton(user, within(newDialog).getByRole("button", { name: "Cancel" }));
     expect(calls.filter((c) => c === "POST /settings/ai-key")).toEqual([]);
 
     await user.click(newKeyBtn);
     const newDialog2 = await screen.findByRole("dialog", { name: "New AI key?" });
-    await user.click(within(newDialog2).getByRole("button", { name: "New key" }));
+    await clickDialogButton(user, within(newDialog2).getByRole("button", { name: "New key" }));
     await waitFor(() => expect(calls).toContain("POST /settings/ai-key"));
 
     const revokeBtn = screen.getByRole("button", { name: "Revoke" });
@@ -643,12 +689,12 @@ describe("all nine confirm dialogs", () => {
       "Revoke the AI key? Your AI app can't use BitcoinTX until you create a new key.",
     )).toBeTruthy();
     expect(within(revokeDialog).getByRole("button", { name: "Revoke key" }).className).toContain("btn-danger");
-    await user.click(within(revokeDialog).getByRole("button", { name: "Cancel" }));
+    await clickDialogButton(user, within(revokeDialog).getByRole("button", { name: "Cancel" }));
     expect(calls.filter((c) => c === "DELETE /settings/ai-key")).toEqual([]);
 
     await user.click(revokeBtn);
     const revokeDialog2 = await screen.findByRole("dialog", { name: "Revoke AI key?" });
-    await user.click(within(revokeDialog2).getByRole("button", { name: "Revoke key" }));
+    await clickDialogButton(user, within(revokeDialog2).getByRole("button", { name: "Revoke key" }));
     await waitFor(() => expect(calls).toContain("DELETE /settings/ai-key"));
 
     // Now has_key is false: Create AI key asks no confirmation dialog.

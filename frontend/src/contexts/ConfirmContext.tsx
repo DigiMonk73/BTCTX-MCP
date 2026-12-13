@@ -24,13 +24,14 @@ export function ConfirmProvider({ children, routeKey }: ConfirmProviderProps) {
     if (!current) return;
     pendingRef.current = null;
     setPending(null);
-    // Restore focus before resolving so a caller that immediately reads document.activeElement
-    // (such as usePastYearWarning capturing its opener on Delete or Import) gets the trigger button.
+    // Restore focus synchronously when closing so a caller resuming after `await`
+    // (such as usePastYearWarning capturing its opener on Delete or Import) still
+    // reads the trigger button as document.activeElement.
     if (current.opener?.isConnected) current.opener.focus();
     current.resolve(confirmed);
   }, []);
 
-  const confirm = useCallback<ConfirmFn>((options) => {
+  const askConfirm = useCallback<ConfirmFn>((options) => {
     if (pendingRef.current) return Promise.resolve(false);
     const active = document.activeElement;
     const opener = active instanceof HTMLElement && active !== document.body ? active : null;
@@ -52,7 +53,7 @@ export function ConfirmProvider({ children, routeKey }: ConfirmProviderProps) {
   const handleCancel = useCallback(() => settle(false), [settle]);
 
   return (
-    <ConfirmContext.Provider value={confirm}>
+    <ConfirmContext.Provider value={askConfirm}>
       {children}
       {pending && (
         <ConfirmDialog

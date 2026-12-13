@@ -16,7 +16,7 @@ function clearFileInput() {
  * file (the template, the instructions, a preview, the import) into an
  * empty ledger. */
 const DataManagement: React.FC<SettingsSectionProps> = ({ loading, setLoading, setMessage }) => {
-  const confirm = useConfirm();
+  const askConfirm = useConfirm();
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [csvPreview, setCsvPreview] = useState<CSVPreviewResponse | null>(null);
   const [showPreview, setShowPreview] = useState(false);
@@ -144,7 +144,7 @@ const DataManagement: React.FC<SettingsSectionProps> = ({ loading, setLoading, s
       return;
     }
     if (
-      !(await confirm({
+      !(await askConfirm({
         title: "Import transactions?",
         message: `Import ${csvPreview.valid_rows} transaction(s)? This will populate your empty database.`,
         confirmLabel: "Import",

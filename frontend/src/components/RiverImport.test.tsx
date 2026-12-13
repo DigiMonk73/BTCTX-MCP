@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import api from "../api";
 import { ConfirmProvider } from "../contexts/ConfirmContext";
 import { ToastProvider, type Toast } from "../contexts/ToastContext";
+import { clickDialogButton } from "../test/clickDialogButton";
 import ToastLog from "../test/ToastLog";
 import { importNote, type PastYearWarning } from "../utils/pastYears";
 import RiverImport from "./RiverImport";
@@ -85,7 +86,7 @@ async function previewAndImport() {
   const note = await screen.findByRole("note");
   await user.click(screen.getByRole("button", { name: "Import 1 Transaction(s)" }));
   const ask = await screen.findByRole("dialog", { name: "Import transactions?" });
-  await user.click(within(ask).getByRole("button", { name: "Import" }));
+  await clickDialogButton(user, within(ask).getByRole("button", { name: "Import" }));
   expect(browserConfirm).not.toHaveBeenCalled();
   const dialog = await screen.findByRole("dialog", { name: "Change an earlier tax year?" });
   const imports = () => sent.mock.calls.filter(([url]) => url === "/import/river/execute");
@@ -97,7 +98,7 @@ describe("River's import of rows that change an earlier tax year", () => {
     const view = await previewAndImport();
     expect(view.note.textContent).toBe(importNote([2025]));
     expect(within(view.dialog).getByText(WARNING.detail)).toBeTruthy();
-    await view.user.click(within(view.dialog).getByRole("button", { name: "Save anyway (a copy is made first)" }));
+    await clickDialogButton(view.user, within(view.dialog).getByRole("button", { name: "Save anyway (a copy is made first)" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const [first, again] = view.imports();
     expect(again[1]).toEqual(first[1]); // the same rows

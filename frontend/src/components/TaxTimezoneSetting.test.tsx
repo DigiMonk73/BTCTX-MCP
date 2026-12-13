@@ -10,6 +10,7 @@ import { AxiosError, type AxiosRequestConfig, type AxiosResponse } from "axios";
 import { describe, expect, it, vi } from "vitest";
 import api from "../api";
 import { ToastProvider, type Toast } from "../contexts/ToastContext";
+import { clickDialogButton } from "../test/clickDialogButton";
 import ToastLog from "../test/ToastLog";
 import type { PastYearWarning } from "../utils/pastYears";
 import TaxTimezoneSetting from "./TaxTimezoneSetting";
@@ -69,7 +70,7 @@ describe("Settings' tax timezone that changes an earlier tax year", () => {
     const view = await mount(warnsUntilConfirmed);
     expect(within(view.dialog).getByText(WARNING.detail)).toBeTruthy();
     expect(within(view.dialog).getByText(/Tax year 2026 → 2025\./)).toBeTruthy();
-    await view.user.click(within(view.dialog).getByRole("button", { name: "Save anyway (a copy is made first)" }));
+    await clickDialogButton(view.user, within(view.dialog).getByRole("button", { name: "Save anyway (a copy is made first)" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(view.sent.mock.calls.map(([url, body, config]) => [url, body, confirmOf(config)])).toEqual([
       ["/settings/tax-timezone", { timezone: "Asia/Tokyo", chosen: true }, undefined],

@@ -81,7 +81,7 @@ const AiAccessControls: React.FC<{ access: AiAccess; onChange: (a: AiAccess) => 
   onChange,
 }) => {
   const toast = useToast();
-  const confirm = useConfirm();
+  const askConfirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const [newKey, setNewKey] = useState<string | null>(null);
   const mac = access.mode === "mac";
@@ -102,7 +102,7 @@ const AiAccessControls: React.FC<{ access: AiAccess; onChange: (a: AiAccess) => 
   };
 
   const run = async (question: ConfirmOptions | null, action: () => Promise<void>, failed: string) => {
-    if (question && !(await confirm(question))) return;
+    if (question && !(await askConfirm(question))) return;
     setBusy(true);
     try {
       await action();

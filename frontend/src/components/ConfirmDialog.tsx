@@ -4,6 +4,7 @@
 // any panel underneath sees the key, and Tab stays inside the dialog.
 import React, { useEffect, useLayoutEffect, useRef } from "react";
 import type { ConfirmOptions } from "../contexts/useConfirm";
+import { useDialogClickGuard } from "../hooks/useDialogClickGuard";
 import { keepFocusIn } from "../utils/dialogFocus";
 
 interface ConfirmDialogProps {
@@ -15,6 +16,7 @@ interface ConfirmDialogProps {
 const ConfirmDialog: React.FC<ConfirmDialogProps> = ({ options, onConfirm, onCancel }) => {
   const dialog = useRef<HTMLDivElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
+  const { guardClick, buttonClass } = useDialogClickGuard(options);
 
   // Cancel first, so Enter or Space straight away confirms nothing.
   useLayoutEffect(() => {
@@ -58,15 +60,15 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({ options, onConfirm, onCan
           <button
             ref={cancelButton}
             type="button"
-            className="btn btn-secondary"
-            onClick={onCancel}
+            className={buttonClass("btn btn-secondary")}
+            onClick={guardClick(onCancel)}
           >
             {options.cancelLabel ?? "Cancel"}
           </button>
           <button
             type="button"
-            className={options.danger ? "btn btn-danger" : "btn btn-primary"}
-            onClick={onConfirm}
+            className={buttonClass(options.danger ? "btn btn-danger" : "btn btn-primary")}
+            onClick={guardClick(onConfirm)}
           >
             {options.confirmLabel}
           </button>

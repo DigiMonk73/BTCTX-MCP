@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 
 const SRC_ROOT = fileURLToPath(new URL(".", import.meta.url));
-const BROWSER_DIALOG = /\b(?:window|globalThis|self)\.(confirm|alert|prompt)\s*\(/;
+const BROWSER_DIALOG =
+  /\b(?:window|globalThis|self)\s*(?:\.\s*(?:confirm|alert|prompt)\b|\[\s*["'`](?:confirm|alert|prompt)["'`]\s*\])|(?<![.\w$])(?:confirm|alert|prompt)\s*\(/;
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];
@@ -26,7 +27,7 @@ function withoutBlockComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, " "));
 }
 
-it("no source file under frontend/src/ calls window, globalThis or self confirm/alert/prompt", () => {
+it("no source file under frontend/src/ calls browser confirm, alert or prompt", () => {
   const hits: string[] = [];
   for (const file of sourceFiles(SRC_ROOT)) {
     const lines = withoutBlockComments(readFileSync(file, "utf8")).split(/\r?\n/);

@@ -10,7 +10,7 @@ interface HeaderProps {
 
 const Header: React.FC<HeaderProps> = ({ hasUnsavedChanges }) => {
   const navigate = useNavigate();
-  const confirm = useConfirm();
+  const askConfirm = useConfirm();
 
   // One question, and nothing sent before its answer: with unsaved changes
   // the transaction panel's "Discard changes?" stops the way to /logout,
@@ -19,7 +19,7 @@ const Header: React.FC<HeaderProps> = ({ hasUnsavedChanges }) => {
   const handleLogout = async () => {
     if (
       hasUnsavedChanges() ||
-      (await confirm({
+      (await askConfirm({
         title: "Log out?",
         message: "Are you sure you want to log out?",
         confirmLabel: "Log out",

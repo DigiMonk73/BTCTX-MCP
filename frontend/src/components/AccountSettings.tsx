@@ -21,7 +21,7 @@ interface AccountSettingsProps extends SettingsSectionProps {
 /** Settings' Account section: log out, change the login, the tax timezone,
  * recalculate the ledger. */
 const AccountSettings: React.FC<AccountSettingsProps> = ({ loading, setLoading, setMessage, onFiguresChanged }) => {
-  const confirm = useConfirm();
+  const askConfirm = useConfirm();
   const [newUsername, setNewUsername] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -43,7 +43,7 @@ const AccountSettings: React.FC<AccountSettingsProps> = ({ loading, setLoading, 
 
   const handleLogout = async () => {
     if (
-      !(await confirm({
+      !(await askConfirm({
         title: "Log out?",
         message: "Are you sure you want to log out?",
         confirmLabel: "Log out",
@@ -75,9 +75,10 @@ const AccountSettings: React.FC<AccountSettingsProps> = ({ loading, setLoading, 
   const handleCredentialUpdate = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (loading) return;
+    setMessage("");
 
     if (
-      !(await confirm({
+      !(await askConfirm({
         title: "Reset credentials?",
         message:
           "This will reset your username and password, but keep existing transactions.\n\nContinue?",
@@ -88,7 +89,6 @@ const AccountSettings: React.FC<AccountSettingsProps> = ({ loading, setLoading, 
     }
 
     setLoading(true);
-    setMessage("");
 
     try {
       const userId = await getUserId();

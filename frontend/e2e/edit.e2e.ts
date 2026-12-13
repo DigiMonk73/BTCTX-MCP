@@ -214,10 +214,15 @@ test("deleting a buy a later sell spends is refused, says why, and changes nothi
 test("cancelling delete keeps the transaction", async ({ authedPage: page }) => {
   await seedFunds(page.request);
   await createTx(page.request, CASES[4].tx);
+  const deletes: string[] = [];
+  page.on("request", (req) => {
+    if (req.method() === "DELETE" && req.url().includes("/api/transactions/")) deletes.push(req.url());
+  });
   page.on("dialog", () => { throw new Error("no browser confirm any more"); });
   await openEdit(page, "Sell");
   await page.getByRole("button", { name: "Delete" }).click();
   await answerConfirm(page, "Delete transaction?", "Cancel", "Are you sure you want to delete this transaction?");
+  expect(deletes).toEqual([]);
   expect(await listTx(page.request)).toHaveLength(3);
 });
 

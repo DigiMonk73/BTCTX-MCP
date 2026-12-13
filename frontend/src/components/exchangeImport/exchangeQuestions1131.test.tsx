@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from "vitest";
 import api from "../../api";
 import { ConfirmProvider } from "../../contexts/ConfirmContext";
 import { ToastProvider } from "../../contexts/ToastContext";
+import { clickDialogButton } from "../../test/clickDialogButton";
 import { draftFrom, emptyDraft, type Draft } from "../../utils/exchangeMapping";
 import DataManagement from "../DataManagement";
 import RiverImport from "../RiverImport";
@@ -266,7 +267,7 @@ describe("deleting a mapping", () => {
     await screen.findByLabelText("Mapping's name");
     await user.click(screen.getByRole("button", { name: "Delete this mapping" }));
     const dialog = await screen.findByRole("dialog", { name: "Delete mapping?" });
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await clickDialogButton(user, within(dialog).getByRole("button", { name: "Delete" }));
     expect(browserConfirm).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Preview" }));
     expect(await screen.findByRole("button", { name: "Import 1 Transaction(s)" })).toBeTruthy();

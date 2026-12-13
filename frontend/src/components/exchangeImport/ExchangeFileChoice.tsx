@@ -25,7 +25,7 @@ const read = (draft: Draft, file: FileColumnsResponse) =>
 const readsOtherwise = (before: Draft, after: Draft, file: FileColumnsResponse) => read(before, file) !== read(after, file);
 
 const ExchangeFileChoice: React.FC<ExchangeFileChoiceProps> = ({ exchange, file, disabled, onMappingChanged }) => {
-  const confirm = useConfirm();
+  const askConfirm = useConfirm();
   const choose = (id: string) => {
     onMappingChanged();
     void exchange.choose(id, file);
@@ -36,7 +36,7 @@ const ExchangeFileChoice: React.FC<ExchangeFileChoiceProps> = ({ exchange, file,
   const ownChosen = exchange.matching && exchange.chosenId !== MATCH_COLUMNS;
   const removeIt = async () => {
     if (
-      await confirm({
+      await askConfirm({
         title: "Delete mapping?",
         message: `Delete your mapping “${exchange.chosen?.name ?? ""}”? Its files can still be matched again.`,
         confirmLabel: "Delete",

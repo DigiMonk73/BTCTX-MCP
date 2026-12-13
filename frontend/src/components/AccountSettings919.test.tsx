@@ -10,6 +10,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import api from "../api";
 import { ConfirmProvider } from "../contexts/ConfirmContext";
 import { ToastProvider } from "../contexts/ToastContext";
+import { clickDialogButton } from "../test/clickDialogButton";
 import { NOT_AUTHENTICATED, answers, pageAt } from "../test/endedSession";
 import AccountSettings from "./AccountSettings";
 
@@ -47,7 +48,7 @@ it("goes to the sign-in page, never saying no user was found", async () => {
   await user.type(screen.getByLabelText("Current password"), "the-current-password");
   await user.click(screen.getByRole("button", { name: "Update" }));
   const dialog = await screen.findByRole("dialog", { name: "Reset credentials?" });
-  await user.click(within(dialog).getByRole("button", { name: "Continue" }));
+  await clickDialogButton(user, within(dialog).getByRole("button", { name: "Continue" }));
   await waitFor(() => expect(sentTo).toEqual(["/login"]));
   expect(browserConfirm).not.toHaveBeenCalled();
   expect(setMessage).not.toHaveBeenCalledWith("No user found to reset credentials.");

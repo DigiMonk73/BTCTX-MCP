@@ -111,7 +111,7 @@ interface LedgerReviewProps {
  * themselves, or applies the hourly check's values (#144).
  */
 const LedgerReview: React.FC<LedgerReviewProps> = ({ onReview, round }) => {
-  const confirm = useConfirm();
+  const askConfirm = useConfirm();
   const [review, setReview] = useState<LedgerReviewResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -157,7 +157,7 @@ const LedgerReview: React.FC<LedgerReviewProps> = ({ onReview, round }) => {
   // Its outcome stays shown after the review reloads (load() clears `failed`)
   const applyHourly = async (pick: HourlyPick, question: string): Promise<boolean> => {
     if (
-      !(await confirm({
+      !(await askConfirm({
         title: "Apply hourly prices?",
         message: question,
         confirmLabel: "Apply",

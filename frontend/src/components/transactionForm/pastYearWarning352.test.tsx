@@ -8,6 +8,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ONE_OF_EACH } from "../../test/books";
+import { clickDialogButton } from "../../test/clickDialogButton";
 import { renderForm, shown, type PlannedAnswer, type RenderedForm, type SentRequest } from "../../test/renderForm";
 import { keepAddsQuiet, yearsInWords, type PastYearChange, type PastYearWarning } from "../../utils/pastYears";
 
@@ -67,7 +68,7 @@ async function fillDeposit(form: RenderedForm, when: string, amount = "500") {
 const dialog = () => screen.getByRole("dialog", { name: TITLE });
 
 async function click(form: RenderedForm, name: string) {
-  await form.user.click(within(dialog()).getByRole("button", { name }));
+  await clickDialogButton(form.user, within(dialog()).getByRole("button", { name }));
   await form.settle();
 }
 
@@ -335,7 +336,7 @@ describe("a delete", () => {
 
   async function deleteIt(form: RenderedForm) {
     const confirmDialog = await askDelete(form);
-    await form.user.click(within(confirmDialog).getByRole("button", { name: "Delete" }));
+    await clickDialogButton(form.user, within(confirmDialog).getByRole("button", { name: "Delete" }));
     await form.settle();
   }
 
@@ -369,7 +370,7 @@ describe("a delete", () => {
     const browserConfirm = vi.spyOn(window, "confirm");
     const form = await renderForm({ book: ONE_OF_EACH, transaction: usdDeposit, respond: warnsOnDelete });
     const confirmDialog = await askDelete(form);
-    await form.user.click(within(confirmDialog).getByRole("button", { name: "Cancel" }));
+    await clickDialogButton(form.user, within(confirmDialog).getByRole("button", { name: "Cancel" }));
     await form.settle();
     expect(browserConfirm).not.toHaveBeenCalled();
     expect(form.writes()).toEqual([]);
