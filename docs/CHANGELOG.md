@@ -81,16 +81,14 @@ All notable changes to BitcoinTX are documented in this file.
     them, leave it unclear (`1,234`; `03/04/2025`), and is otherwise
     read from the file. "Still to answer: …" names what's left, and
     **Preview** and **Save this mapping** stay off until it's empty.
-  - A mapping you saved keeps the answers it was saved with and reads
+  - A mapping you saved keeps each answer it was saved with and reads
     its files as it did: how it writes numbers and dates is shown with
     its saved answer, yours to change, whatever a file's values look
-    like. It asks a fee question it never had to answer only once a
-    change (a fee column matched now) makes that question apply.
-  - Known, and kept as it was: a mapping saved from a file whose values
-    don't depend on how numbers or dates are written (no decimal or
-    thousands mark, no `03/04/2025`) is saved as `1,234.56` and month
-    first, as every mapping was before. Its saved answers show whenever
-    it's used.
+    like. If a file didn't settle numbers or dates when the mapping was
+    saved, that format stays unset (`null`, #1142 below) until a later
+    file settles it or asks. It asks a fee question it never had to
+    answer only once a change (a fee column matched now) makes that
+    question apply.
   - The hint under **Other exchange CSV (match its columns)** says what
     the file must be: "The file needs one row per transaction." The
     StartOS package's instructions (step 6) say the same, as `README.md`
@@ -119,6 +117,33 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Fixed
 
+- **Saved exchange mappings no longer store an unasked number or date
+  format** (#1142). Matching **Other exchange CSV (match its columns)**
+  on a file whose values don't depend on how numbers or dates are
+  written (whole numbers with no decimal or thousands mark, or ISO dates
+  or same-day/month dates like `05/05/2025`) used to save `1,234.56`
+  and month first (`false`/`false`) even though nobody gave those
+  answers and no file settled them. Reusing that saved mapping on a
+  later file with `04/01/2025` (meant as 4 January) or European decimals
+  silently read it as 1 April or wrong or refused amounts without asking.
+  `OwnMapping.decimal_comma` and `OwnMapping.day_first` now store `null`
+  ("not yet said") whenever a file doesn't settle them (and default to
+  `null` when omitted in the API). Reusing such a mapping lets a later
+  file settle the format when its values only read one way, asks the
+  owner in the matcher (blocking Preview and Save until answered) and
+  refuses direct API previews with HTTP 422 when the file leaves it
+  unclear, and keeps reading files cleanly when no value depends on it.
+  Mappings already saved with explicit `true` or `false` answers (from
+  2.0.0–2.0.4, or once answered or settled and saved in 2.0.5) keep
+  reading files by their stored answers, and backups and restores
+  preserve both `null` and explicit boolean settings. This was so since
+  2.0.0, for any tax year. Nothing already in a ledger changes.
+  **What to do:** if you saved a mapping in 2.0.0–2.0.4 from a file that
+  didn't settle numbers or dates and later imported a day-first or
+  comma-decimal file with it, check those imported rows' dates and
+  amounts; in 2.0.5, choose the saved mapping with a file to see and
+  change its stored "Numbers are written" and "Dates are written"
+  choices.
 - **CSV import now warns when a file has text in the `notes` column**
   (#1134). BitcoinTX's CSV import accepts a `notes` column, but
   transactions have no notes field in the database yet, so notes were

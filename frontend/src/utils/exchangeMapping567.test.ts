@@ -69,7 +69,7 @@ describe("mappingFrom", () => {
       dollars_after_fee: ["buy"],
       send_fee_included: false,
       decimal_comma: false,
-      day_first: false,
+      day_first: null,
       btc_assets: ["BTC"],
       done: ["done"],
     });

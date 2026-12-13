@@ -53,9 +53,13 @@ type FeeKind = "buy" | "sell" | "send";
  * null for the others): a wrong zone, fee or format moves a figure, so none
  * is assumed (#1131). */
 export interface Draft {
-  /** A mapping the owner saved, being used or edited: its number and date
-   * answers are the stored ones, whatever a file's cells say. */
+  /** A mapping the owner saved, being used or edited. */
   saved: boolean;
+  /** Whether the saved mapping already holds an answer for numbers or dates:
+   * true keeps the stored answer shown and fixed; false (saved as null, #1142)
+   * lets a later file's cells settle it or ask the owner once it depends on it. */
+  savedNumbers: boolean;
+  savedDates: boolean;
   name: string;
   columns: Partial<Record<Role, string>>;
   kinds: Record<string, MappingKind | "">;
@@ -71,8 +75,9 @@ export interface Draft {
 
 export function emptyDraft(): Draft {
   return {
-    saved: false, name: "", columns: {}, kinds: {}, zone: "", buyAfterFee: null, sellAfterFee: null,
-    sendFeeIncluded: null, decimalComma: null, dayFirst: null, btcAssets: ["BTC"], done: [],
+    saved: false, savedNumbers: false, savedDates: false, name: "", columns: {}, kinds: {}, zone: "",
+    buyAfterFee: null, sellAfterFee: null, sendFeeIncluded: null, decimalComma: null, dayFirst: null,
+    btcAssets: ["BTC"], done: [],
   };
 }
 
@@ -127,8 +132,9 @@ function said(verdicts: (string | undefined)[], second: string): boolean | null 
  * or what the file says itself (its numbers and dates where its cells
  * settle them, UTC where the date's column is named for it); `asked` lists
  * the questions that apply, and an answer still "" or null is one to give.
- * A saved mapping's numbers and dates are its stored answers, always shown:
- * a file's cells never take their place (it reads its files as it did). */
+ * A saved mapping's stored number or date answer stays shown and fixed (a
+ * file's cells never take its place); one saved as null (#1142) isn't set
+ * yet, so a later file's cells settle it or ask when they leave it unclear. */
 export interface Reading {
   asked: Question[];
   zone: string;
@@ -144,8 +150,8 @@ export interface Reading {
 export function reading(draft: Draft, file: FileColumnsResponse): Reading {
   const { columns, kinds } = draft;
   const fee = (kind: FeeKind, answer: boolean | null) => (feeAsked(columns, kinds, kind) ? answer : false);
-  const numbers = draft.saved ? null : said(NUMBER_ROLES.map((role) => file.numbers?.[columns[role] ?? ""]), "comma");
-  const dates = draft.saved ? null : said([file.date_orders?.[columns.date ?? ""]], "day");
+  const numbers = draft.savedNumbers ? null : said(NUMBER_ROLES.map((role) => file.numbers?.[columns[role] ?? ""]), "comma");
+  const dates = draft.savedDates ? null : said([file.date_orders?.[columns.date ?? ""]], "day");
   const zoneFromColumn = !draft.zone && namedForUtc([columns.date, columns.time]);
   const asked: Question[] = [
     ...(["buy", "sell", "send"] as const).filter((kind) => feeAsked(columns, kinds, kind)),
@@ -164,11 +170,11 @@ export function reading(draft: Draft, file: FileColumnsResponse): Reading {
 }
 
 /** A format as the file is read: what its cells settle; the owner's answer
- * where they leave it unclear, or for a saved mapping (null until given);
- * and where no cell depends on it, the answer given, else the usual one
- * (either reads this file the same). */
+ * where they leave it unclear, or for a saved answer (null until given);
+ * and null where no cell depends on it (#1142), so nothing nobody said is
+ * saved or kept hidden from an earlier file. */
 function format(cells: boolean | null | undefined, answer: boolean | null): boolean | null {
-  return cells ?? (cells === null ? answer : answer ?? false);
+  return cells === undefined ? null : (cells ?? answer);
 }
 
 /** The questions that apply and have no answer yet. */
@@ -259,21 +265,24 @@ export function mappingFrom(draft: Draft, file: FileColumnsResponse): OwnMapping
     zone: read.zone,
     dollars_after_fee: afterFee,
     send_fee_included: read.sendFeeIncluded === true,
-    decimal_comma: read.decimalComma === true,
-    day_first: read.dayFirst === true,
+    decimal_comma: read.decimalComma,
+    day_first: read.dayFirst,
     btc_assets: draft.btcAssets,
     done: draft.done,
   };
 }
 
-/** A saved mapping, to use or edit: its answers are the owner's, its
- * numbers' and dates' too. A fee question that didn't apply to it as saved
- * (no fee column, no word of that kind) was never asked, so it has no
- * answer: an edit that makes it apply asks. */
+/** A saved mapping, to use or edit: each stored answer is kept fixed,
+ * while a number or date format saved as null (#1142) wasn't set yet and
+ * lets a later file settle or ask it. A fee question that didn't apply to
+ * it as saved (no fee column, no word of that kind) was never asked, so it
+ * has no answer: an edit that makes it apply asks. */
 export function draftFrom(mapping: OwnMapping): Draft {
   const fee = (kind: FeeKind, answer: boolean) => (feeAsked(mapping.columns, mapping.kinds, kind) ? answer : null);
   return {
     saved: true,
+    savedNumbers: mapping.decimal_comma !== null,
+    savedDates: mapping.day_first !== null,
     name: mapping.name,
     columns: { ...mapping.columns },
     kinds: { ...mapping.kinds },
