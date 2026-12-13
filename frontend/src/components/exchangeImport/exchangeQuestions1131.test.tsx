@@ -9,6 +9,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import api from "../../api";
+import { ConfirmProvider } from "../../contexts/ConfirmContext";
 import { ToastProvider } from "../../contexts/ToastContext";
 import { draftFrom, emptyDraft, type Draft } from "../../utils/exchangeMapping";
 import DataManagement from "../DataManagement";
@@ -251,13 +252,22 @@ describe("deleting a mapping", () => {
       data: url === "/import/exchange/columns" ? { ...FILE, values: { Type: ["Bought"] } } : PREVIEW }));
     let gone: (answer: { data: undefined }) => void = () => {};
     vi.spyOn(api, "delete").mockReturnValue(new Promise((resolve) => { gone = resolve; }));
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    render(<ToastProvider><RiverImport onPreviewShown={() => undefined} /></ToastProvider>);
+    const browserConfirm = vi.spyOn(window, "confirm");
+    render(
+      <ToastProvider>
+        <ConfirmProvider>
+          <RiverImport onPreviewShown={() => undefined} />
+        </ConfirmProvider>
+      </ToastProvider>,
+    );
     const user = userEvent.setup();
     await user.selectOptions(screen.getByLabelText("Exchange file"), await screen.findByRole("option", { name: "Example Exchange" }));
     await user.upload(screen.getByLabelText("Example Exchange CSV file"), new File(["a"], "x.csv", { type: "text/csv" }));
     await screen.findByLabelText("Mapping's name");
     await user.click(screen.getByRole("button", { name: "Delete this mapping" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete mapping?" });
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    expect(browserConfirm).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Preview" }));
     expect(await screen.findByRole("button", { name: "Import 1 Transaction(s)" })).toBeTruthy();
     get.mockResolvedValue({ data: { mappings: [listed[0]] } });

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { FormProvider, useForm, SubmitHandler } from "react-hook-form";
 import api from "../api";
+import { useConfirm } from "../contexts/useConfirm";
 import { useToast } from "../contexts/useToast";
 import "../styles/transactionForm.css";
 import { serverReason } from "../utils/apiError";
@@ -47,6 +48,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
   onUpdateStatusChange,
 }) => {
   const toast = useToast();
+  const confirm = useConfirm();
   const toastError = toast.error; // stable callback; `toast` itself changes per render
   // Accounts are the book's, by id (5.13): without it there's nothing to
   // pick or read a row back with, so the type's fields wait for it
@@ -151,9 +153,12 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
 
   const handleDeleteClick = async () => {
     if (!transactionId) return;
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this transaction?"
-    );
+    const confirmed = await confirm({
+      title: "Delete transaction?",
+      message: "Are you sure you want to delete this transaction?",
+      confirmLabel: "Delete",
+      danger: true,
+    });
     if (!confirmed) return;
 
     setIsSubmitting(true);

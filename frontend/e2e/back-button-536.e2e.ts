@@ -3,7 +3,7 @@
 // own "Discard changes?", a reload the browser's question. Nothing is asked
 // when nothing changed or once the transaction is saved, and an answer of
 // Discard changes always lets the user go.
-import { test, expect, createTx, listTx, openAddForm, saveForm } from "./fixtures";
+import { test, expect, answerConfirm, createTx, listTx, openAddForm, saveForm } from "./fixtures";
 import type { Locator, Page } from "@playwright/test";
 
 const question = (page: Page) => page.getByRole("dialog").getByRole("heading", { name: "Discard changes?" });
@@ -179,6 +179,7 @@ test("Logout with unsaved changes asks Discard changes? first, and sends nothing
   await logout.focus();
   await page.keyboard.press("Enter");
   await expect(question(page)).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Log out?" })).toHaveCount(0);
   await page.getByRole("button", { name: "Go back" }).click();
   await expect(question(page)).toHaveCount(0);
   await expect(page.getByLabel("Account", { exact: true }).locator("option:checked")).toHaveText("Bank");
@@ -191,7 +192,7 @@ test("Logout with unsaved changes asks Discard changes? first, and sends nothing
   await expect(page).toHaveURL(/\/login$/);
   expect(await loggedIn(page)).toBe(false);
   expect(logouts()).toBe(1);
-  expect(browserAsked).toEqual([]); // one question, the panel's: not "Are you sure…?" as well
+  expect(browserAsked).toEqual([]); // one question, the panel's: no browser dialog or "Log out?" confirm as well
 });
 
 test("a link from another site to /logout doesn't log out", async ({ authedPage: page, app }) => {
@@ -210,7 +211,7 @@ test("a link from another site to /logout doesn't log out", async ({ authedPage:
 });
 
 test("the Header's Logout logs out once: Forward onto its /logout never again", async ({ authedPage: page }) => {
-  page.on("dialog", (d) => void d.accept()); // its "Are you sure…?": nothing changed
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
   const logouts = logoutsSent(page);
   // The answer held back, so Back can leave /logout before it comes, and its
   // entry stays in the history
@@ -223,6 +224,7 @@ test("the Header's Logout logs out once: Forward onto its /logout never again", 
 
   const sent = page.waitForRequest("**/api/logout");
   await page.getByRole("link", { name: "Logout" }).click();
+  await answerConfirm(page, "Log out?", "Log out", "Are you sure you want to log out?");
   await sent;
   await expect(page).toHaveURL(/\/logout$/);
   await page.goBack();

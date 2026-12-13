@@ -4,10 +4,11 @@
 // the sign-in page, and never says "No user found to reset credentials.",
 // when the user is there and only the session ended (#919).
 import "../test/setup";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import api from "../api";
+import { ConfirmProvider } from "../contexts/ConfirmContext";
 import { ToastProvider } from "../contexts/ToastContext";
 import { NOT_AUTHENTICATED, answers, pageAt } from "../test/endedSession";
 import AccountSettings from "./AccountSettings";
@@ -28,11 +29,13 @@ it("goes to the sign-in page, never saying no user was found", async () => {
     if (config.url === "/users/setup-status") return [200, { has_user: true, is_default: false, setup_code_required: false }];
     return [200, { timezone: "UTC", source: "setting" }];
   });
-  vi.spyOn(window, "confirm").mockReturnValue(true);
+  const browserConfirm = vi.spyOn(window, "confirm");
   const setMessage = vi.fn();
   render(
     <ToastProvider>
-      <AccountSettings loading={false} setLoading={vi.fn()} setMessage={setMessage} />
+      <ConfirmProvider>
+        <AccountSettings loading={false} setLoading={vi.fn()} setMessage={setMessage} />
+      </ConfirmProvider>
     </ToastProvider>,
   );
   await screen.findByText("UTC", { selector: "strong" });
@@ -43,6 +46,9 @@ it("goes to the sign-in page, never saying no user was found", async () => {
   await user.type(screen.getByLabelText("New password"), "a-new-password-1234");
   await user.type(screen.getByLabelText("Current password"), "the-current-password");
   await user.click(screen.getByRole("button", { name: "Update" }));
+  const dialog = await screen.findByRole("dialog", { name: "Reset credentials?" });
+  await user.click(within(dialog).getByRole("button", { name: "Continue" }));
   await waitFor(() => expect(sentTo).toEqual(["/login"]));
+  expect(browserConfirm).not.toHaveBeenCalled();
   expect(setMessage).not.toHaveBeenCalledWith("No user found to reset credentials.");
 });

@@ -200,14 +200,20 @@ export async function listTx(request: APIRequestContext) {
   return (await r.json()) as Array<Record<string, unknown>>;
 }
 
-/** Accept every confirm/prompt dialog; prompts get `promptText`. */
-export function acceptDialogs(page: Page, promptText = "") {
-  const seen: string[] = [];
-  page.on("dialog", async (d) => {
-    seen.push(d.message());
-    await (d.type() === "prompt" ? d.accept(promptText) : d.accept());
-  });
-  return seen;
+/** Confirm (or cancel) a styled ConfirmDialog (#1135), returning its body text. */
+export async function answerConfirm(
+  page: Page,
+  title: string,
+  button: string,
+  expectedText?: string | RegExp,
+): Promise<string> {
+  const dialog = page.getByRole("dialog", { name: title });
+  await expect(dialog).toBeVisible();
+  if (expectedText !== undefined) await expect(dialog).toContainText(expectedText);
+  const text = await dialog.innerText();
+  await dialog.getByRole("button", { name: button, exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  return text;
 }
 
 /** With `keyFileBlocked`, the Mac app's key file goes in this folder, where a plain file stands. */

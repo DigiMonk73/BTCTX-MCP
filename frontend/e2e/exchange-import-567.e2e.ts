@@ -3,7 +3,7 @@
 // (#1131), and another exchange's file is matched, every fee and time-zone
 // question answered, previewed, its mapping saved, imported and found
 // again. The files are made up.
-import { test, expect, acceptDialogs, listTx, openSection, SAVE_ANYWAY } from "./fixtures";
+import { test, expect, answerConfirm, listTx, openSection, SAVE_ANYWAY } from "./fixtures";
 import type { Locator, Page } from "@playwright/test";
 
 const OTHER_CSV = "Other exchange CSV (match its columns)";
@@ -37,10 +37,16 @@ async function answer(card: Locator, question: string, reply: string) {
   await card.getByRole("group", { name: question }).getByLabel(reply, { exact: true }).check();
 }
 
-/** Click Import of `count` rows, confirming the past-year warning when it asks (the samples' rows are dated 2025). */
-async function importRows(page: Page, count: number) {
+/** Click Import of `count` rows, confirming the styled dialog and the past-year warning when it asks (the samples' rows are dated 2025). */
+async function importRows(page: Page, count: number, exchangeName: string) {
   const card = page.getByRole("region", { name: "Import from an exchange" });
   await card.getByRole("button", { name: `Import ${count} Transaction(s)` }).click();
+  await answerConfirm(
+    page,
+    "Import transactions?",
+    "Import",
+    `Import ${count} transaction(s) from ${exchangeName} into your ledger?`,
+  );
   const saveAnyway = page.getByRole("button", { name: SAVE_ANYWAY });
   const imported = page.getByText(new RegExp(`Imported ${count} transaction`, "i"));
   await expect.poll(async () => (await saveAnyway.isVisible()) || (await imported.isVisible())).toBe(true);
@@ -88,9 +94,8 @@ test("the list offers River and Other exchange CSV; a Kraken-style file is match
   await expect(card.getByText("6 rows in file")).toBeVisible();
   await expect(card.getByText("6 new")).toBeVisible();
 
-  const dialogs = acceptDialogs(page);
-  await importRows(page, 6);
-  expect(dialogs).toEqual(["Import 6 transaction(s) from Kraken into your ledger?"]);
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
+  await importRows(page, 6, "Kraken");
   const saved = await listTx(page.request);
   const buy = saved.find((t) => t.type === "Buy" && Number(t.amount) === 0.005)!;
   expect([Number(buy.cost_basis_usd), Number(buy.fee_amount)]).toEqual([500, 1.3]);
@@ -149,10 +154,9 @@ test("another exchange's file: its columns matched, its questions answered, prev
   await expect(card.getByLabel("Exchange file")).toHaveValue(/^own-\d+$/);
   await expect(card.getByLabel("Exchange file").locator("option", { hasText: "Example Exchange" })).toHaveCount(1);
 
-  const dialogs = acceptDialogs(page);
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
   await card.getByRole("button", { name: "Preview" }).click();
-  await importRows(page, 2);
-  expect(dialogs).toEqual(["Import 2 transaction(s) from Example Exchange into your ledger?"]);
+  await importRows(page, 2, "Example Exchange");
   const buy = (await listTx(page.request)).find((t) => t.type === "Buy")!;
   // 1,010.00 paid with its 10.00 fee in it: 1,000.00 bought the coins
   expect([Number(buy.cost_basis_usd), Number(buy.fee_amount)]).toEqual([1000, 10]);

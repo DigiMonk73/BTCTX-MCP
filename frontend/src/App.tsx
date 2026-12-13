@@ -1,7 +1,7 @@
 import React from 'react';
 import './styles/app.css';
 import './styles/errorBoundary.css';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
 // Layout and routing
 import AppLayout from './components/AppLayout';
@@ -22,6 +22,7 @@ import RegisterPage from './pages/Register';
 import ToastContainer from './components/ToastContainer';
 
 // Context providers
+import { ConfirmProvider } from './contexts/ConfirmContext';
 import { ToastProvider } from './contexts/ToastContext';
 
 /**
@@ -31,63 +32,66 @@ import { ToastProvider } from './contexts/ToastContext';
  * fails still says which version it is.
  */
 const App: React.FC = () => {
+  const location = useLocation();
   return (
     <div className="app-shell">
       <PrereleaseBanner />
       <ErrorBoundary>
         <ToastProvider>
-          <Routes>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <ConfirmProvider routeKey={location.key}>
+            <Routes>
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
-            <Route
-              path="/dashboard"
-              element={
-                <PrivateRoute>
-                  <AppLayout>
-                    <Dashboard />
-                  </AppLayout>
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/transactions"
-              element={
-                <PrivateRoute>
-                  <AppLayout>
-                    <Transactions />
-                  </AppLayout>
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/reports"
-              element={
-                <PrivateRoute>
-                  <AppLayout>
-                    <Reports />
-                  </AppLayout>
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/settings"
-              element={
-                <PrivateRoute>
-                  <AppLayout>
-                    <Settings />
-                  </AppLayout>
-                </PrivateRoute>
-              }
-            />
+              <Route
+                path="/dashboard"
+                element={
+                  <PrivateRoute>
+                    <AppLayout>
+                      <Dashboard />
+                    </AppLayout>
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/transactions"
+                element={
+                  <PrivateRoute>
+                    <AppLayout>
+                      <Transactions />
+                    </AppLayout>
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/reports"
+                element={
+                  <PrivateRoute>
+                    <AppLayout>
+                      <Reports />
+                    </AppLayout>
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/settings"
+                element={
+                  <PrivateRoute>
+                    <AppLayout>
+                      <Settings />
+                    </AppLayout>
+                  </PrivateRoute>
+                }
+              />
 
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/logout" element={<LogoutPage />} />
-            <Route path="/register" element={<RegisterPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/logout" element={<LogoutPage />} />
+              <Route path="/register" element={<RegisterPage />} />
 
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
-          </Routes>
+              <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            </Routes>
 
-          <ToastContainer position="top-right" />
+            <ToastContainer position="top-right" />
+          </ConfirmProvider>
         </ToastProvider>
       </ErrorBoundary>
     </div>

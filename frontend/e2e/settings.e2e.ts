@@ -2,7 +2,7 @@
 // restore, CSV export, Ledger Review, Privacy & Network, the Connect an AI
 // Assistant prompt, and About BitcoinTX.
 import {
-  test, expect, seedKnownLedger, createTx, listTx, loginViaUi, acceptDialogs, openSection, python, USER, PASSWORD,
+  test, expect, answerConfirm, seedKnownLedger, createTx, listTx, loginViaUi, openSection, python, USER, PASSWORD,
   REPO, BLOCKED_KEY_FOLDER, sendConfirmed, saveForm, SAVE_ANYWAY, AI_SERVER_NAME,
 } from "./fixtures";
 import { request as playwrightRequest, type Page } from "@playwright/test";
@@ -66,25 +66,29 @@ test("recalculate ledger leaves the figures unchanged", async ({ authedPage: pag
 
 test("reset username and password keeps transactions", async ({ authedPage: page }) => {
   await seedKnownLedger(page.request);
-  const dialogs = acceptDialogs(page);
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
   await openSettings(page, "Account");
   await page.getByLabel("New username").fill("renamed-user");
   await page.getByLabel("New password").fill("\u{1F511}".repeat(6)); // 6 characters, 12 in .length (#405)
   await page.getByRole("button", { name: "Update" }).click();
+  await answerConfirm(page, "Reset credentials?", "Continue", /keep existing transactions/);
   await expect(page.getByText("The new password is too short.")).toBeVisible();
   await page.getByLabel("New password").fill("another-password-456");
   // The current password is needed, and checked by the server.
   await page.getByRole("button", { name: "Update" }).click();
+  await answerConfirm(page, "Reset credentials?", "Continue", /keep existing transactions/);
   await expect(page.getByText("Enter your current password")).toBeVisible();
   await page.getByLabel("Current password").fill("not-the-password");
   await page.getByRole("button", { name: "Update" }).click();
+  await answerConfirm(page, "Reset credentials?", "Continue", /keep existing transactions/);
   await expect(page.getByText("Current password is incorrect.")).toBeVisible();
   await page.getByLabel("Current password").fill(PASSWORD);
   await page.getByRole("button", { name: "Update" }).click();
+  await answerConfirm(page, "Reset credentials?", "Continue", /keep existing transactions/);
   await expect(page.getByText("Credentials updated successfully.")).toBeVisible();
-  expect(dialogs[0]).toContain("keep existing transactions");
 
   await page.getByRole("button", { name: "Logout" }).click();
+  await answerConfirm(page, "Log out?", "Log out", "Are you sure you want to log out?");
   await expect(page).toHaveURL(/\/login$/);
   const old = await page.request.post("/api/login", { data: { username: USER, password: PASSWORD } });
   expect(old.status()).toBe(401);
@@ -398,8 +402,9 @@ test.describe("Mac app: AI key file instead of a password", () => {
     // The first "on" toast may still be showing: check the newest.
     await expect(page.getByText("AI assistants can use BitcoinTX.").last()).toBeVisible();
 
-    acceptDialogs(page);
+    page.on("dialog", () => { throw new Error("no browser confirm any more"); });
     await ai.getByRole("button", { name: "Reset key" }).click();
+    await answerConfirm(page, "Reset AI key?", "Reset key", /Copies of the old key stop working/);
     await expect(page.getByText("AI key reset.")).toBeVisible();
     const second = JSON.parse(readFileSync(keyFile, "utf8"));
     expect(second.token).not.toBe(first.token);
@@ -419,8 +424,9 @@ test.describe("Mac app: no AI key when its file couldn't be written at start (#2
     const noKey = ai.getByText("No AI key yet: press Reset key.");
     await expect(noKey).toBeVisible();
     rmSync(path.join(app.dir, BLOCKED_KEY_FOLDER)); // what kept it from being written, put right
-    acceptDialogs(page);
+    page.on("dialog", () => { throw new Error("no browser confirm any more"); });
     await ai.getByRole("button", { name: "Reset key" }).click();
+    await answerConfirm(page, "Reset AI key?", "Reset key", /Copies of the old key stop working/);
     await expect(page.getByText("AI key reset.")).toBeVisible();
     await expect(noKey).toHaveCount(0);
     const written = JSON.parse(readFileSync(path.join(app.dir, BLOCKED_KEY_FOLDER, "mcp.json"), "utf8"));
@@ -488,8 +494,9 @@ test("Docker/StartOS: create, replace and revoke the AI key; it's shown once", a
   await expect(page.getByText(first)).toHaveCount(0);
 
   // New key replaces the old one.
-  acceptDialogs(page);
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
   await ai.getByRole("button", { name: "New key" }).click();
+  await answerConfirm(page, "New AI key?", "New key", /Your AI app stops working until you paste the new key/);
   const second = await ai.getByRole("group", { name: "New AI key" }).getByLabel("AI key").inputValue();
   expect(second).not.toBe(first);
   expect(await works(first)).toBe(401);
@@ -505,6 +512,7 @@ test("Docker/StartOS: create, replace and revoke the AI key; it's shown once", a
 
   // Revoke.
   await ai.getByRole("button", { name: "Revoke" }).click();
+  await answerConfirm(page, "Revoke AI key?", "Revoke key", /Your AI app can't use BitcoinTX until you create a new key/);
   await expect(page.getByText("AI key revoked.")).toBeVisible();
   expect(await works(second)).toBe(401);
   await expect(ai.getByRole("button", { name: "Create AI key" })).toBeVisible();
@@ -584,7 +592,7 @@ test("ledger review prices a day-valued fee again after asking (#144)", async ({
     path.join(app.dir, "e2e.db"), String(transfer.id)]);
   await page.request.post("/api/transactions/recalculate");
 
-  const dialogs = acceptDialogs(page);
+  page.on("dialog", () => { throw new Error("no browser confirm any more"); });
   await openSettings(page, "Ledger Review");
   const review = page.getByRole("region", { name: "Ledger review" });
   const title = "Values priced at the day's price that the hour would change";
@@ -604,13 +612,14 @@ test("ledger review prices a day-valued fee again after asking (#144)", async ({
     return route.fulfill({ status: 500, body: "{}" });
   });
   await apply.click();
+  await answerConfirm(page, "Apply hourly prices?", "Apply", "Change the 1 ticked transaction to the values shown");
   await expect(review.getByText(/^The apply failed, or its answer didn't arrive/)).toBeVisible();
   expect(await listTx(page.request)).toContainEqual(expect.objectContaining({ id: transfer.id, fee_usd: "6.00" }));
   await apply.click();
+  await answerConfirm(page, "Apply hourly prices?", "Apply", "Change the 1 ticked transaction to the values shown");
   await expect(review.getByText(/^Changed 1 transaction and recalculated the ledger; the copy from before is backups\//))
     .toBeVisible();
   await expect(review.getByText("Nothing to review.")).toBeVisible();
-  expect(dialogs[1]).toContain("Change the 1 ticked transaction to the values shown");
   const fixed = (await listTx(page.request)).find((t) => t.id === transfer.id)!;
   expect(fixed.fee_usd).toBe("5.00");
 });
