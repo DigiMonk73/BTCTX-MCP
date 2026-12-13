@@ -481,8 +481,7 @@ def test_which_lines_could_read_the_version_or_the_image_tag():
             "'This replaces your current username and password and signs out every browser. An AI key you created "
             "keeps working: revoke it in BitcoinTX Settings > Connect an AI Assistant if someone else may have it. "
             "Your transactions are not touched.',"],
-        "index.ts": ["import { versionGraph } from './versions'",
-                     "export const manifest = buildManifest(versionGraph, sdkManifest, dependencies)"],
+        "index.ts": ["import { versionGraph } from './versions'", "versionGraph,"],
         "init/index.ts": ["import { versionGraph } from '../versions'", "versionGraph,",
                           "export const uninit = sdk.setupUninit(versionGraph)"],
         "main.ts": ["/** GET /api/health: 200 only when the database answers at the current schema. */"],

@@ -312,7 +312,11 @@ their fork, so the release that follows the four weeks takes it. start-cli
 isn't bound by it (step 3). From 2.0.3, start-sdk 4.1.0: StartOS 0.4.2 or
 later, the owner's own decision (#972), taken before the four weeks
 (0.4.2 came out on 2026-11-09); 2.0.3 is released with it on
-2026-11-28. The four weeks apply from the next SDK.
+2026-11-28. From 2.0.5, start-sdk 5.0.1: StartOS 0.4.3 or later, the
+owner's own decision (recorded on #1132, 2026-12-13), taken before the
+four weeks (0.4.3 came out on 2026-12-10) so the 2.0.5 pull request to
+Start9's fork meets their Pre-Publish Checklist's current-SDK rule. The
+four weeks apply from the next SDK.
 
 BTCTX-MCP's `scripts/start9-watch.sh` opens an issue when npm has a newer
 `@start9labs/start-sdk`, or Start9 a newer start-cli. To adopt them:
@@ -436,9 +440,10 @@ left red and never made green by lowering the audit's level or taking
 
 Either is a `startos/` change, put to the owner with the four answers.
 Taking an SDK before its four weeks instead is the owner's to decide, as
-for 4.1.0.
+for 4.1.0 and 5.0.1.
 
-The cases so far, on start-sdk 4.1.0:
+The cases so far, on start-sdk 4.1.0 (all four open advisories below were
+closed by moving to start-sdk 5.0.1; see end of list):
 
 - **minimatch, under the SDK's lint tools** (2026-11-29;
   GHSA-g3hv-75wg-m249, a slowdown on crafted patterns). Not in the bundle: `npm ls minimatch`
@@ -472,6 +477,10 @@ The cases so far, on start-sdk 4.1.0:
   needs minimatch 11.0.8 or later and would bring two releases a day old;
   fast-xml-parser's mended release (5.12.1) is outside the SDK's range.
   Both still wait for Start9's next SDK.
+- **Closed on start-sdk 5.0.1 (2026-12-13):** moving to start-sdk 5.0.1
+  updated `fast-xml-parser` to 5.12.1 and the SDK's lint dependencies,
+  closing both `minimatch` and both `fast-xml-parser` advisories above
+  (`npm audit` reports 0 vulnerabilities).
 
 ## Building locally
 

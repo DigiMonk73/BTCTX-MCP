@@ -6,6 +6,13 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Changed
 
+- **The StartOS package now requires StartOS 0.4.3 or later** (built with
+  `@start9labs/start-sdk` 5.0.1 and packed with `start-cli` v3.0.0).
+  Servers still running StartOS 0.4.2 stay on 2.0.4 until they update
+  StartOS. Under SDK 5, Mempool and Tor bridge addresses use
+  `startos.internal:<port>` instead of `10.0.3.1:<port>`, and the four
+  `startos/` npm advisories (`minimatch` and `fast-xml-parser`) are
+  closed. No app logic, ledger data or tax figure changes.
 - **The nine remaining browser `window.confirm` boxes are now styled
   in-app confirmation dialogs** (#1135). Logging out (header and
   Settings), resetting username and password, importing a CSV into an

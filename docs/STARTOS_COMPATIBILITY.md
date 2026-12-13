@@ -10,7 +10,7 @@
 |------|-------|----------|
 | App | `backend/`, `frontend/`, `Dockerfile` | image `ghcr.io/digimonk73/btctx-mcp:vX.Y.Z` (amd64 + arm64) |
 | macOS app | `desktop/` | `BitcoinTX-macOS.dmg` / `.zip` (a 2.0 pre-release's: `BitcoinTX-Preview-macOS.dmg` / `.zip`) |
-| StartOS package | `startos/` (start-sdk 4.1.0, StartOS 0.4.2 or later) | `btctx.s9pk`, which runs the image above |
+| StartOS package | `startos/` (start-sdk 5.0.1, StartOS 0.4.3 or later) | `btctx.s9pk`, which runs the image above |
 
 All three carry the version in `VERSION` (checked by
 `backend/tests/test_versions_agree.py`). `startos/` is self-contained and is
@@ -202,7 +202,7 @@ oneshot, Recalculate Ledger), and so does `docker exec`.
 | `BTCTX_PRICE_SOURCE` | `off`, `public` or `mempool`; unset or empty: Settings decide |
 | `BTCTX_MEMPOOL_URL` | the mempool server, `http(s)://host:port`; may be empty with `mempool` (then nothing answers but the fallback, and the app says Mempool isn't available) |
 | `BTCTX_MEMPOOL_FALLBACK` | `on`/`off` (also true/false, 1/0, yes/no): ask public sites when the mempool server can't answer |
-| `BTCTX_PROXY_URL` | proxy for public sites, e.g. `socks5h://10.0.3.1:9050` (except, after the owner's Yes to downloading the price history without Tor, Bitstamp's fixed-block history, #241) |
+| `BTCTX_PROXY_URL` | proxy for public sites, e.g. `socks5h://startos.internal:9050` (except, after the owner's Yes to downloading the price history without Tor, Bitstamp's fixed-block history, #241) |
 
 An invalid value turns price lookups off (an error in the log says which;
 `GET /api/settings/network` says `"invalid": true`).
