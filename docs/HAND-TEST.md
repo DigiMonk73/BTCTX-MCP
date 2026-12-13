@@ -63,7 +63,8 @@ This is the sample file BitcoinTX offers to anyone starting with a CSV.
    on the **Dashboard**.
 
 <!-- begin template -->
-- **The preview:** "22 valid / 22 total rows", with no errors and no warnings.
+- **The preview:** "22 valid / 22 total rows", with no errors and 1 warning:
+  - This file has text in the notes column: BitcoinTX doesn't store notes, so they aren't kept when the file imports.
 - **The button:** "Import 22 Transactions".
 - **Afterwards:** Bank (USD) $7,990.00, Exchange (USD) $12,940.00, Exchange (BTC) 0.59990000 BTC, Wallet (BTC) 0.58055000 BTC.
 <!-- end template -->

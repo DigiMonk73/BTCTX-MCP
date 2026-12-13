@@ -208,4 +208,5 @@ def template_section(preview: dict, balances: list[dict]) -> str:
 def csv_preview_line(valid: int, total: int, warnings: int) -> str:
     """What CsvImportPreview's header says, no errors or warnings being no mention of them."""
     said = f"- **The preview:** \"{valid} valid / {total} total rows\", with no errors"
-    return said + (f" and {warnings} warnings:" if warnings else " and no warnings.")
+    unit = "warning" if warnings == 1 else "warnings"
+    return said + (f" and {warnings} {unit}:" if warnings else " and no warnings.")

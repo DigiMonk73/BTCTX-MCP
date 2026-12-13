@@ -127,6 +127,12 @@ CLOCK_CHANGE = ("Date '{text}' is when the clocks change in {zone}, so its time 
 # period, is another (#1015)
 TWO_WAYS = ("{rows} a date with slashes that reads two ways: BitcoinTX reads the month first, so {example} is "
             "{month_first}. If the file writes the day first, write its dates as {day_first} (year, month, day).")
+# Transactions have no notes column in the database yet (#156), so any text in
+# a CSV's notes column is dropped on save: say so in the preview (#1134)
+NOTES_NOT_KEPT = (
+    "This file has text in the notes column: BitcoinTX doesn't store notes, "
+    "so they aren't kept when the file imports."
+)
 # A warning lists this many of its rows, then says how many more
 ROWS_LISTED = 20
 
@@ -340,7 +346,9 @@ def _parse_rows(content: bytes, tz, book: AccountBook) -> ParseResult:
 
     previous_date: datetime | None = None
     two_ways: list[tuple[int, str]] = []
+    has_notes = False
     for row_number, cells in _rows_to_check(reader, result):
+        has_notes = has_notes or bool(cells.get("notes", "").strip())
         two_ways.extend((row_number, cells[column]) for column in ("date", "acquired_at")
                         if _two_readings(cells.get(column, "")))
         tx_data, preview, row_errors, row_warnings = _validate_row(cells, row_number, tz, book)
@@ -360,11 +368,19 @@ def _parse_rows(content: bytes, tz, book: AccountBook) -> ParseResult:
     result.errors.extend(_error(row, column, why) for row, column, why in
                          csv_choices.check_across(result.transactions, book))
     result.errors.sort(key=lambda e: e.row_number)
-    if two_ways:
-        result.warnings.insert(0, _two_ways_warning(two_ways))
+    _add_file_warnings(result, two_ways, has_notes)
     if not result.transactions and not result.errors:
         result.errors.append(_file_error("No valid transactions found in file."))
     return result
+
+
+def _add_file_warnings(result: ParseResult, two_ways: list[tuple[int, str]], has_notes: bool) -> None:
+    """Whole-file warnings at the head of the preview's list: ambiguous slash
+    dates first, then dropped notes."""
+    if has_notes:
+        result.warnings.insert(0, _warning(0, "notes", NOTES_NOT_KEPT))
+    if two_ways:
+        result.warnings.insert(0, _two_ways_warning(two_ways))
 
 
 def _rows_to_check(reader: csv.DictReader, result: ParseResult) -> Iterator[tuple[int, dict[str, str]]]:
