@@ -13,7 +13,6 @@ The Mac app keeps its own, fixed rule (test_login_protection.py).
 
 import inspect
 import logging
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -240,6 +239,16 @@ def test_the_mac_app_keeps_its_own_rule(fresh_app, monkeypatch, raw):
 
 
 @pytest.mark.parametrize("host_env", ["startos", " StartOS "])
+def test_startos_changes_the_words_never_which_names_are_answered(fresh_app, listed, monkeypatch, host_env):
+    monkeypatch.setenv("BTCTX_HOST", host_env)
+    for name in (*SERVED, *THIS_COMPUTER):
+        assert asked_at(name).status_code == 200, name
+    for name in OTHER:
+        assert asked_at(name).status_code == 421, name
+    assert "_is_startos" not in inspect.getsource(security_headers.AllowedHostsMiddleware._refuse)
+
+
+@pytest.mark.parametrize("host_env", ["startos", " StartOS "])
 def test_startos_refusal_points_to_interfaces_instead_of_env_var(fresh_app, listed, monkeypatch, host_env):
     """On StartOS, a 421 names the Interfaces tab rather than BTCTX_ALLOWED_HOSTS."""
     monkeypatch.setenv("BTCTX_HOST", host_env)
@@ -248,7 +257,7 @@ def test_startos_refusal_points_to_interfaces_instead_of_env_var(fresh_app, list
     detail = refused.json()["detail"]
     assert detail == (
         'Refused: BitcoinTX isn\'t served at "books.example.org". Open BitcoinTX from '
-        "Interfaces > Web UI in StartOS, or add that domain to BitcoinTX's Web UI interface in StartOS.")
+        "Interfaces > Web UI in StartOS, or enable or add that address on BitcoinTX's Web UI interface in StartOS.")
     assert "BTCTX_ALLOWED_HOSTS" not in detail
 
     odd = asked_at('evil"<script>.example')
@@ -261,7 +270,7 @@ def test_startos_refusal_points_to_interfaces_instead_of_env_var(fresh_app, list
 
 def test_non_startos_and_mac_refusals_keep_their_own_wording(fresh_app, listed, monkeypatch):
     """Docker/source keep the env-var wording; the Mac app keeps its own rule even if BTCTX_HOST=startos."""
-    for other_host in (None, "server", "mac"):
+    for other_host in (None, "server", "mac", "startos2", "not-startos", "start os"):
         if other_host is None:
             monkeypatch.delenv("BTCTX_HOST", raising=False)
         else:
@@ -278,7 +287,7 @@ def test_non_startos_and_mac_refusals_keep_their_own_wording(fresh_app, listed, 
 
 def test_startos_startup_log_counts_addresses_without_listing_them(monkeypatch, caplog):
     """On StartOS, the startup INFO line logs only the count so .local, LAN IPs,
-    .onion addresses and custom domains stay out of pasted service logs."""
+    .onion addresses and custom domains stay out of the start-up log line."""
     monkeypatch.delenv("BTCTX_DESKTOP", raising=False)
     monkeypatch.setenv("BTCTX_HOST", " StartOS ")
 
@@ -324,18 +333,14 @@ def test_startos_startup_log_counts_addresses_without_listing_them(monkeypatch, 
     assert said("example-server.local") == []
 
     monkeypatch.delenv("BTCTX_DESKTOP", raising=False)
-    monkeypatch.setenv("BTCTX_HOST", "server")
-    assert said("Ledger.lan, [fd00::1]") == [(
-        "INFO",
-        "BTCTX_ALLOWED_HOSTS: BitcoinTX answers only at [fd00::1], ledger.lan, 127.0.0.1, localhost and [::1]",
-    )]
+    for other_host in ("server", "startos2", "not-startos", "start os"):
+        monkeypatch.setenv("BTCTX_HOST", other_host)
+        assert said("Ledger.lan, [fd00::1]") == [(
+            "INFO",
+            "BTCTX_ALLOWED_HOSTS: BitcoinTX answers only at [fd00::1], ledger.lan, 127.0.0.1, localhost and [::1]",
+        )]
 
 
-def test_security_headers_docstring_and_bug_form_cover_startos_allowed_hosts():
-    root = Path(__file__).resolve().parents[2]
+def test_security_headers_docstring_covers_startos_allowed_hosts():
     assert "StartOS's package never sets it" not in (security_headers.__doc__ or "")
     assert "enabled Web UI addresses" in (security_headers.__doc__ or "")
-    form = (root / ".github" / "ISSUE_TEMPLATE" / "bug_report.yml").read_text()
-    logs_block = form.split("id: logs", 1)[1].split("- type:", 1)[0]
-    assert "server addresses" in logs_block
-    assert "BTCTX_ALLOWED_HOSTS" in logs_block

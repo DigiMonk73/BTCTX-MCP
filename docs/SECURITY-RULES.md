@@ -102,8 +102,8 @@ map.
   refusing every name for a typo would shut the operator out. No value of
   it may fail a request (a part that is no name is left out). The log says
   at the start which names are answered (on StartOS, only how many enabled
-  addresses are loaded, so server addresses stay out of pasted service
-  logs), or that the check is off. StartOS's package sets
+  addresses are loaded, so enabled server addresses stay out of the
+  start-up log line), or that the check is off. StartOS's package sets
   `BTCTX_ALLOWED_HOSTS` automatically from the service's enabled StartOS
   addresses (`startos/startos/allowedHosts.ts`, watched in `main.ts` with
   `sdk.host.getOwn` on `ui-multi`, normalized to ASCII/punycode and updated

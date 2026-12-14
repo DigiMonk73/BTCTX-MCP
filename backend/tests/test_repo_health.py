@@ -40,6 +40,14 @@ def test_bug_form_asks_about_tax_figures_and_keeps_personal_data_out():
     assert after.split("- label:", 1)[0].count("required: true") == 1
 
 
+@pytest.mark.parametrize("name", ["bug_report.yml", "prerelease_report.yml"])
+def test_report_forms_remind_reporters_to_strip_server_addresses_from_logs(name):
+    form = (TEMPLATES / name).read_text()
+    logs_block = form.split("id: logs", 1)[1].split("- type:", 1)[0]
+    for needle in ("server addresses", "(.local, .onion, custom domains, LAN IPs)", "BTCTX_ALLOWED_HOSTS", "warning lines"):
+        assert needle in logs_block, (name, needle)
+
+
 def test_blank_issues_go_through_the_forms():
     assert "blank_issues_enabled: false" in (TEMPLATES / "config.yml").read_text()
 

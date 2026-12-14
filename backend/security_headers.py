@@ -258,8 +258,8 @@ ALLOWED_HOSTS_SETTING = "BTCTX_ALLOWED_HOSTS"
 NOT_SERVED_HERE = ("Refused: BitcoinTX isn't served at {name}. If that is your address for it, "
                    "add it to BTCTX_ALLOWED_HOSTS and restart BitcoinTX.")
 NOT_SERVED_HERE_STARTOS = ("Refused: BitcoinTX isn't served at {name}. Open BitcoinTX from "
-                           "Interfaces > Web UI in StartOS, or add that domain to BitcoinTX's "
-                           "Web UI interface in StartOS.")
+                           "Interfaces > Web UI in StartOS, or enable or add that address on "
+                           "BitcoinTX's Web UI interface in StartOS.")
 LONGEST_NAME_SAID = 100
 LONGEST_PART_LOGGED = 60
 # A Host header: a name or an address, a last dot or none (the same host in
@@ -349,6 +349,7 @@ def say_allowed_hosts() -> None:
     if not names:
         return
     if _is_startos():
+        # Count only on StartOS so enabled server addresses stay out of the start-up log line.
         count = len(names - LOCAL_NAMES)
         noun = "address" if count == 1 else "addresses"
         logger.info("%s: BitcoinTX answers only at %d enabled StartOS %s (plus 127.0.0.1, localhost and [::1])",

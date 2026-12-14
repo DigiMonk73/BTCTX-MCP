@@ -1712,20 +1712,26 @@ the owner's to decide. Until it is, ask the lead which way a run goes.
 - **SEC-7b** Allowed hosts on StartOS (from 2.0.5):
   - Check BitcoinTX's service log at start-up. Expect a
     `BTCTX_ALLOWED_HOSTS: BitcoinTX answers only at N enabled StartOS
-    address(es) (plus 127.0.0.1, localhost and [::1])` line where `N`
-    matches the addresses enabled on BitcoinTX's **Interfaces > Web UI**
-    tab, without printing those server addresses in the log line.
+    addresses (plus 127.0.0.1, localhost and [::1])` line (`address` when
+    `N` is `1`), without printing those server addresses in the start-up
+    line. `N` counts distinct non-loopback host names enabled on
+    BitcoinTX's **Interfaces > Web UI** tab (a name on multiple ports or
+    schemes counts once, and `127.0.0.1`, `localhost` and `[::1]` aren't
+    counted). Note `N`.
   - Send `GET /api/health` carrying an enabled address from **Interfaces >
     Web UI** as the `Host` header. Expect: `200`.
   - Send `GET /api/health` carrying an unlisted name (for example
     `unlisted.example`) as the `Host` header. Expect: `421` with
     `Refused: BitcoinTX isn't served at …` pointing to **Interfaces > Web
-    UI** in StartOS (not `BTCTX_ALLOWED_HOSTS`).
+    UI** in StartOS (`enable or add that address`, not
+    `BTCTX_ALLOWED_HOSTS`).
   - Add a temporary private domain on BitcoinTX's **Web UI** interface in
     StartOS, wait for the service to restart on its own (no manual
-    restart), and send `GET /api/health` with that domain as `Host`.
-    Expect: `200`. Remove the temporary domain, wait for the automatic
-    restart, and repeat the request. Expect: `421`.
+    restart), check that the new start-up log line reports `N + 1`, and
+    send `GET /api/health` with that domain as `Host`. Expect: `200`.
+    Remove the temporary domain, wait for the automatic restart, check
+    that the start-up log line returns to `N`, and repeat the request.
+    Expect: `421`.
 - **SEC-8** Password rules (Settings, open **Account**: Reset Username &
   Password). Open a second browser session (a new profile or incognito)
   logged in as well. Then:
