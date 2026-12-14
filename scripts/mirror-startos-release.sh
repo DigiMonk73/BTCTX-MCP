@@ -41,7 +41,7 @@ cat >> "$NOTES" <<EOF
 
 ## Install
 
-Needs StartOS 0.4.3 or later: update StartOS before you sideload (0.4.2 accepts the file, but My Mempool on this server then gets no prices). Make a StartOS backup of BitcoinTX first (a sideload doesn't remind you, and StartOS can't undo an update), then open **Sideload** and upload \`btctx.s9pk\` (StartOS 0.4.1 and later ask "Install untrusted software?", since it's signed with BitcoinTX's own key: **Install anyway**); installs of earlier versions update in place.
+Needs StartOS 0.4.3 or later: update StartOS before you sideload (0.4.2 accepts the file, but BitcoinTX can't reach My Mempool on this server there). Make a StartOS backup of BitcoinTX first (a sideload doesn't remind you, and StartOS can't undo an update), then open **Sideload** and upload \`btctx.s9pk\` (StartOS 0.4.1 and later ask "Install untrusted software?", since it's signed with BitcoinTX's own key: **Install anyway**); installs of earlier versions update in place.
 
 This repository mirrors \`startos/\` of [DigiMonk73/BTCTX-MCP](https://github.com/DigiMonk73/BTCTX-MCP), where the package is built: [BTCTX-MCP $SOURCE_TAG](https://github.com/DigiMonk73/BTCTX-MCP/releases/tag/$SOURCE_TAG). Image: \`ghcr.io/digimonk73/btctx-mcp:${SOURCE_TAG%-*}\`.
 EOF

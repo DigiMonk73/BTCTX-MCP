@@ -106,7 +106,8 @@ map.
   service's enabled StartOS addresses (`startos/startos/allowedHosts.ts`,
   watched in `main.ts` with `sdk.host.getOwn` on `ui-multi`, normalized to
   ASCII/punycode and updated when addresses change; left unset if empty so
-  it cannot lock the owner out; verified on StartOS 0.4.3, 2026-12-13). No server of ours, the
+  an empty list can't shut the owner out; verified on StartOS 0.4.3,
+  2026-12-13). No server of ours, the
   Mac app's, the Docker image's or StartOS's (which runs the image's
   command), takes a client's address from `X-Forwarded-For`
   (`desktop/entrypoint.py`; the Dockerfile's `--no-proxy-headers`).

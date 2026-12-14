@@ -1,5 +1,5 @@
 import { healthFns } from '@start9labs/start-sdk'
-import { allowedHostsFromHost } from './allowedHosts'
+import { allowedHostsEnv, allowedHostsFromHost } from './allowedHosts'
 import { i18n } from './i18n'
 import { hostId, webUiInterfaceId } from './interfaces'
 import { currentChoice, priceEnv } from './priceSource'
@@ -29,11 +29,12 @@ async function appHealth(): Promise<healthFns.HealthCheckResult> {
 export const main = sdk.setupMain(async ({ effects }) => {
   console.info(i18n('Starting BitcoinTX'))
 
-  // The Price Source & Privacy choice, with the bridge addresses of Mempool
-  // and Tor, plus the hostnames enabled on BitcoinTX's own StartOS interface:
-  // a change to either restarts the service with the new settings (mapping
-  // hostnames to a sorted comma-joined string restarts only when the enabled
-  // names change, and an empty result leaves BTCTX_ALLOWED_HOSTS unset).
+  // The Price Source & Privacy choice, the bridge addresses of Mempool and
+  // Tor, and the hostnames enabled on BitcoinTX's own StartOS interface: a
+  // change to any of the three restarts the service with the new settings
+  // (mapping hostnames to a sorted comma-joined string restarts only when the
+  // enabled names change, and an empty result leaves BTCTX_ALLOWED_HOSTS
+  // unset).
   const allowedHosts = await sdk.host
     .getOwn(effects, hostId, (host) =>
       allowedHostsFromHost(host, uiPort, webUiInterfaceId),
@@ -42,7 +43,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const env = {
     ...appEnv,
     ...(await priceEnv(effects, await currentChoice(effects, true), true)),
-    ...(allowedHosts ? { BTCTX_ALLOWED_HOSTS: allowedHosts } : {}),
+    ...allowedHostsEnv(allowedHosts),
   }
 
   const app = sdk.SubContainer.of(
