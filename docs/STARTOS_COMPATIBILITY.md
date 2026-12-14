@@ -219,11 +219,14 @@ decides then). An invalid one asks nobody (an error in the log, and the
 status line says the server's settings aren't valid): never around Tor.
 
 `BTCTX_HOST` (`startos`; new in 1.2.8, #145) says where
-BitcoinTX runs. It changes only words: where a server-set price choice is
-changed ("StartOS's Price Source & Privacy action" rather than words that
-fit any server). Without it the Mac app is `mac` (its launcher's
-`BTCTX_DESKTOP`) and anything else `server`; `GET /api/settings/network`
-gives it as `host`.
+BitcoinTX runs. It changes only words and log detail: where a server-set
+price choice is changed ("StartOS's Price Source & Privacy action" rather
+than words that fit any server), the `421` refusal message for an unlisted
+host name (**Interfaces > Web UI** in StartOS rather than
+`BTCTX_ALLOWED_HOSTS`), and logging only the count of enabled StartOS
+addresses at startup instead of listing them. Without it the Mac app is
+`mac` (its launcher's `BTCTX_DESKTOP`) and anything else `server`;
+`GET /api/settings/network` gives it as `host`.
 
 The StartOS package sets them from its Price Source & Privacy action, with
 Mempool's and Tor's bridge addresses (`startos/startos/priceSource.ts`; a test
@@ -368,6 +371,6 @@ curl -b jar -X POST -F password=backup-pass-123 -F file=@backup.btx http://local
 | Health | `GET /api/health` (200 = database at current schema) |
 | Maintenance | `python -m backend.cli migrate \| set-password \| recalculate` |
 | Price settings | `BTCTX_PRICE_SOURCE`, `BTCTX_MEMPOOL_URL`, `BTCTX_MEMPOOL_FALLBACK`, `BTCTX_PROXY_URL`, `BTCTX_TOR_PROXY_URL` (optional) |
-| Where it runs | `BTCTX_HOST=startos` (optional, words only) |
+| Where it runs | `BTCTX_HOST=startos` (optional, words and log detail only) |
 | Allowed hosts | `BTCTX_ALLOWED_HOSTS` (set by `startos/` from enabled `ui-multi` hostnames; left unset if empty) |
 | MCP server | Set `BTCTX_URL` to the StartOS address; see [mcp_server/README.md](../mcp_server/README.md) |

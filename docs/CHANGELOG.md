@@ -6,6 +6,18 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Changed
 
+- **StartOS address-refusal message and startup log wording** (for #1132).
+  When a request reaches BitcoinTX on StartOS under a host name not enabled
+  on its **Web UI** interface, the `421` refusal now points to
+  **Interfaces > Web UI** in StartOS instead of `BTCTX_ALLOWED_HOSTS`
+  (Docker and from-source installs keep their existing message). At startup
+  on StartOS, the `BTCTX_ALLOWED_HOSTS` log line now records only how many
+  enabled StartOS addresses are loaded rather than listing each `.local`,
+  `.onion`, IP or domain name, keeping enabled server addresses out of the
+  start-up log line; the GitHub bug and pre-release report forms also
+  remind reporters to check logs for server addresses and
+  `BTCTX_ALLOWED_HOSTS` lines. Which requests are allowed or refused,
+  stored data and tax figures are unchanged.
 - **The StartOS package now requires StartOS 0.4.3 or later** (for #1132,
   #1167; the owner, 2026-12-13), built with `@start9labs/start-sdk` 5.0.1 and
   packed with `start-cli` v3.0.0. On Start9's registries, servers still

@@ -43,6 +43,7 @@ def asked_at(name: str, method: str = "GET", path: str = "/api/health", **kwargs
 @pytest.fixture
 def listed(monkeypatch):
     monkeypatch.delenv("BTCTX_DESKTOP", raising=False)
+    monkeypatch.delenv("BTCTX_HOST", raising=False)
     monkeypatch.setenv(SETTING, LISTED)
 
 
@@ -188,6 +189,7 @@ def test_the_start_says_what_the_setting_does(monkeypatch, caplog):
     """Read at the first request only, a check that fell off would go
     unseen while the operator's own browser works."""
     monkeypatch.delenv("BTCTX_DESKTOP", raising=False)
+    monkeypatch.delenv("BTCTX_HOST", raising=False)
     assert "say_allowed_hosts()" in inspect.getsource(main.lifespan)
 
     def said(raw):
@@ -234,3 +236,111 @@ def test_the_mac_app_keeps_its_own_rule(fresh_app, monkeypatch, raw):
         refused = asked_at(name)
         assert refused.status_code == 421 and "Mac app" in refused.json()["detail"], name
     assert asked_at("127.0.0.1:8765").status_code == 200
+
+
+@pytest.mark.parametrize("host_env", ["startos", " StartOS "])
+def test_startos_changes_the_words_never_which_names_are_answered(fresh_app, listed, monkeypatch, host_env):
+    monkeypatch.setenv("BTCTX_HOST", host_env)
+    for name in (*SERVED, *THIS_COMPUTER):
+        assert asked_at(name).status_code == 200, name
+    for name in OTHER:
+        assert asked_at(name).status_code == 421, name
+    assert "_is_startos" not in inspect.getsource(security_headers.AllowedHostsMiddleware._refuse)
+
+
+@pytest.mark.parametrize("host_env", ["startos", " StartOS "])
+def test_startos_refusal_points_to_interfaces_instead_of_env_var(fresh_app, listed, monkeypatch, host_env):
+    """On StartOS, a 421 names the Interfaces tab rather than BTCTX_ALLOWED_HOSTS."""
+    monkeypatch.setenv("BTCTX_HOST", host_env)
+    refused = asked_at("Books.Example.org:8080")
+    assert refused.status_code == 421 and refused.headers["x-content-type-options"] == "nosniff"
+    detail = refused.json()["detail"]
+    assert detail == (
+        'Refused: BitcoinTX isn\'t served at "books.example.org". Open BitcoinTX from '
+        "Interfaces > Web UI in StartOS, or enable or add that address on BitcoinTX's Web UI interface in StartOS.")
+    assert "BTCTX_ALLOWED_HOSTS" not in detail
+
+    odd = asked_at('evil"<script>.example')
+    assert odd.status_code == 421
+    assert odd.json()["detail"].startswith(
+        "Refused: BitcoinTX isn't served at that name. Open BitcoinTX from Interfaces > Web UI")
+    long_refused = asked_at("a" * 5000 + ".example")
+    assert long_refused.status_code == 421 and len(long_refused.json()["detail"]) < 300
+
+
+def test_non_startos_and_mac_refusals_keep_their_own_wording(fresh_app, listed, monkeypatch):
+    """Docker/source keep the env-var wording; the Mac app keeps its own rule even if BTCTX_HOST=startos."""
+    for other_host in (None, "server", "mac", "startos2", "not-startos", "start os"):
+        if other_host is None:
+            monkeypatch.delenv("BTCTX_HOST", raising=False)
+        else:
+            monkeypatch.setenv("BTCTX_HOST", other_host)
+        refused = asked_at("attacker.example")
+        assert refused.status_code == 421
+        assert "add it to BTCTX_ALLOWED_HOSTS" in refused.json()["detail"]
+
+    monkeypatch.setenv("BTCTX_HOST", "startos")
+    monkeypatch.setenv("BTCTX_DESKTOP", "1")
+    mac_refused = asked_at("attacker.example:8765")
+    assert mac_refused.status_code == 421 and "Mac app" in mac_refused.json()["detail"]
+
+
+def test_startos_startup_log_counts_addresses_without_listing_them(monkeypatch, caplog):
+    """On StartOS, the startup INFO line logs only the count so .local, LAN IPs,
+    .onion addresses and custom domains stay out of the start-up log line."""
+    monkeypatch.delenv("BTCTX_DESKTOP", raising=False)
+    monkeypatch.setenv("BTCTX_HOST", " StartOS ")
+
+    def said(raw):
+        security_headers.allowed_hosts.cache_clear()
+        caplog.clear()
+        if raw is None:
+            monkeypatch.delenv(SETTING, raising=False)
+        else:
+            monkeypatch.setenv(SETTING, raw)
+        with caplog.at_level(logging.INFO, logger="backend.security_headers"):
+            security_headers.say_allowed_hosts()
+        return [(record.levelname, record.getMessage()) for record in caplog.records]
+
+    assert said("example-server.local") == [(
+        "INFO",
+        "BTCTX_ALLOWED_HOSTS: BitcoinTX answers only at 1 enabled StartOS address "
+        "(plus 127.0.0.1, localhost and [::1])",
+    )]
+    onion = "abcdefghijklmnopqrstuvwxyz234567abcdefghijklmnopqrstuvwx.onion"
+    plural = said(f"example-server.local, EXAMPLE-SERVER.LOCAL., 192.0.2.10, {onion}, 127.0.0.1, [::1]")
+    assert plural == [(
+        "INFO",
+        "BTCTX_ALLOWED_HOSTS: BitcoinTX answers only at 3 enabled StartOS addresses "
+        "(plus 127.0.0.1, localhost and [::1])",
+    )]
+    for secret_addr in ("example-server.local", "192.0.2.10", onion):
+        assert secret_addr not in plural[0][1]
+
+    assert said("127.0.0.1, localhost") == [(
+        "INFO",
+        "BTCTX_ALLOWED_HOSTS: BitcoinTX answers only at 0 enabled StartOS addresses "
+        "(plus 127.0.0.1, localhost and [::1])",
+    )]
+    assert said("ledger.lan/") == [
+        ("WARNING", 'BTCTX_ALLOWED_HOSTS: "ledger.lan/" is not a name or an address, left out'),
+        ("WARNING", "BTCTX_ALLOWED_HOSTS names no address: the address check is off"),
+    ]
+    assert said(None) == []
+    assert said("   ") == []
+
+    monkeypatch.setenv("BTCTX_DESKTOP", "1")
+    assert said("example-server.local") == []
+
+    monkeypatch.delenv("BTCTX_DESKTOP", raising=False)
+    for other_host in ("server", "startos2", "not-startos", "start os"):
+        monkeypatch.setenv("BTCTX_HOST", other_host)
+        assert said("Ledger.lan, [fd00::1]") == [(
+            "INFO",
+            "BTCTX_ALLOWED_HOSTS: BitcoinTX answers only at [fd00::1], ledger.lan, 127.0.0.1, localhost and [::1]",
+        )]
+
+
+def test_security_headers_docstring_covers_startos_allowed_hosts():
+    assert "StartOS's package never sets it" not in (security_headers.__doc__ or "")
+    assert "enabled Web UI addresses" in (security_headers.__doc__ or "")
