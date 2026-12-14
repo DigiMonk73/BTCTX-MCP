@@ -4,7 +4,7 @@ Strict ASCII dates and exact agreement between date_order and read_moment (#1147
 Python's strptime accepts non-ASCII Unicode digits (such as full-width "２０２５"
 or Arabic-Indic "٢٠٢٥") and a leading space before a one-digit day or hour
 ("4/ 1/2025 10:00", "2025-04-01T 9:00:00Z"). Exchange date parsing refuses
-non-ASCII text (after whitespace normalisation) and spaces adjacent to / or -
+non-ASCII text (after whitespace normalization) and spaces adjacent to / or -
 or after T, and date_order reads cells through read_moment so detection and
 import agree on combined date-time cells and impossible dates or unreadable
 times in the date column never settle another row's date order.

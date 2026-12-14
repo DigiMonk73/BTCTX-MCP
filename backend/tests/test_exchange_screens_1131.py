@@ -226,7 +226,7 @@ def _moment(text: str, day_first: bool) -> datetime | None:
     "04/01/2025 10:00+00:99", "01/01/0001 00:00+05:00",
     # Valid whitespace and negative offsets that stay accepted
     "04/01/2025\xa010:00", "April\xa01, 2025 10:00\u202fAM", "04/01/2025 10:00 -05:00",
-    "04/01/2025 10:00 +05:00", "Jan  5 2025 10:00",
+    "04/01/2025 10:00 +05:00", "4/1/2025 9:05:07 pm", "Jan  5 2025 10:00",
 ])
 def test_the_date_order_found_is_the_one_the_importer_reads_by(text):
     month_first, day_first = _moment(text, False), _moment(text, True)
