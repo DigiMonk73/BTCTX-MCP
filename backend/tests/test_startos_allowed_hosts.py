@@ -9,6 +9,7 @@ unlisted Host header is refused with 421, while an empty host list fails open.
 """
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -36,12 +37,18 @@ def _node_version() -> tuple[int, int] | None:
     return int(major), int(minor)
 
 
-def _run_helper(script: str, payload: object) -> object:
+def _run_helper(script: str, payload: object, *, capture_warns: bool = False) -> object:
     """Execute JS against the real startos/startos/allowedHosts.ts helper."""
     version = _node_version()
     if version is None:
         pytest.skip("node is not installed")
     if TS_PKG.is_file():
+        warn_setup = (
+            "const warnings = []; const mockConsole = { ...console, warn: (...a) => warnings.push(a.join(' ')) };"
+            if capture_warns
+            else "const mockConsole = console;"
+        )
+        out_expr = "{ result, warnings }" if capture_warns else "result"
         loader = f"""
 const fs = require('fs');
 const vm = require('vm');
@@ -49,19 +56,27 @@ const ts = require({json.dumps(str(TS_PKG))});
 const src = fs.readFileSync({json.dumps(str(HELPER))}, 'utf8');
 const compiled = ts.transpileModule(src, {{ compilerOptions: {{ module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }} }}).outputText;
 const mod = {{ exports: {{}} }};
-vm.runInNewContext(compiled, {{ module: mod, exports: mod.exports, URL, Set, console }});
+{warn_setup}
+vm.runInNewContext(compiled, {{ module: mod, exports: mod.exports, URL, Set, console: mockConsole }});
 const helper = mod.exports;
 const payload = JSON.parse(process.argv[1]);
 const result = (() => {{ {script} }})();
-process.stdout.write(JSON.stringify(result));
+process.stdout.write(JSON.stringify({out_expr}));
 """
         cmd = ["node", "-e", loader, json.dumps(payload)]
     elif version >= (22, 18):
+        warn_setup = (
+            "const warnings = []; console.warn = (...a) => warnings.push(a.join(' '));"
+            if capture_warns
+            else ""
+        )
+        out_expr = "{ result, warnings }" if capture_warns else "result"
         loader = f"""
 import * as helper from {json.dumps(HELPER.as_uri())};
+{warn_setup}
 const payload = JSON.parse(process.argv[1]);
 const result = (() => {{ {script} }})();
-process.stdout.write(JSON.stringify(result));
+process.stdout.write(JSON.stringify({out_expr}));
 """
         cmd = ["node", "--no-warnings", "--input-type=module", "-e", loader, json.dumps(payload)]
     else:
@@ -205,9 +220,104 @@ def test_startos_helper_output_matches_backend_allowed_hosts_middleware(fresh_ap
         assert client.get("/api/health", headers={"Host": bad_host}).status_code == 421, bad_host
 
 
+def test_allowed_hosts_env_sets_variable_only_when_non_empty():
+    got = _run_helper(
+        "return payload.map((raw) => helper.allowedHostsEnv(raw));",
+        ["example-server.local,192.0.2.10", "", "   "],
+    )
+    assert got == [
+        {"BTCTX_ALLOWED_HOSTS": "example-server.local,192.0.2.10"},
+        {},
+        {},
+    ]
+
+
+def test_normalize_hostname_logs_dropped_unusable_names_once():
+    long_bad = "a" * 80 + ":8080"
+    out = _run_helper(
+        "return payload.map((raw) => helper.normalizeHostname(raw));",
+        [
+            "box.123",
+            "box.123",
+            "host.lan:8080",
+            "%2e",
+            "user:secret@host.lan",
+            "other:pw@host.lan",
+            "evil\r\n\x1b[31mhost.lan",
+            long_bad,
+            "127.0.0.1",
+            "localhost",
+            "LOCALHOST.",
+            "::1",
+            "[::1]",
+            "",
+            "   ",
+        ],
+        capture_warns=True,
+    )
+    assert out["result"] == [None] * 15
+    warnings = out["warnings"]
+    assert len(warnings) == 6
+    assert "BTCTX_ALLOWED_HOSTS" in warnings[0] and "box.123" in warnings[0]
+    assert "host.lan:8080" in warnings[1]
+    assert "%2e" in warnings[2]
+    assert 'a value with "@" in it' in warnings[3]
+    assert "secret" not in warnings[3] and "user" not in warnings[3]
+    assert "\r" not in warnings[4] and "\n" not in warnings[4] and "\x1b" not in warnings[4]
+    assert ("a" * 60 + "…") in warnings[5] and ("a" * 61) not in warnings[5]
+
+
+def test_normalize_hostname_caps_dropped_host_warnings():
+    out = _run_helper(
+        "return payload.map((raw) => helper.normalizeHostname(raw));",
+        [f"bad-{i}.123" for i in range(70)],
+        capture_warns=True,
+    )
+    assert out["result"] == [None] * 70
+    assert len(out["warnings"]) == 64
+
+
 def test_main_ts_watches_own_host_and_passes_allowed_hosts_to_webui():
+    """Pin the exact main.ts wiring so .once(), a wrong port/host/interface id,
+    a shadowed import, a constant or override value, or an omitted spread all
+    fail this test."""
     text = MAIN_TS.read_text()
-    assert "allowedHostsFromHost" in text
-    assert "sdk.host" in text and ".getOwn(" in text
-    assert "BTCTX_ALLOWED_HOSTS" in text
-    assert "exec: { command: sdk.useEntrypoint(), env }" in text
+    no_comments = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    no_comments = re.sub(r"(?<!:)//.*", "", no_comments)
+    code = " ".join(no_comments.split())
+
+    assert re.search(r"import \{[^}]*\ballowedHostsEnv\b[^}]*\} from '\./allowedHosts'", code)
+    assert re.search(r"import \{[^}]*\ballowedHostsFromHost\b[^}]*\} from '\./allowedHosts'", code)
+    assert re.search(r"import \{[^}]*\bhostId\b[^}]*\} from '\./interfaces'", code)
+    assert re.search(r"import \{[^}]*\bwebUiInterfaceId\b[^}]*\} from '\./interfaces'", code)
+    assert re.search(r"import \{[^}]*\buiPort\b[^}]*\} from '\./utils'", code)
+
+    watch = re.search(
+        r"const (?P<var>\w+) = await sdk\.host\s*\.getOwn\(\s*effects,\s*hostId,\s*"
+        r"\(\s*(?P<arg>\w+)\s*\)\s*=>\s*allowedHostsFromHost\(\s*(?P=arg),\s*uiPort,\s*webUiInterfaceId\s*\),?\s*\)\s*\.const\(\)",
+        code,
+    )
+    assert watch is not None, "main.ts must watch hostId/uiPort/webUiInterfaceId with .const()"
+    var = watch.group("var")
+
+    assert code.count("const env =") == 1
+    env_block = re.search(r"const env = \{(?P<body>[^}]+)\}", code)
+    assert env_block is not None, "main.ts must build a shared env object"
+    assert f"...allowedHostsEnv({var})" in env_block.group("body")
+    assert "BTCTX_ALLOWED_HOSTS" not in env_block.group("body")
+
+    webui = re.search(r"\.addDaemon\(\s*['\"]webui['\"]\s*,\s*\{(?P<body>.*?)\}\s*\)", code)
+    assert webui is not None, "main.ts must register the webui daemon"
+    assert watch.end() < env_block.start() < webui.start()
+    assert "exec: { command: sdk.useEntrypoint(), env }" in webui.group("body")
+
+
+def test_startos_docs_list_allowed_hosts_env():
+    readme = (STARTOS / "README.md").read_text()
+    compat = (ROOT / "docs" / "STARTOS_COMPATIBILITY.md").read_text()
+    assert "| Environment" in readme
+    env_row = next(line for line in readme.splitlines() if line.startswith("| Environment"))
+    assert "BTCTX_ALLOWED_HOSTS" in env_row
+    yaml_block = readme.split("startos_managed_env_vars:", 1)[1].split("dependencies:", 1)[0]
+    assert "- BTCTX_ALLOWED_HOSTS" in yaml_block
+    assert "BTCTX_ALLOWED_HOSTS" in compat.split("## Quick reference", 1)[1]

@@ -23,16 +23,44 @@ export type HostForAllowedHosts = {
 // omitted here: a host with only loopback addresses leaves the setting unset
 // until its real addresses arrive, and the startup log doesn't list them twice.
 const LOCAL_NAMES = new Set(['127.0.0.1', 'localhost', '[::1]'])
+const MAX_LOGGED_DROPPED = 64
+const MAX_LOGGED_CHARS = 60
+const loggedDroppedHosts = new Set<string>()
+
+function logDroppedHostnameOnce(trimmed: string): void {
+  const shown = trimmed.includes('@')
+    ? 'a value with "@" in it'
+    : JSON.stringify(
+        trimmed.length > MAX_LOGGED_CHARS
+          ? `${trimmed.slice(0, MAX_LOGGED_CHARS)}…`
+          : trimmed,
+      )
+  if (
+    loggedDroppedHosts.has(shown) ||
+    loggedDroppedHosts.size >= MAX_LOGGED_DROPPED
+  ) {
+    return
+  }
+  loggedDroppedHosts.add(shown)
+  console.warn(
+    `BTCTX_ALLOWED_HOSTS: ignoring unusable hostname from StartOS: ${shown}`,
+  )
+}
 
 /**
  * Normalizes one hostname from StartOS into the form backend/security_headers.py
  * reads from BTCTX_ALLOWED_HOSTS: lowercase ASCII (punycode for non-ASCII
  * domains), canonical bracketed IPv6 without a zone id, and no trailing dot.
- * Returns null for loopback names or anything that is not a bare host.
+ * Returns null for loopback names or anything that is not a bare host (logging
+ * each dropped unusable non-empty value once).
  */
 export function normalizeHostname(raw: string): string | null {
   const trimmed = raw.trim().replace(/\.+$/, '')
-  if (!trimmed || /[\s/@?#\\,]/.test(trimmed)) return null
+  if (!trimmed) return null
+  if (/[\s/@?#\\,]/.test(trimmed)) {
+    logDroppedHostnameOnce(trimmed)
+    return null
+  }
 
   let candidate = trimmed
   if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
@@ -45,6 +73,7 @@ export function normalizeHostname(raw: string): string | null {
   try {
     parsed = new URL(`http://${candidate}`)
   } catch {
+    logDroppedHostnameOnce(trimmed)
     return null
   }
   if (
@@ -55,10 +84,15 @@ export function normalizeHostname(raw: string): string | null {
     parsed.search !== '' ||
     parsed.hash !== ''
   ) {
+    logDroppedHostnameOnce(trimmed)
     return null
   }
   const host = parsed.hostname.replace(/\.+$/, '')
-  if (!host || LOCAL_NAMES.has(host)) return null
+  if (!host) {
+    logDroppedHostnameOnce(trimmed)
+    return null
+  }
+  if (LOCAL_NAMES.has(host)) return null
   return host
 }
 
@@ -66,7 +100,7 @@ export function normalizeHostname(raw: string): string | null {
  * Sorted, deduplicated comma-separated BTCTX_ALLOWED_HOSTS value from the
  * enabled addresses of the service's Web UI binding. Returns an empty string
  * when no non-local address is present so the app leaves the check off instead
- * of locking the owner out.
+ * of shutting the owner out.
  */
 export function allowedHostsFromHost(
   host: HostForAllowedHosts,
@@ -84,4 +118,16 @@ export function allowedHostsFromHost(
     if (normalized) names.add(normalized)
   }
   return [...names].sort().join(',')
+}
+
+/**
+ * Builds the BTCTX_ALLOWED_HOSTS env fragment for the service subcontainer:
+ * returns { BTCTX_ALLOWED_HOSTS } when non-empty, or {} so an empty list
+ * leaves the setting unset.
+ */
+export function allowedHostsEnv(
+  allowedHosts: string,
+): { BTCTX_ALLOWED_HOSTS: string } | Record<string, never> {
+  const value = allowedHosts.trim()
+  return value ? { BTCTX_ALLOWED_HOSTS: value } : {}
 }

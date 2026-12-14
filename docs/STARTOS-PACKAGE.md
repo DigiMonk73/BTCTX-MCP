@@ -488,7 +488,9 @@ closed by moving to start-sdk 5.0.1; see end of list):
   11.0.10 (2026-11-30, closing both advisories above plus GHSA-3924-r96c-gp9w)
   with `@isaacs/nonrecursive-glob-match` 1.1.0 (2026-11-05). Unrelated lint
   tools (`acorn`, `brace-expansion`, `js-yaml`, `flatted`, `semver`,
-  `regexpp`, `@types/estree`, `ignore`, `xml-naming`) stayed at 4.1.0's pins.
+  `regexpp`, `@types/estree`, `ignore`) stayed at 4.1.0's pins; `xml-naming`
+  0.3.0 (in the bundle under `fast-xml-parser`; the package parses no XML)
+  also stayed at 4.1.0's pin (take 0.3.1 with the next lockfile change).
   Every added or moved module was checked against its prior tarball (no
   install scripts, no network/process/eval calls), and `npm audit` reports 0
   vulnerabilities.

@@ -192,9 +192,10 @@ names the release walk's corrections.
 
 - **StartOS VM** (x86_64, 4 GB RAM or more, a second virtual disk for
   StartOS backups: BAK-5, UPG-5b, WAY, BETA-1), on StartOS 0.4.3 or later:
-  from 2.0.5 (start-sdk 5.0.1) the package is offered to nothing older; a
-  0.4.2 server still accepts a sideload (2.0.3–2.0.4, start-sdk 4.1.0, #965,
-  on 0.4.2 or later; 2.0.2, start-sdk 4.0.0, on 0.4.1 or later). Finish StartOS setup, then
+  from 2.0.5 (start-sdk 5.0.1) the package is offered to nothing older,
+  though a 0.4.2 server still accepts a sideload. Earlier 2.0 packages
+  needed older StartOS versions (2.0.3–2.0.4, start-sdk 4.1.0, #965, on
+  0.4.2 or later; 2.0.2, start-sdk 4.0.0, on 0.4.1 or later). Finish StartOS setup, then
   snapshot it as `clean`. Tracks A and B each start from `clean`. A
   StartOS backup and its restore ask for the VM's StartOS password: the
   person who set up the VM types it (an agent never stores it); without
@@ -1708,6 +1709,20 @@ the owner's to decide. Until it is, ask the lead which way a run goes.
 - **SEC-7** While using the app, record the browser's network requests
   (Playwright `page.on("request")` or devtools). Expect: every request goes
   to `$URL`'s own origin, with no fonts, CDNs or analytics.
+- **SEC-7b** Allowed hosts on StartOS (from 2.0.5):
+  - Check BitcoinTX's service log at start-up. Expect a
+    `BTCTX_ALLOWED_HOSTS: BitcoinTX answers only at …` line naming the
+    addresses enabled on BitcoinTX's **Interfaces > Web UI** tab.
+  - Send `GET /api/health` carrying an enabled address from **Interfaces >
+    Web UI** as the `Host` header. Expect: `200`.
+  - Send `GET /api/health` carrying an unlisted name (for example
+    `unlisted.example`) as the `Host` header. Expect: `421` with
+    `Refused: BitcoinTX isn't served at …`.
+  - Add a temporary private domain on BitcoinTX's **Web UI** interface in
+    StartOS, wait for the service to restart on its own (no manual
+    restart), and send `GET /api/health` with that domain as `Host`.
+    Expect: `200`. Remove the temporary domain, wait for the automatic
+    restart, and repeat the request. Expect: `421`.
 - **SEC-8** Password rules (Settings, open **Account**: Reset Username &
   Password). Open a second browser session (a new profile or incognito)
   logged in as well. Then:

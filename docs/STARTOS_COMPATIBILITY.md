@@ -369,4 +369,5 @@ curl -b jar -X POST -F password=backup-pass-123 -F file=@backup.btx http://local
 | Maintenance | `python -m backend.cli migrate \| set-password \| recalculate` |
 | Price settings | `BTCTX_PRICE_SOURCE`, `BTCTX_MEMPOOL_URL`, `BTCTX_MEMPOOL_FALLBACK`, `BTCTX_PROXY_URL`, `BTCTX_TOR_PROXY_URL` (optional) |
 | Where it runs | `BTCTX_HOST=startos` (optional, words only) |
+| Allowed hosts | `BTCTX_ALLOWED_HOSTS` (set by `startos/` from enabled `ui-multi` hostnames; left unset if empty) |
 | MCP server | Set `BTCTX_URL` to the StartOS address; see [mcp_server/README.md](../mcp_server/README.md) |

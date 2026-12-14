@@ -18,9 +18,17 @@ All notable changes to BitcoinTX are documented in this file.
   `startos.internal:<port>` instead of `10.0.3.1:<port>`, and the `startos/`
   npm advisories (`minimatch` and `fast-xml-parser`) are closed. BitcoinTX on
   StartOS now also answers only the addresses enabled on its **Web UI**
-  interface: if you reach it through an outside reverse proxy under another
-  domain, register that domain on BitcoinTX's interface in StartOS (or
-  configure the proxy to send StartOS's own address in the `Host` header). No
+  interface, and restarts automatically whenever that address list changes
+  (for example when you add or remove a domain or Tor address, or when your
+  server gets a new IP address from your router, its IPv6 prefix changes or a
+  VPN gateway goes up or down; a restart interrupts a request in progress,
+  such as an import or a report). If you reach it under
+  a name of your own — such as a router's DNS name for the server, or another
+  domain through an outside reverse proxy — add that domain on BitcoinTX's
+  interface in StartOS (or configure a proxy to send StartOS's own address in
+  the `Host` header). The StartOS package layout and GitHub workflows also
+  match Start9's current package template (expanded `.dockerignore`, package
+  `SECURITY.md`, draft-PR builds, and updated reusable-workflow inputs). No
   app logic, ledger data or tax figure changes.
 - **The nine remaining browser `window.confirm` boxes are now styled
   in-app confirmation dialogs** (#1135). Logging out (header and

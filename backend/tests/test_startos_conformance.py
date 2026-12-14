@@ -35,6 +35,7 @@ LAYOUT = [
     "package.json",
     "package-lock.json",
     "README.md",
+    "SECURITY.md",
     "tsconfig.json",
     "UPDATING.md",
 ]
@@ -401,3 +402,46 @@ def test_every_pull_request_to_start9_names_its_agents():
         assert "`model:` line doesn't" not in text and "the `model:` line" not in text, doc
     mirror = (ROOT / ".github" / "workflows" / "release.yml").read_text().split("\n  mirror:\n", 1)[1]
     assert "scripts/start9-models.sh --fork \"$TAG\"" in mirror
+
+
+def test_security_md_reports_privately_to_upstream_repo():
+    """Start9's project-structure.md § SECURITY.md: private reporting goes to
+    the maintainer's own repository (not Start9's fork), links upstream's
+    policy, and carries no template TODO comments or placeholders."""
+    text = read("SECURITY.md")
+    assert "todo" not in text.lower()
+    assert "<!--" not in text and "{{name}}" not in text and "@" not in text
+    assert "https://github.com/DigiMonk73/BTCTX-MCP/security/advisories/new" in text
+    assert "https://github.com/DigiMonk73/BTCTX-MCP/blob/main/SECURITY.md" in text
+    assert "Start9-Community/BTCTX-StartOS/security" not in text
+
+
+def test_dockerignore_keeps_build_artifacts_and_keys_out():
+    """Start9's SDK 5 package template excludes .startos, node_modules,
+    javascript, ncc-cache, docker-images and *.s9pk from Docker contexts."""
+    lines = {line.strip() for line in read(".dockerignore").splitlines() if line.strip()}
+    expected = {".git", ".gitmodules", ".startos", "node_modules", "javascript", "ncc-cache", "docker-images", "*.s9pk"}
+    assert expected <= lines
+
+
+def _yaml_without_comments(name: str) -> str:
+    return re.sub(r"^[ \t]*#.*\n?", "", read(name), flags=re.M)
+
+
+def test_startos_workflows_keep_main_branch_and_template_shape():
+    """Start9's current package template builds draft pull requests and lets
+    reusable release workflows read vars directly while passing PACKAGES_TOKEN;
+    our mirror and fork keep 'main' as their default branch."""
+    build = _yaml_without_comments(".github/workflows/build.yml")
+    retarget = _yaml_without_comments(".github/workflows/pr-retarget.yml")
+    release = _yaml_without_comments(".github/workflows/release.yml")
+    tag_release = _yaml_without_comments(".github/workflows/tagAndRelease.yml")
+    sync_next = _yaml_without_comments(".github/workflows/syncNext.yml")
+
+    assert "draft" not in build and "ready_for_review" not in build
+    assert re.search(r"^\s*if:\s*github\.event\.changes\.base\s*$", retarget, re.M)
+    for wf in (build, tag_release, sync_next):
+        assert re.search(r"""branches:\s*\[\s*['"]main['"]\s*\]""", wf)
+    for wf in (release, tag_release):
+        assert re.search(r"^\s*with:\s*$", wf, re.M) is None
+        assert re.search(r"^\s*PACKAGES_TOKEN:\s*\$\{\{\s*secrets\.PACKAGES_TOKEN\s*\}\}\s*$", wf, re.M)
