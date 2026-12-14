@@ -225,12 +225,12 @@ def test_malformed_wide_rows_never_settle_or_block_format_inference(client):
     """Shifted cells in a TOO_MANY_FIELDS row must not settle dates for valid rows or mask TOO_MANY_FIELDS."""
     saved_id = client.post(f"{URL}/mappings", json=UNSET_MAPPING).json()["id"]
 
-    # Repro 1a: row 3 has an extra field whose shifted text looks day-first ("13/04/2025 memo").
-    # It must NOT settle day_first=True for valid row 2 ("04/01/2025").
+    # Repro 1a: row 3 has an extra field whose shifted text is a valid day-first timestamp ("13/04/2025 10:00").
+    # It must NOT settle day_first=True for valid row 2 ("04/01/2025 10:00").
     shifted_day = (
         "Note,When,Type,Coins,Dollars\n"
         "ok,04/01/2025 10:00,Bought,1,1000\n"
-        "Buy,13/04/2025 memo,2025-04-02 10:00,Bought,1,1000\n"
+        "Buy,13/04/2025 10:00,2025-04-02 10:00,Bought,1,1000\n"
     )
     cols = client.post(
         f"{URL}/columns",
@@ -241,12 +241,12 @@ def test_malformed_wide_rows_never_settle_or_block_format_inference(client):
     r_1a = _preview(client, shifted_day, mapping_id=saved_id)
     assert r_1a.status_code == 422 and r_1a.json()["detail"] == DATES_REFUSAL
 
-    # Repro 1b: valid row 2 is ISO, wide row 3 has shifted ambiguous text ("04/01/2025 memo").
+    # Repro 1b: valid row 2 is ISO, wide row 3 has a shifted ambiguous timestamp ("04/01/2025 10:00").
     # It must NOT raise 422; instead _read_rows reports TOO_MANY_FIELDS.
     shifted_ambig = (
         "Note,When,Type,Coins,Dollars\n"
         "ok,2025-04-01 10:00,Bought,1,1000\n"
-        "Buy,04/01/2025 memo,2025-04-02 10:00,Bought,1,1000\n"
+        "Buy,04/01/2025 10:00,2025-04-02 10:00,Bought,1,1000\n"
     )
     cols_b = client.post(
         f"{URL}/columns",

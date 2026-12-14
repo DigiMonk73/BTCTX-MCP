@@ -153,6 +153,61 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Fixed
 
+- **Exchange date parsing now requires ASCII digits and no spaces beside
+  `/` or `-`, and aligns date-order detection with the importer** (#1147).
+  Python's date reader accepted non-ASCII Unicode digits (such as
+  full-width `04/01/２０２５ 10:00` or Arabic-Indic `04/01/٢٠٢٥ 10:00`) and
+  a leading space before a one-digit day or hour (such as `4/ 1/2025 10:00`,
+  `2025-04- 1 10:00`, or `2025-04-01T 9:00:00Z`). In 2.0.0 to 2.0.4,
+  **Other exchange CSV (match its columns)** always showed **Dates are
+  written** and read such rows by that answer, as it did any ASCII date; in
+  2.0.5's unreleased matcher (#1131), the new column date-order check looked
+  only for ASCII slashed dates (`MM/DD/YYYY`), so a full-width year skipped
+  the question and imported month first, and a spaced day read month first
+  only while the check reported nothing. Exchange date parsing now refuses
+  non-ASCII characters (after normalizing whitespace, so non-breaking spaces
+  between a date, time and AM/PM still work) and refuses spaces adjacent to
+  `/` or `-` or after `T` (spaces before trailing UTC offsets like `-05:00`
+  or `+05:00` still work), matching how exchange numbers already require
+  ASCII digits.
+  - The column date-order check now reads slashed dates through the same
+    date reader as the import, so detection and import agree on combined
+    date-time cells. A broken row with an impossible calendar date (such as
+    `02/29/2025 10:00` in a non-leap year or `04/31/2025 10:00`) or an
+    unreadable time in the date column (such as `13/04/2025 badtime` or
+    `04/13/2025T10:00:00Z`) no longer settles month first or day first for
+    valid ambiguous rows like `04/01/2025 10:00` without asking. Because
+    that check runs in UTC with a `00:00` placeholder for standalone dates,
+    three kinds of row that the import refuses still settle the date order
+    (each carries a genuine one-way calendar date): a date-only cell with
+    no time anywhere (both in a separate Date column — where an unreadable
+    value in the separate Time column isn't seen by the Date column's check
+    — and in a combined date-time column), a row in a clock-change hour of
+    the mapping's local timezone (such as `03/13/2022 02:30` in
+    `America/Chicago`), and a row without a zone under "Each date says its
+    own zone". This corrects 2.0.5's new matcher (#1131) before release; no
+    released version had that date-order check.
+  - Out-of-range numeric UTC offsets (`±24:00` or more, or `60+` minutes
+    such as `+00:60`, `-00:60` or `+00:99`) and year `0001`/`9999` dates
+    that overflow when converted to UTC now return a clean row error rather
+    than a server error or silently shifting an invalid offset like `+00:99`
+    to `+01:39`.
+  - The reader took non-ASCII digits, a space after `/`, `-` or `T`, and
+    such offsets since 2.0.0, for any tax year (`tax-figures`); no
+    exchange's export is known to write them, and nothing already in a
+    ledger changes. In 2.0.0 to 2.0.4 a date with such digits or spaces was
+    read by the mapping's own **Dates are written** answer, as every other
+    date was; the question being skipped for one was only in 2.0.5's
+    unreleased matcher (#1131). **What to do:** nothing for those dates. If
+    a file you imported wrote an offset with 60 or more minutes (such as
+    `+00:99`), that row was saved shifted by those minutes: correct that
+    transaction's time (or delete it, fix the file and import again —
+    unchanged rows are found and left out). If you import a file again with
+    another **Dates are written** answer than before, first delete every
+    transaction the earlier import saved (and any later transaction entered
+    since that used those coins, which must be typed in again after), newest
+    first, as for #1141: a row whose date changes isn't known as the file's
+    row and would be added a second time.
 - **Saved exchange mappings no longer store an unasked number or date
   format** (#1142). Matching **Other exchange CSV (match its columns)**
   on a file whose values don't depend on how numbers or dates are
@@ -170,9 +225,9 @@ All notable changes to BitcoinTX are documented in this file.
   (keeping Preview and Save off until answered) and refuses direct API
   previews when the file leaves it unclear, and keeps reading files
   cleanly when no value depends on it (except a date written only in a
-  separate Time column when the Date cell is blank, or a date whose
-  year uses non-ASCII digits; both are pre-existing behaviours
-  unchanged from before).
+  separate Time column when the Date cell is blank, a pre-existing
+  behaviour unchanged from before; non-ASCII year digits are now refused
+  by #1147 above).
   - Rows with more values than columns (which the import rejects) are
     also skipped when checking how a file writes its numbers and dates,
     for both new matchings and saved mappings (any tax year, since
