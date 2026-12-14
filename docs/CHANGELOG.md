@@ -154,7 +154,8 @@ All notable changes to BitcoinTX are documented in this file.
 ### Fixed
 
 - **Exchange date parsing now requires ASCII digits and no spaces beside
-  `/` or `-`, and aligns date-order detection with the importer** (#1147).
+  `/` or `-`, and aligns date-order detection with the importer** (#1147,
+  #1148).
   Python's date reader accepted non-ASCII Unicode digits (such as
   full-width `04/01/２０２５ 10:00` or Arabic-Indic `04/01/٢٠٢٥ 10:00`) and
   a leading space before a one-digit day or hour (such as `4/ 1/2025 10:00`,
@@ -189,9 +190,9 @@ All notable changes to BitcoinTX are documented in this file.
     released version had that date-order check.
   - Out-of-range numeric UTC offsets (`±24:00` or more, or `60+` minutes
     such as `+00:60`, `-00:60` or `+00:99`) and year `0001`/`9999` dates
-    that overflow when converted to UTC now return a clean row error rather
-    than a server error or silently shifting an invalid offset like `+00:99`
-    to `+01:39`.
+    that overflow when converted to UTC (#1148) now return a clean row
+    error (previewing the file's other rows) rather than a server error or
+    silently shifting an invalid offset like `+00:99` to `+01:39`.
   - The reader took non-ASCII digits, a space after `/`, `-` or `T`, and
     such offsets since 2.0.0, for any tax year (`tax-figures`); no
     exchange's export is known to write them, and nothing already in a
