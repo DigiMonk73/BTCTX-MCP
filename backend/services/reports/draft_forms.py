@@ -62,12 +62,28 @@ def folder() -> Path:
     return Path(DATABASE_FILE).parent / FOLDER_NAME
 
 
+def has_phrase(text: str | None, phrase: str) -> bool:
+    """Whether `text` contains `phrase` once whitespace is removed on both sides (#1063)."""
+    return _no_spaces(phrase) in _no_spaces(text)
+
+
+def printed_boxes(page_text: str | None) -> list[str]:
+    """Form 8949 box letters printed on a page, tolerant of pypdf 7.x word splits (#1063)."""
+    return re.findall(r"\(([A-L])\)(?:Short|Long)-term", _no_spaces(page_text))
+
+
+def _no_spaces(text: str | None) -> str:
+    """Text with whitespace removed so pypdf 7.x word splits still match (#1063)."""
+    return re.sub(r"\s+", "", text or "")
+
+
 def printed_year(path: Path) -> int | None:
     """Tax year printed on the form, e.g. 'Form 8949 (2025)' / 'Schedule D (Form 1040) 2025'."""
     from collections import Counter
 
     text = " ".join((p.extract_text() or "") for p in PdfReader(str(path)).pages[:2])
-    m = re.search(r"Form\s*8949\s*\((20\d\d)\)", text) or re.search(r"Schedule D \(Form 1040\)\s*(20\d\d)", text)
+    compact = _no_spaces(text)
+    m = re.search(r"Form8949\((20\d\d)\)", compact) or re.search(r"ScheduleD\(Form1040\)(20\d\d)", compact)
     if m:
         return int(m.group(1))
     years = Counter(re.findall(r"\b(20\d\d)\b", text))
@@ -76,7 +92,7 @@ def printed_year(path: Path) -> int | None:
 
 def first_form_page(path: Path) -> int:
     """Index of the first page of the form itself: 1 after the IRS cover sheet."""
-    return 1 if COVER_NOTE in (PdfReader(str(path)).pages[0].extract_text() or "") else 0
+    return 1 if has_phrase(PdfReader(str(path)).pages[0].extract_text(), COVER_NOTE) else 0
 
 
 def today() -> date:
@@ -153,7 +169,7 @@ def problems(year: int, path: Path) -> list[str]:
             found.append(f"{name} is for {printed}, not {year}")
         reader = PdfReader(str(f))
         unmarked = [i + 1 for i, page in enumerate(reader.pages[first_form_page(f):])
-                    if DRAFT_MARK not in (page.extract_text() or "")]
+                    if not has_phrase(page.extract_text(), DRAFT_MARK)]
         if unmarked:
             found.append(f"{name} page(s) {unmarked} don't say {DRAFT_MARK} (not an IRS draft)")
     return found + _fields_problems(year, path)
@@ -189,7 +205,7 @@ def _fields_problems(year: int, path: Path) -> list[str]:
     first = first_form_page(path / "f8949.pdf")
     for offset, key in ((0, "boxes_part1"), (1, "boxes_part2")):
         text = reader.pages[first + offset].extract_text() if first + offset < len(reader.pages) else ""
-        printed = re.findall(r"\(([A-L])\)\s+(?:Short|Long)-term", text or "")
+        printed = printed_boxes(text)
         if printed != config[key]:
             found.append(f"f8949.pdf Part {'I' if offset == 0 else 'II'} boxes are {printed}, not {config[key]}")
     return found

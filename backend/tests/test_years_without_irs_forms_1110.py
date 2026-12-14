@@ -149,4 +149,4 @@ def test_the_complete_tax_report_is_still_made_and_says_so(on):
 
 def test_a_year_with_final_forms_is_as_before(on):
     r = forms(on(NEW_YEAR), max(BUNDLED))
-    assert r.status_code == 200 and not any(draft_forms.DRAFT_MARK in page for page in pages(r))
+    assert r.status_code == 200 and not any(draft_forms.has_phrase(page, draft_forms.DRAFT_MARK) for page in pages(r))

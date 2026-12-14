@@ -60,7 +60,7 @@ def test_the_draft_year_is_offered_on_both_sides_of_the_years_end(on, day):
 
 def test_every_printed_page_is_marked_on_both_sides_with_the_same_figures(on):
     before = pages(forms(on(LAST_DAY)))
-    assert len(before) == 3 and all(draft_forms.DRAFT_MARK in page for page in before)
+    assert len(before) == 3 and all(draft_forms.has_phrase(page, draft_forms.DRAFT_MARK) for page in before)
     assert "4400.00" in before[0] and "800.00" in before[1]  # the sale, and Schedule D's line
     for day in (NEW_YEAR, MUCH_LATER):
         r = forms(on(day))
@@ -70,7 +70,7 @@ def test_every_printed_page_is_marked_on_both_sides_with_the_same_figures(on):
 
 def test_no_page_printed_is_the_irs_cover_note_on_either_side(on):
     for day in (LAST_DAY, NEW_YEAR):
-        assert not any(draft_forms.COVER_NOTE in page for page in pages(forms(on(day))))
+        assert not any(draft_forms.has_phrase(page, draft_forms.COVER_NOTE) for page in pages(forms(on(day))))
 
 
 def test_the_complete_tax_report_says_they_are_still_drafts_once_the_year_is_over(on):

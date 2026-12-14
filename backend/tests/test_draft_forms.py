@@ -114,8 +114,8 @@ def test_forms_print_from_the_drafts_marked_on_every_page(auth_client, data_dir,
     pages = PdfReader(io.BytesIO(r.content)).pages
     texts = [p.extract_text() or "" for p in pages]
     assert len(pages) == 3  # one 8949 Part I and Schedule D, without the drafts' cover pages
-    assert all(draft_forms.DRAFT_MARK in t for t in texts)
-    assert not any(draft_forms.COVER_NOTE in t for t in texts)
+    assert all(draft_forms.has_phrase(t, draft_forms.DRAFT_MARK) for t in texts)
+    assert not any(draft_forms.has_phrase(t, draft_forms.COVER_NOTE) for t in texts)
     assert "4400.00" in texts[0] and "3600.00" in texts[0]  # the sale, Box G (covered)
     assert "800.00" in texts[1]  # Schedule D line 1b
 
@@ -244,8 +244,8 @@ def test_the_shipped_draft_prints_marked_on_every_page(auth_client, monkeypatch,
         auth_client.delete("/api/transactions/delete_all?confirm=DELETE")
     assert r.status_code == 200, r.text
     texts = [p.extract_text() or "" for p in PdfReader(io.BytesIO(r.content)).pages]
-    assert len(texts) == 3 and all(draft_forms.DRAFT_MARK in t for t in texts)
-    assert not any(draft_forms.COVER_NOTE in t for t in texts)
+    assert len(texts) == 3 and all(draft_forms.has_phrase(t, draft_forms.DRAFT_MARK) for t in texts)
+    assert not any(draft_forms.has_phrase(t, draft_forms.COVER_NOTE) for t in texts)
     assert "4400.00" in texts[0] and "800.00" in texts[1]
 
 
