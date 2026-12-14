@@ -46,8 +46,8 @@ AI connector use.
 AllowedHostsMiddleware: a server (Docker, a run from source) answers only
 the names its operator listed in BTCTX_ALLOWED_HOSTS, and those three (421
 otherwise). Unset, it answers every name: it is reached at names of the
-owner's choosing. StartOS's package never sets it: StartOS refuses a name it
-doesn't serve before BitcoinTX (#1010).
+owner's choosing. StartOS's package sets it automatically from the service's
+enabled Web UI addresses.
 """
 
 from __future__ import annotations
@@ -253,9 +253,13 @@ class LocalAddressOnlyMiddleware:
         await self.app(scope, receive, send)
 
 
+HOST_SETTING = "BTCTX_HOST"
 ALLOWED_HOSTS_SETTING = "BTCTX_ALLOWED_HOSTS"
 NOT_SERVED_HERE = ("Refused: BitcoinTX isn't served at {name}. If that is your address for it, "
                    "add it to BTCTX_ALLOWED_HOSTS and restart BitcoinTX.")
+NOT_SERVED_HERE_STARTOS = ("Refused: BitcoinTX isn't served at {name}. Open BitcoinTX from "
+                           "Interfaces > Web UI in StartOS, or add that domain to BitcoinTX's "
+                           "Web UI interface in StartOS.")
 LONGEST_NAME_SAID = 100
 LONGEST_PART_LOGGED = 60
 # A Host header: a name or an address, a last dot or none (the same host in
@@ -265,6 +269,11 @@ LONGEST_PART_LOGGED = 60
 HOST = re.compile(r"(?P<name>\[[0-9a-f:.]+\]|[a-z0-9_.-]*?)\.?(:[0-9]+)?")
 # A DNS name or an IPv4 address: letters, digits, "-" and "_" in parts joined by single dots
 DNS_NAME = re.compile(r"[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?)*")
+
+
+def _is_startos() -> bool:
+    """StartOS's package sets BTCTX_HOST=startos (words and log detail only)."""
+    return os.environ.get(HOST_SETTING, "").strip().lower() == "startos"
 
 
 def _served_name(host: str) -> str | None:
@@ -337,9 +346,16 @@ def say_allowed_hosts() -> None:
     if is_desktop() or not (raw or "").strip():
         return
     names = allowed_hosts(raw)
-    if names:
-        logger.info("%s: BitcoinTX answers only at %s, 127.0.0.1, localhost and [::1]",
-                    ALLOWED_HOSTS_SETTING, ", ".join(sorted(names)))
+    if not names:
+        return
+    if _is_startos():
+        count = len(names - LOCAL_NAMES)
+        noun = "address" if count == 1 else "addresses"
+        logger.info("%s: BitcoinTX answers only at %d enabled StartOS %s (plus 127.0.0.1, localhost and [::1])",
+                    ALLOWED_HOSTS_SETTING, count, noun)
+        return
+    logger.info("%s: BitcoinTX answers only at %s, 127.0.0.1, localhost and [::1]",
+                ALLOWED_HOSTS_SETTING, ", ".join(sorted(names)))
 
 
 def _name_to_say(host: str) -> str:
@@ -362,7 +378,8 @@ class AllowedHostsMiddleware:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http" and self._refuse(scope):
-            detail = NOT_SERVED_HERE.format(name=_name_to_say(_raw_host(scope)))
+            template = NOT_SERVED_HERE_STARTOS if _is_startos() else NOT_SERVED_HERE
+            detail = template.format(name=_name_to_say(_raw_host(scope)))
             response = JSONResponse({"detail": detail}, status_code=421)
             await response(scope, receive, send)
             return

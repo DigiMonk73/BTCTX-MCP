@@ -1711,13 +1711,16 @@ the owner's to decide. Until it is, ask the lead which way a run goes.
   to `$URL`'s own origin, with no fonts, CDNs or analytics.
 - **SEC-7b** Allowed hosts on StartOS (from 2.0.5):
   - Check BitcoinTX's service log at start-up. Expect a
-    `BTCTX_ALLOWED_HOSTS: BitcoinTX answers only at …` line naming the
-    addresses enabled on BitcoinTX's **Interfaces > Web UI** tab.
+    `BTCTX_ALLOWED_HOSTS: BitcoinTX answers only at N enabled StartOS
+    address(es) (plus 127.0.0.1, localhost and [::1])` line where `N`
+    matches the addresses enabled on BitcoinTX's **Interfaces > Web UI**
+    tab, without printing those server addresses in the log line.
   - Send `GET /api/health` carrying an enabled address from **Interfaces >
     Web UI** as the `Host` header. Expect: `200`.
   - Send `GET /api/health` carrying an unlisted name (for example
     `unlisted.example`) as the `Host` header. Expect: `421` with
-    `Refused: BitcoinTX isn't served at …`.
+    `Refused: BitcoinTX isn't served at …` pointing to **Interfaces > Web
+    UI** in StartOS (not `BTCTX_ALLOWED_HOSTS`).
   - Add a temporary private domain on BitcoinTX's **Web UI** interface in
     StartOS, wait for the service to restart on its own (no manual
     restart), and send `GET /api/health` with that domain as `Host`.
