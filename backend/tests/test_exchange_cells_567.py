@@ -65,6 +65,11 @@ UTC = timezone.utc
     ("Jan 15 2025 06:37:33", "UTC", datetime(2025, 1, 15, 6, 37, 33, tzinfo=UTC)),
     ("Jan 5, 2025 6:37 PM", "UTC", datetime(2025, 1, 5, 18, 37, tzinfo=UTC)),
     ("01/15/2025 14:23", "UTC", datetime(2025, 1, 15, 14, 23, tzinfo=UTC)),
+    ("01/15/2025\xa014:23", "UTC", datetime(2025, 1, 15, 14, 23, tzinfo=UTC)),
+    ("April\xa01, 2025 10:00\u202fAM", "UTC", datetime(2025, 4, 1, 10, 0, tzinfo=UTC)),
+    ("Jan  5 2025 10:00", "UTC", datetime(2025, 1, 5, 10, 0, tzinfo=UTC)),
+    ("2025-04-01 10:00 -05:00", "UTC", datetime(2025, 4, 1, 15, 0, tzinfo=UTC)),
+    ("04/01/2025 10:00 +05:00", "UTC", datetime(2025, 4, 1, 5, 0, tzinfo=UTC)),
     ("2025-04-01 09:00", "America/Chicago", datetime(2025, 4, 1, 14, 0, tzinfo=UTC)),
     ("2025-01-01 09:00", "America/Chicago", datetime(2025, 1, 1, 15, 0, tzinfo=UTC)),
 ])
@@ -85,6 +90,27 @@ def test_day_first_reads_a_european_date():
     ("15 Janvier 2025 10:00", "UTC"),
     ("2025-01-15 14:23:11 XYZ", "UTC"),
     ("not a date", "UTC"),
+    # Non-ASCII digits, space beside separator / after T, invalid offset, UTC overflow (#1147)
+    ("04/01/２０２５ 10:00", "UTC"),
+    ("04/01/٢٠٢٥ 10:00", "UTC"),
+    ("04/1２/2025 10:00", "UTC"),
+    ("04/01/2025 1０:00", "UTC"),
+    ("04/01/2025 10:00:00+0０:00", "UTC"),
+    ("04/01/2025 10:00:00 p\u017ft", "UTC"),  # long-s uppercases to ASCII "PST"
+    ("4/ 1/2025 10:00", "UTC"),
+    ("04/ 1/2025 10:00", "UTC"),
+    ("2025-04- 1 10:00", "UTC"),
+    ("2025/04/ 1 10:00", "UTC"),
+    ("2025-04-01T 9:00:00Z", "UTC"),
+    ("2025-04-01T 10:00:00Z", "UTC"),
+    ("04/01/2025 10:00+24:00", "UTC"),
+    ("04/01/2025 10:00-24:00", "UTC"),
+    ("04/01/2025 10:00+25:00", "UTC"),
+    ("04/01/2025 10:00+00:60", "UTC"),
+    ("04/01/2025 10:00-00:60", "UTC"),
+    ("04/01/2025 10:00+00:99", "UTC"),
+    ("01/01/0001 00:00+05:00", "UTC"),
+    ("12/31/9999 23:00-05:00", "UTC"),
 ])
 def test_a_moment_that_cant_be_read_for_sure_is_refused(text, zone):
     with pytest.raises(RowError):

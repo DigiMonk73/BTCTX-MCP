@@ -345,19 +345,28 @@ ZONE_ABBREVIATIONS = {
     "UTC": 0, "GMT": 0, "EST": -5, "EDT": -4, "CST": -6, "CDT": -5, "MST": -7, "MDT": -6,
     "PST": -8, "PDT": -7, "AKST": -9, "AKDT": -8, "HST": -10,
 }
-_OFFSET = re.compile(r"\s?([+-])(\d{2}):?(\d{2})?$")
-_ENDS_WITH_TIME = re.compile(r"\d:\d{2}(:\d{2}(\.\d+)?)?$")
-_ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}T")
-_FRACTION = re.compile(r"(:\d{2})\.\d+")
-_TIMES = ("%H:%M:%S", "%H:%M", "%I:%M:%S %p", "%I:%M %p")
+_OFFSET = re.compile(r"\s?([+-])(\d{2}):?(\d{2})?$", re.ASCII)
+_ENDS_WITH_TIME = re.compile(r"\d:\d{2}(:\d{2}(\.\d+)?)?$", re.ASCII)
+_ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}T", re.ASCII)
+_FRACTION = re.compile(r"(:\d{2})\.\d+", re.ASCII)
+# Python's strptime allows a leading space before a one-digit day (%d) or
+# hour (%H, %I), letting "4/ 1/2025 10:00" read month-first only and
+# "2025-04-01T 9:00:00Z" read after T becomes a space (#1147). Checked in
+# _naive after _zone_of strips any trailing offset (" -05:00").
+_SPACE_BY_SEPARATOR = re.compile(r"[/-] | [/-]|  ")
+_TIMES_24 = ("%H:%M:%S", "%H:%M")
+_TIMES_12 = ("%I:%M:%S %p", "%I:%M %p")
 # The one date a mapping's day-first changes the reading of, and how it reads it. A date whose year comes
 # first is year, month, day under either answer: read day first, "2025/04/01" would be 4 January (#1141)
 _YEAR_LAST, _YEAR_LAST_DAY_FIRST = "%m/%d/%Y", "%d/%m/%Y"
-_DAYS = ("%Y-%m-%d", "%Y/%m/%d", _YEAR_LAST, "%b %d %Y", "%b %d, %Y", "%B %d %Y", "%B %d, %Y", "%d %b %Y")
+_WORD_DAYS = ("%b %d %Y", "%b %d, %Y", "%B %d %Y", "%B %d, %Y", "%d %b %Y")
 
 
-# The date a mapping's day-first is for: digits, a slash, digits, a slash, the year (_YEAR_LAST)
-_SLASHED_DAY = re.compile(r"(\d{1,2})/(\d{1,2})/\d{4}(?!\d)", re.ASCII)
+# The date a mapping's day-first is for: ASCII digits, a slash, digits, a slash,
+# a four-digit year (_YEAR_LAST). A date-only cell ("04/01/2025", whose time
+# lives in another column) is checked with a midnight placeholder.
+_SLASHED_DAY = re.compile(r"\d{1,2}/\d{1,2}/\d{4}(?=$| )", re.ASCII)
+_SLASHED_DATE_ONLY = re.compile(r"\d{1,2}/\d{1,2}/\d{4}", re.ASCII)
 
 
 def date_order(cells: Iterable[str]) -> str | None:
@@ -368,18 +377,31 @@ def date_order(cells: Iterable[str]) -> str | None:
     UNCLEAR when cells disagree, or one is two different days
     ("04/01/2025") and none settles it; None when no cell is a date
     written that way (its year first, or its month in letters), or every
-    such date reads the same both ways ("05/05/2025").
+    such date reads the same both ways ("05/05/2025"). Read through
+    read_moment so detection and import agree (#1147).
     """
     month = day = either = False
     for text in cells:
-        found = _SLASHED_DAY.match(text.strip())
-        if found is None:
+        if "/" not in text:
             continue
-        first, second = int(found.group(1)), int(found.group(2))
-        month = month or (first <= 12 < second)
-        day = day or (second <= 12 < first)
-        either = either or (first != second and first <= 12 and second <= 12)
+        said = " ".join(text.split())
+        if not _SLASHED_DAY.match(said):
+            continue
+        sample = f"{said} 00:00" if _SLASHED_DATE_ONLY.fullmatch(said) else said
+        as_month, as_day = _moment_if_read(sample, False), _moment_if_read(sample, True)
+        month = month or (as_month is not None and as_day is None)
+        day = day or (as_day is not None and as_month is None)
+        either = either or (as_month is not None and as_day is not None and as_month != as_day)
+        if month and day:
+            return UNCLEAR
     return _settled(month, day, either, (MONTH_FIRST, DAY_FIRST))
+
+
+def _moment_if_read(text: str, day_first: bool) -> datetime | None:
+    try:
+        return read_moment(text, "UTC", day_first)
+    except RowError:
+        return None
 
 
 def read_moment(text: str, zone: str, day_first: bool = False, column: str = "Date") -> datetime:
@@ -389,20 +411,27 @@ def read_moment(text: str, zone: str, day_first: bool = False, column: str = "Da
     ("UTC", a tzdata name; ZONE_IN_DATES: refused). A local time the clocks
     skip or repeat there is refused, never guessed: an hour off moves a
     payout's price and the minute the duplicate check matches (#253). A
-    date needs its time, for that minute.
+    date needs its time, for that minute. Digits and text must be ASCII
+    (after whitespace normalisation), as numbers are (#1147).
     """
     said = " ".join(text.split())
+    unreadable = RowError(f"{column} '{said}' isn't a date and time BitcoinTX can read.", column)
+    if not said.isascii():
+        raise unreadable
     rest, offset = _zone_of(said)
     if _ISO_DAY.match(rest):
         rest = rest.replace("T", " ", 1)
     naive = _naive(_FRACTION.sub(r"\1", rest), day_first)
     if naive is None:
-        raise RowError(f"{column} '{said}' isn't a date and time BitcoinTX can read.", column)
+        raise unreadable
     if offset is not None:
-        return naive.replace(tzinfo=timezone(offset)).astimezone(timezone.utc)
+        try:
+            return naive.replace(tzinfo=timezone(offset)).astimezone(timezone.utc)
+        except OverflowError:
+            raise unreadable from None
     if zone == ZONE_IN_DATES:
         raise RowError(f"{column} '{said}' doesn't say its timezone, which this file's dates do.", column)
-    return _local(naive, zone, said, column)
+    return _local(naive, zone, said, column, unreadable)
 
 
 def _zone_of(text: str) -> tuple[str, timedelta | None]:
@@ -414,16 +443,29 @@ def _zone_of(text: str) -> tuple[str, timedelta | None]:
         return head, timedelta(hours=ZONE_ABBREVIATIONS[word.upper()])
     found = _OFFSET.search(text)
     if found and _ENDS_WITH_TIME.search(text[:found.start()]):
-        sign = -1 if found.group(1) == "-" else 1
-        offset = timedelta(hours=int(found.group(2)), minutes=int(found.group(3) or 0))
-        return text[:found.start()].strip(), sign * offset
+        hours, minutes = int(found.group(2)), int(found.group(3) or 0)
+        if hours < 24 and minutes < 60:
+            sign = -1 if found.group(1) == "-" else 1
+            return text[:found.start()].strip(), sign * timedelta(hours=hours, minutes=minutes)
     return text, None
 
 
+def _days_for(head: str, day_first: bool) -> tuple[str, ...]:
+    if _SLASHED_DATE_ONLY.fullmatch(head):
+        return (_YEAR_LAST_DAY_FIRST if day_first else _YEAR_LAST,)
+    if "/" in head:
+        return ("%Y/%m/%d",)
+    if "-" in head:
+        return ("%Y-%m-%d",)
+    return _WORD_DAYS
+
+
 def _naive(text: str, day_first: bool) -> datetime | None:
-    days = tuple(_YEAR_LAST_DAY_FIRST if day == _YEAR_LAST else day for day in _DAYS) if day_first else _DAYS
-    for day in days:
-        for time in _TIMES:
+    if ":" not in text or _SPACE_BY_SEPARATOR.search(text):
+        return None
+    times = _TIMES_12 if text[-1:] in ("M", "m") else _TIMES_24
+    for day in _days_for(text.partition(" ")[0], day_first):
+        for time in times:
             try:
                 return datetime.strptime(text, f"{day} {time}")
             except ValueError:
@@ -431,11 +473,14 @@ def _naive(text: str, day_first: bool) -> datetime | None:
     return None
 
 
-def _local(naive: datetime, zone: str, said: str, column: str) -> datetime:
+def _local(naive: datetime, zone: str, said: str, column: str, unreadable: RowError) -> datetime:
     """A local time in `zone`, refused where the clocks change."""
     tz = timezone.utc if zone == "UTC" else ZoneInfo(zone)
     first, second = naive.replace(tzinfo=tz, fold=0), naive.replace(tzinfo=tz, fold=1)
     if first.utcoffset() != second.utcoffset():
         raise RowError(f"{column} '{said}' is when the clocks change in {zone}, so its time is unclear: "
                        "write it with its offset (such as -05:00).", column)
-    return first.astimezone(timezone.utc)
+    try:
+        return first.astimezone(timezone.utc)
+    except OverflowError:
+        raise unreadable from None
