@@ -392,6 +392,18 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Development
 
+- **Draft-form and IRS-template checks now compare their phrases
+  without spaces** (for #1063). `pypdf` 7.x can split a word when
+  reading a PDF page's text, which could make `draft_forms.py` or
+  `scripts/irs_new_year.py` refuse a future IRS template loudly.
+  `printed_year` (Form 8949 and Schedule D titles), `first_form_page`
+  (`COVER_NOTE`), `problems` (`DRAFT_MARK`), `printed_boxes` (shared by
+  `draft_forms.py`, `scripts/irs_new_year.py` and
+  `test_irs_templates.py`) and `scripts/irs_new_year.py`'s `is_draft`
+  now ignore whitespace inside those phrases while continuing to reject
+  different phrases (and the draft-form tests use `has_phrase` for
+  `DRAFT_MARK` and `COVER_NOTE`). On every IRS template BitcoinTX ships
+  today nothing changes; no printed form or tax figure changes.
 - **2.0.5 trial rules: Antigravity leads and writes the rest of 2.0.5,
   Claude shadows and reviews** (approved by the owner, 2026-12-12; for
   #1132). `AGENTS.md` ("Who does what"), `docs/GROK-REVIEW.md`, `docs/HOW-CHANGES-FLOW.md` and

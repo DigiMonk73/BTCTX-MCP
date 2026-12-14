@@ -52,7 +52,9 @@ URLS = [
 from pypdf import PdfReader  # noqa: E402
 
 # Shared with the server's test-only draft forms; this module opens no database
-from backend.services.reports.draft_forms import DRAFT_URL, printed_year as form_year  # noqa: E402
+from backend.services.reports.draft_forms import (  # noqa: E402
+    DRAFT_MARK, DRAFT_URL, first_form_page, has_phrase, printed_boxes, printed_year as form_year,
+)
 
 
 def say(ok: bool, msg: str) -> bool:
@@ -62,7 +64,8 @@ def say(ok: bool, msg: str) -> bool:
 
 def is_draft(path: Path) -> bool:
     text = " ".join((p.extract_text() or "") for p in PdfReader(str(path)).pages[:2])
-    return bool(re.search(r"\bDRAFT\b", text)) or "irs-dft" in str(path)
+    # Match word-split "DR AFT" (pypdf 7.x, #1063) without matching words like OVERDRAFT
+    return bool(re.search(r"\bD\s*R\s*A\s*F\s*T\b", text)) or has_phrase(text, DRAFT_MARK) or "irs-dft" in str(path)
 
 
 def download(year: int, dest: Path) -> bool:
@@ -188,10 +191,10 @@ def _check_printed_boxes(year: int, folder: Path) -> bool:
     config = get_8949_field_config(year)
     reader = PdfReader(str(folder / "f8949.pdf"))
     # IRS drafts open with a "the draft begins on the next page" cover sheet
-    first = 1 if "begins on the next page" in (reader.pages[0].extract_text() or "") else 0
+    first = first_form_page(folder / "f8949.pdf")
     ok = True
     for page, key in ((first, "boxes_part1"), (first + 1, "boxes_part2")):
-        printed = re.findall(r"\(([A-L])\)\s+(?:Short|Long)-term", reader.pages[page].extract_text())
+        printed = printed_boxes(reader.pages[page].extract_text())
         ok &= say(printed == config[key], f"Part {'I' if key == 'boxes_part1' else 'II'} boxes on form {printed} match config")
     return ok
 

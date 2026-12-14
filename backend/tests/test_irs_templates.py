@@ -124,11 +124,12 @@ def test_every_box_letter_checks_its_own_widget(year):
 @pytest.mark.parametrize("year", YEARS)
 def test_box_labels_match_template_text(year):
     """The box order in the config must match the order printed on the form."""
-    import re
+    from backend.services.reports.draft_forms import printed_boxes
+
     reader = PdfReader(get_template_path(year, "f8949.pdf"))
     config = get_8949_field_config(year)
     for page, boxes in ((0, config["boxes_part1"]), (1, config["boxes_part2"])):
-        printed = re.findall(r"\(([A-L])\)\s+(?:Short|Long)-term", reader.pages[page].extract_text())
+        printed = printed_boxes(reader.pages[page].extract_text())
         assert printed == boxes, f"{year} page {page + 1}: form shows {printed}, config has {boxes}"
 
 
