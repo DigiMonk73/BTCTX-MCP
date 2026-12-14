@@ -9,6 +9,7 @@ Agent-Effort lines when it has them (#1099).
 """
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -466,7 +467,11 @@ FAKE_GH = """#!/bin/sh
 case "$1 $2" in
   "pr list") [ -z "$FAKE_LIST_FAILS" ] || { echo "gh: HTTP 502" >&2; exit 1; }; printf '%s' "$FAKE_OPEN" ;;
   "pr view") printf '%s' "$FAKE_BODY" ;;
-  "issue create") cp body.md "$ISSUES/$(ls "$ISSUES" | wc -l | tr -d ' ').md" ;;
+  "issue create")
+    n=$(ls "$ISSUES"/*.md 2>/dev/null | wc -l | tr -d ' ')
+    cp body.md "$ISSUES/$n.md"
+    printf '%s\n' "$@" > "$ISSUES/$n.args"
+    ;;
 esac
 """
 
@@ -503,7 +508,9 @@ def release(tmp_path, proj, monkeypatch):
 
     def step():
         r = subprocess.run(["bash", "-e", "step.sh"], cwd=proj, capture_output=True, text=True)
-        return r, [path.read_text() for path in sorted(issues.iterdir())]
+        return r, [path.read_text() for path in sorted(issues.glob("*.md"))]
+
+    step.args = lambda: [path.read_text() for path in sorted(issues.glob("*.args"))]
     return step
 
 
@@ -540,6 +547,30 @@ def test_a_release_no_agent_wrote_asks_for_no_lines(release, tmp_path, proj, mon
     assert len(issues) == 1 and "```" not in issues[0] and "agent lines" not in issues[0]
 
 
+def _assert_no_start9_pr_backlink(text: str) -> None:
+    """Nothing in text may trigger a GitHub backlink on Start9's PR (#1129):
+    no owner/repo#N, no #N autolink, no /pull/N or /issues/N, and no URL."""
+    assert not re.search(r"#\d+", text), text
+    assert not re.search(r"/(?:pull|issues)/\d+", text), text
+    assert not re.search(r"https?://", text, re.I), text
+    assert "github.com" not in text.lower(), text
+
+
+def _assert_open_pr_plain_text(r, issues, release) -> None:
+    """Every output of the open-PR branch (notice, issue body, and expanded
+    gh issue create argv/title) stays plain text with no Start9 PR backlink."""
+    _assert_no_start9_pr_backlink(r.stdout)
+    for body in issues:
+        _assert_no_start9_pr_backlink(body)
+    args_list = release.args()
+    assert len(args_list) == len(issues)
+    for args_text in args_list:
+        _assert_no_start9_pr_backlink(args_text)
+        lines = args_text.splitlines()
+        assert "--title" in lines
+        assert lines[lines.index("--title") + 1] == "v2 to Start9: the agent lines on the pull request"
+
+
 def test_an_open_pull_request_gets_every_agents_lines(release, monkeypatch):
     monkeypatch.setenv("FAKE_OPEN", "12")
     monkeypatch.setenv("FAKE_BODY", "Notes\r\n\r\n" + block("claude-opus-4-6").replace("\n", "\r\n"))
@@ -547,7 +578,41 @@ def test_an_open_pull_request_gets_every_agents_lines(release, monkeypatch):
     assert r.returncode == 0, r.stderr
     assert len(issues) == 1
     assert fenced(block("claude-opus-4-6"), block("claude-opus-5-5")) in issues[0]  # its own first, then the new
-    assert "pull/12" in issues[0]
+    assert "pull request 12 on Start9's fork (Start9-Community/BTCTX-StartOS)" in issues[0]
+    _assert_open_pr_plain_text(r, issues, release)
+
+
+def test_an_open_pull_request_issue_and_notice_are_plain_text_with_no_backlink(release, monkeypatch):
+    """#1129: an open PR on Start9's fork is named in plain text only, with no
+    owner/repo#N, #N, or PR URL (a bare URL also leaves a GitHub backlink)."""
+    monkeypatch.setenv("FAKE_OPEN", "12")
+    monkeypatch.setenv("FAKE_BODY", "Notes\n")
+    r, issues = release()
+    assert r.returncode == 0, r.stderr
+    assert len(issues) == 1
+    assert "Our pull request 12 on Start9's fork (Start9-Community/BTCTX-StartOS) now carries v2 too." in issues[0]
+    assert (
+        "1. Open pull request 12 on Start9's fork (Start9-Community/BTCTX-StartOS), "
+        "signed in to GitHub, and edit its description"
+    ) in issues[0]
+    assert (
+        "::notice::Our pull request 12 on Start9's fork (Start9-Community/BTCTX-StartOS) "
+        "is still open; it now carries v2 too."
+    ) in r.stdout
+    _assert_open_pr_plain_text(r, issues, release)
+
+
+def test_an_open_pull_request_notice_leaves_no_backlink_even_when_no_issue_opens(release, monkeypatch):
+    monkeypatch.setenv("FAKE_OPEN", "12")
+    monkeypatch.setenv("FAKE_BODY", "Notes\n\n" + block("claude-opus-5-5"))
+    r, issues = release()
+    assert r.returncode == 0, r.stderr
+    assert issues == []
+    assert (
+        "::notice::Our pull request 12 on Start9's fork (Start9-Community/BTCTX-StartOS) "
+        "is still open; it now carries v2 too."
+    ) in r.stdout
+    _assert_open_pr_plain_text(r, issues, release)
 
 
 def test_an_open_pull_request_with_only_the_old_model_line_gets_the_three(release, monkeypatch):
@@ -559,6 +624,7 @@ def test_an_open_pull_request_with_only_the_old_model_line_gets_the_three(releas
     assert len(issues) == 1 and fenced(block("claude-opus-5-5")) in issues[0]
     assert "in place of the ones it has for these agents" in issues[0]
     assert "An agent you added there by hand that isn't below stays." in issues[0]
+    _assert_open_pr_plain_text(r, issues, release)
 
 
 @pytest.mark.parametrize("lines", [
@@ -598,6 +664,7 @@ def test_a_co_author_left_out_reaches_the_owner_of_an_open_pull_request_too(rele
     r, issues = release()
     assert r.returncode == 0, r.stderr
     assert len(issues) == 1 and "by hand" in issues[0] and "Cursor <cursoragent@cursor.com>" in issues[0]
+    _assert_open_pr_plain_text(r, issues, release)
 
 
 def test_an_open_pull_request_naming_no_agent_is_told_what_lines_to_give(release, tmp_path, proj, monkeypatch):
@@ -612,6 +679,7 @@ def test_an_open_pull_request_naming_no_agent_is_told_what_lines_to_give(release
     assert r.returncode == 0, r.stderr
     assert len(issues) == 1 and "```" not in issues[0]
     assert "Give it three lines for each AI agent" in issues[0] and "Cursor <cursoragent@cursor.com>" in issues[0]
+    _assert_open_pr_plain_text(r, issues, release)
 
 
 @pytest.mark.parametrize("script, said", [

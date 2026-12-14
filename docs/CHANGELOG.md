@@ -392,6 +392,16 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Development
 
+- **The release workflow no longer leaves a backlink on an open Start9
+  pull request** (for #1129). When a release ships while an earlier pull
+  request of ours is still open on Start9's fork,
+  `.github/workflows/release.yml`'s mirror job now names that pull
+  request in plain text (`pull request N on Start9's fork (<fork>)`) in
+  both its opened issue and workflow notice, with no `owner/repo#N`,
+  `#N`, or bare pull-request URL that GitHub turns into a cross-repo
+  backlink, pinned by `backend/tests/test_start9_models.py`. Workflow
+  text, tests and docs only; no app code, StartOS package or tax figure
+  changes.
 - **Draft-form and IRS-template checks now compare their phrases
   without spaces** (for #1063). `pypdf` 7.x can split a word when
   reading a PDF page's text, which could make `draft_forms.py` or
