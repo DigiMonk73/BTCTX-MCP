@@ -66,9 +66,10 @@ run starts:
 | The agent's own approval prompts (a tool's or a site's permission, a browser extension's) | whoever runs the agent, granting what the run needs before it starts | every track |
 | The owner's own test: the release loaded and a few basics tried on their own install, with StartOS's **My Mempool on this server** (PRC-4, which needs their synced node) | the owner | after the gate, before "merge" |
 
-**The StartOS backup and restore, by hand** (BAK-5, UPG-5b): StartOS lists
-the backup disk by its device (`/dev/sda1` on the lab VM), not by its
-label. Between the backup and the agent's check, nobody runs Set Login
+**The StartOS backup and restore, by hand** (BAK-5, UPG-5b): on StartOS
+0.4.3, both live under **System › Backups** (which lists the backup disk by
+its target name/label on `/dev/sda1`; earlier 0.4.x listed `/dev/sda1` under
+separate Create/Restore menu items). Between the backup and the agent's check, nobody runs Set Login
 Credentials or signs in to BitcoinTX: its login isn't needed, and the
 restore is checked against the login it backed up (#936).
 
@@ -190,9 +191,10 @@ names the release walk's corrections.
 ### The machine
 
 - **StartOS VM** (x86_64, 4 GB RAM or more, a second virtual disk for
-  StartOS backups: BAK-5, UPG-5b, WAY, BETA-1), on StartOS 0.4.2 or later:
-  from 2.0.3 (start-sdk 4.1.0, #965) the package installs on nothing
-  older (2.0.2, start-sdk 4.0.0, on 0.4.1 or later). Finish StartOS setup, then
+  StartOS backups: BAK-5, UPG-5b, WAY, BETA-1), on StartOS 0.4.3 or later:
+  from 2.0.5 (start-sdk 5.0.1) the package is offered to nothing older; a
+  0.4.2 server still accepts a sideload (2.0.3–2.0.4, start-sdk 4.1.0, #965,
+  on 0.4.2 or later; 2.0.2, start-sdk 4.0.0, on 0.4.1 or later). Finish StartOS setup, then
   snapshot it as `clean`. Tracks A and B each start from `clean`. A
   StartOS backup and its restore ask for the VM's StartOS password: the
   person who set up the VM types it (an agent never stores it); without
@@ -226,7 +228,10 @@ names the release walk's corrections.
   when setup finishes. For the `clean` snapshot, stop the VM and duplicate
   it in UTM (an APFS clone, no extra space).
 - `start-cli` (the release CI uses, `start-cli_aarch64-macos`) drives the
-  VM once the owner has run `start-cli -H $URL auth login`. It needs
+  VM once the owner has run `start-cli -H $URL auth login`. Note that
+  `start-cli` 3.0.0 targets StartOS 0.4.3 and later and cannot talk to a
+  0.4.2 server (`websocket upgrade failed: unexpected status code: 200 OK`):
+  keep `start-cli` 2.8.0 beside it when driving a 0.4.2 VM. It needs
   `--root-ca ca.crt`; installs from a registry need
   `-r https://registry.start9.com` (e.g. Tor); `package install -s` sideloads
   (a dropped progress socket is harmless: `package list` shows it
@@ -1747,12 +1752,15 @@ the owner's to decide. Until it is, ask the lead which way a run goes.
 
 - **BAK-5** (needs the second virtual disk and the VM's StartOS password;
   only when `scripts/gate/backup_path_changed.py` says "needed", else NOT
-  NEEDED with its output: What stays by hand) Create a StartOS backup of BitcoinTX: System › Create Backup, the second
-  disk (StartOS lists it by its device, `/dev/sda1` on the lab VM, not by
-  its label), select BitcoinTX, the password ("Master password needed"), **Create
-  Backup**. Then uninstall BitcoinTX (its data goes with it). Restore it
-  from the backup: System › Restore Backup, the disk, the server, the
-  password, BitcoinTX "Ready to restore", **Restore selected**. Between
+  NEEDED with its output: What stays by hand) Create a StartOS backup of
+  BitcoinTX: **System › Backups › Create Backup**, choose the second disk
+  (StartOS 0.4.3 lists its target label/device on `/dev/sda1`), select
+  BitcoinTX, type the password ("Master password needed"), **Create Backup**.
+  Then uninstall BitcoinTX (its data goes with it). Restore it from the
+  backup: **System › Backups › Restore from backup**, choose the disk target
+  (if it briefly shows "Unavailable" right after the backup finished, give it
+  a moment and reopen the dialog), choose the server, type the password,
+  BitcoinTX "Ready to restore", **Restore selected**. Between
   the backup and the agent's check, nobody runs Set Login Credentials or
   signs in to BitcoinTX: its login isn't needed, and the restore is
   checked against the login it backed up (2.0.2's first round failed only

@@ -458,6 +458,46 @@ def test_mempool_on_startos_through_the_bridge_address(auth_client, server_env, 
     assert requests_seen == [BRIDGE + "/api/blocks/tip/height"]
 
 
+def test_startos_internal_domain_bridge_addresses_are_accepted(auth_client, server_env, real_network_code, monkeypatch):
+    """start-sdk 5.0.0 / StartOS 0.4.3: sdk.host.getBridgeAddress returns
+    startos.internal:<port> for Mempool and Tor."""
+    mempool = "http://startos.internal:32768"
+    tor = "socks5h://startos.internal:9050"
+    seen = []
+
+    def fake_bridge(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        assert request.extensions[outbound.PROXY_TAG] is None
+        if str(request.url) == mempool + "/api/blocks/tip/height":
+            return httpx.Response(200, text="912345")
+        return httpx.Response(503)
+
+    monkeypatch.setattr(outbound, "_transport", httpx.MockTransport(fake_bridge))
+    s = server_env(BTCTX_PRICE_SOURCE="mempool", BTCTX_MEMPOOL_URL=mempool, BTCTX_PROXY_URL=tor)
+    assert outbound.from_env() == s
+    assert s.managed and not s.invalid
+    assert (s.price_source, s.mempool_url, s.own_node, s.proxy_url) == ("mempool", mempool, mempool, tor)
+    shown = auth_client.get("/api/settings/network").json()
+    assert shown["invalid"] is False and shown["mempool_url"] == mempool and shown["proxy_url"] == tor
+    assert auth_client.get("/api/bitcoin/blockheight").json() == {"height": 912345}
+    assert seen == [mempool + "/api/blocks/tip/height"]
+
+
+def test_servers_tor_accepts_startos_internal_domain_bridge(auth_client, test_engine, monkeypatch):
+    """start-sdk 5.0.0 / StartOS 0.4.3: BTCTX_TOR_PROXY_URL carries startos.internal:<port>."""
+    tor = "socks5h://startos.internal:9050"
+    monkeypatch.setenv("BTCTX_TOR_PROXY_URL", tor)
+    assert outbound.server_tor() == tor
+    with sessionmaker(bind=test_engine)() as db:
+        s = outbound.load(db)
+    assert not s.invalid and not s.managed and s.tor_from_server and s.proxy_url == tor
+    shown = auth_client.get("/api/settings/network").json()
+    assert shown["invalid"] is False and shown["tor_from_server"] is True and shown["proxy_url"] == tor
+    monkeypatch.delenv("BTCTX_TOR_PROXY_URL")
+    with sessionmaker(bind=test_engine)() as db:
+        outbound.load(db)
+
+
 ONION = "http://mempoolabcdefghijklmnopqrstuvwxyz234567abcdefghijklmnop.onion"
 
 

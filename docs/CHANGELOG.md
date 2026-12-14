@@ -6,6 +6,22 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Changed
 
+- **The StartOS package now requires StartOS 0.4.3 or later** (for #1132,
+  #1167; the owner, 2026-12-13), built with `@start9labs/start-sdk` 5.0.1 and
+  packed with `start-cli` v3.0.0. On Start9's registries, servers still
+  running StartOS 0.4.2 stay on 2.0.4 until they update StartOS; StartOS 0.4.2
+  still accepts a manual sideload, so update StartOS to 0.4.3 or later before
+  sideloading (on 0.4.2, BitcoinTX can't find the Mempool service on your
+  server, so **My Mempool on this server** gets no prices — or, if you let it
+  ask public price sites when Mempool can't answer, asks them every time —
+  until StartOS is updated). Under SDK 5, Mempool and Tor bridge addresses use
+  `startos.internal:<port>` instead of `10.0.3.1:<port>`, and the `startos/`
+  npm advisories (`minimatch` and `fast-xml-parser`) are closed. BitcoinTX on
+  StartOS now also answers only the addresses enabled on its **Web UI**
+  interface: if you reach it through an outside reverse proxy under another
+  domain, register that domain on BitcoinTX's interface in StartOS (or
+  configure the proxy to send StartOS's own address in the `Host` header). No
+  app logic, ledger data or tax figure changes.
 - **The nine remaining browser `window.confirm` boxes are now styled
   in-app confirmation dialogs** (#1135). Logging out (header and
   Settings), resetting username and password, importing a CSV into an
