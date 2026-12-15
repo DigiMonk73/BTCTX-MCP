@@ -183,9 +183,12 @@ def test_the_by_hand_table_lists_only_what_needs_a_person():
     for row, start in zip(rows, BY_HAND, strict=True):
         assert row.startswith(f"| {start}"), row
     assert all("Signing the VM's browser in" not in row for row in rows), rows
-    no_longer = by_hand[by_hand.index("No longer a person's:"):]
-    assert "Signing the VM's browser in to BitcoinTX" in no_longer
-    assert "No longer BLOCKED on the VM:" in no_longer
+    no_longer_person = " ".join(
+        by_hand[by_hand.index("No longer a person's:"):by_hand.index("No longer BLOCKED on the VM:")].split()
+    )
+    assert "Signing the VM's browser in to BitcoinTX" in no_longer_person
+    assert "never StartOS's own sign-in" in no_longer_person
+    assert "No longer BLOCKED on the VM:" in by_hand
     # The StartOS password only when the script says the backup path changed
     assert "BAK-5 and UPG-5b only when" in rows[0] and "backup_path_changed.py" in rows[0]
     assert "scripts/gate/backup_path_changed.py" in by_hand and "NOT NEEDED" in by_hand

@@ -28,8 +28,9 @@ def _pages():
     return module
 
 
-# Hosts a test login must never be typed into: the test VM's own name, another
-# machine, and names or URLs that only look local
+# Hosts this local-only script must refuse: a .local VM address, another
+# machine, and names or URLs that only look local (VM test logins follow
+# docs/AGENT-TESTS.md, #924)
 ELSEWHERE = [
     "https://adjective-noun.local",
     "http://192.168.1.20:8080",
@@ -45,8 +46,12 @@ HERE = ["http://127.0.0.1:9553", "http://localhost:9553", "https://127.0.0.1:955
 
 @pytest.mark.parametrize("url", ELSEWHERE)
 def test_a_host_other_than_this_computer_is_refused(url):
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit) as exc:
         _pages().local_url(url)
+    message = str(exc.value)
+    assert f"refused: {url}" in message
+    assert "this script runs only against a page on this computer" in message
+    assert "127.0.0.1" in message
 
 
 @pytest.mark.parametrize("url", HERE)
@@ -63,8 +68,27 @@ def test_the_browser_script_refuses_another_host_itself(url, tmp_path):
     run = subprocess.run(["node", str(GATE / "pages.mjs"), url, str(out)],
                          capture_output=True, text=True, timeout=60)
     assert run.returncode == 2
-    assert f"refused: {url}" in run.stderr and "127.0.0.1" in run.stderr
+    assert f"refused: {url}" in run.stderr
+    assert "this script runs only against a page on this computer" in run.stderr
+    assert "127.0.0.1" in run.stderr
     assert not out.exists()
+
+
+def test_gate_scripts_keep_local_lock_without_stale_vm_ban_wording():
+    # #924: scripts/gate/pages.py and pages.mjs still stay on 127.0.0.1 /
+    # localhost, but their comments and refusal messages must not keep the
+    # pre-2026-12-04 claim that test logins can never go to the test VM.
+    for name in ("pages.py", "pages.mjs"):
+        text = " ".join((GATE / name).read_text().split()).lower()
+        assert "this script runs only against a page on this computer" in text, name
+        for stale in (
+            "test logins go only to a page on this computer",
+            "typed only into a page on this computer",
+            "never into the test vm",
+            "a test login goes only to 127.0.0.1 or localhost",
+            "never the vm's name",
+        ):
+            assert stale not in text, (name, stale)
 
 
 def test_every_step_reported_is_the_guides_and_both_scripts_agree():

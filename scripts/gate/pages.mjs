@@ -10,8 +10,9 @@
 //
 //     node scripts/gate/pages.mjs URL OUT_DIR
 //
-// Test logins only, typed only into a page on this computer: any other host
-// is refused before anything else runs. A step that fails doesn't stop the
+// Test logins only, against the local candidate container on this computer:
+// any other host is refused before anything else runs (VM test logins follow
+// docs/AGENT-TESTS.md, #924). A step that fails doesn't stop the
 // run (AGENT-TESTS.md's rule 3); a later step that needed it fails too.
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -32,7 +33,7 @@ function localUrl(raw) {
   }
   if (!url || !["http:", "https:"].includes(url.protocol) || !THIS_COMPUTER.includes(url.hostname)
       || url.username || url.password) {
-    console.error(`refused: ${raw}: test logins go only to a page on this computer, ${THIS_COMPUTER.join(" or ")}`);
+    console.error(`refused: ${raw}: this script runs only against a page on this computer, ${THIS_COMPUTER.join(" or ")}`);
     process.exit(2);
   }
   return url.origin;

@@ -122,7 +122,7 @@ No longer a person's:
   ledger](#the-golden-ledger), "The sign-in and password pages, by
   script").
 - Signing the VM's browser in to BitcoinTX (INS-3's login, then LCK-2's,
-  after INS-5, AUTH-5, BAK-4 and LCK-2 — never StartOS's own sign-in):
+  after INS-5, AUTH-5, BAK-4 and LCK-2; never StartOS's own sign-in):
   see **Test logins and AI keys on the test VM**, below (#924).
 - Quitting the installed BitcoinTX or BitcoinTX Preview before a Mac
   launch, and logging in to it again after: the test build runs as a copy
@@ -152,7 +152,7 @@ No longer BLOCKED on the VM:
 - **A session's own safety rules still apply.** If a session's rules stop
   it from typing a password into a page not on the Mac itself, it sends
   the test login by script instead (for example, logging in with curl and
-  handing the session cookie to its browser — plus setting the tax
+  handing the session cookie to its browser, plus setting the tax
   timezone after INS-5: see [The golden ledger](#the-golden-ledger)), or
   runs that step on `127.0.0.1` as 2.0.4 did, and says which in the
   report. Whatever the session did not see through StartOS's proxy is
@@ -460,9 +460,10 @@ BLOCKED (rule 3), never left waiting. After INS-5, only the login page's
 submit sets the tax timezone on an empty ledger, so a sign-in by script
 also sends the page's request with its cookie jar:
 `curl --cacert ca.crt -s -b jar -X POST $API/settings/tax-timezone/fill -H 'Content-Type: application/json' -d '{"timezone":"America/New_York"}'`,
-expecting `"filled":true`; either way, Settings, **Account** reads
-"Current: America/New_York" before GLD-1. Every limit in **Test logins
-and AI keys on the test VM** under
+expecting `"filled":true` (at this first sign-in only; sent again later
+it answers `"filled":false` and changes nothing); either way, Settings,
+**Account** reads "Current: America/New_York" before GLD-1. Every limit in
+**Test logins and AI keys on the test VM** under
 [What stays by hand](#what-stays-by-hand) applies: never the VM's StartOS
 password, the owner's real passwords, a real ledger on the VM, or the
 VM's name or address on GitHub.
@@ -484,7 +485,8 @@ Start from the `clean` snapshot.
 - **INS-3** Run **Set Login Credentials** (the service is still stopped).
   Expect: no warning (there is no login to replace yet), then title "Login
   Credentials", username `admin`, a 24-character password, and a message
-  that it is shown only now. The critical task clears. Record the password.
+  that it is shown only now. The critical task clears. Record the password
+  (for the session's own use, never in the report).
 - **INS-4** Run **Price Source & Privacy**. Choose **Decide in BitcoinTX
   instead** and leave both toggles off. Expect: "Price
   Source Saved"; the task clears.
@@ -514,6 +516,8 @@ Start from the `clean` snapshot.
   America/New_York": a login adopts the browser's timezone while the
   ledger is empty (#334).
   By script: `scripts/gate/pages.py` on `127.0.0.1` (#935).
+  On the VM: the check in The golden ledger's sign-in paragraph stands in
+  for this, recorded under AUTH-3.
 - **AUTH-4** Expect the card "Bitcoin prices" on the Dashboard only (not on
   other pages), nothing chosen, its status line "Not chosen yet: nothing is
   contacted." Choose **Nobody**, then **Use this**. Expect: no page reload,
@@ -1820,7 +1824,8 @@ recorded BLOCKED on the VM (rules 2 and 3), never PASS.
   out every browser. An AI key you created keeps working: revoke it in
   BitcoinTX Settings > Connect an AI Assistant if someone else may have
   it. Your transactions are not touched.", then "Login Credentials" with `admin`
-  and a new password; record it. Start the service. Expect: `tester` no
+  and a new password; record it (for the session's own use, never in the
+  report). Start the service. Expect: `tester` no
   longer logs in; `admin` with the new password does; every golden figure
   is intact.
 

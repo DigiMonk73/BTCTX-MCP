@@ -272,7 +272,8 @@ def test_agent_tests_records_the_vm_test_login_rule():
     ):
         assert words in allowed, words
     assert "StartOS password" not in allowed
-    assert "real" not in allowed.lower()
+    assert not re.search(r"\breal\b", allowed.lower())
+    assert "—" not in by_hand
 
     for words in (
         "the owner's real passwords, anywhere",
@@ -289,6 +290,7 @@ def test_agent_tests_records_the_vm_test_login_rule():
         "Whatever the session did not see through StartOS's proxy is recorded BLOCKED on the VM (rules 2 and 3), never PASS.",
     ):
         assert words in own_rules, words
+    assert "StartOS password" not in own_rules
 
     sec = " ".join(guide.split("\n### SEC: the live install from outside\n", 1)[1].split("\n- **SEC-1**", 1)[0].split())
     for words in (
@@ -324,9 +326,9 @@ def test_agent_tests_vm_signin_and_timezone_step():
         "a session may use BitcoinTX's own throwaway test login (INS-3's, then LCK-2's) on BitcoinTX's own login page on the VM",
         "If a session's own safety rules stop it from typing a password into a page not on the Mac itself, it uses the script route instead",
         "a session whose browser can't take the cookie says so before the run (rule 8), and those VM browser steps are recorded BLOCKED (rule 3), never left waiting.",
-        "POST $API/settings/tax-timezone/fill",
-        '{"timezone":"America/New_York"}',
-        '"filled":true',
+        "After INS-5, only the login page's submit sets the tax timezone on an empty ledger",
+        "`curl --cacert ca.crt -s -b jar -X POST $API/settings/tax-timezone/fill -H 'Content-Type: application/json' -d '{\"timezone\":\"America/New_York\"}'`",
+        'expecting `"filled":true` (at this first sign-in only; sent again later it answers `"filled":false` and changes nothing)',
         'Settings, **Account** reads "Current: America/New_York" before GLD-1',
         "never the VM's StartOS password",
         "the owner's real passwords",
@@ -335,6 +337,15 @@ def test_agent_tests_vm_signin_and_timezone_step():
     ):
         assert words in signin, words
     assert "127.0.0.1" not in signin
+    assert signin.count("StartOS password") == 1
+
+    auth3 = " ".join(guide.split("\n- **AUTH-3**", 1)[1].split("\n- **", 1)[0].split())
+    assert "On the VM: the check in The golden ledger's sign-in paragraph stands in for this, recorded under AUTH-3." in auth3
+
+    for step_id in ("INS-3", "LCK-2"):
+        tail = guide.split(f"\n- **{step_id}**", 1)[1]
+        step = " ".join(re.split(r"\n(?:- \*\*|#{2,3} )", tail, maxsplit=1)[0].split())
+        assert "for the session's own use, never in the report" in step, step_id
 
 
 def test_agent_tests_has_no_stale_924_open_question_or_vm_ban():
