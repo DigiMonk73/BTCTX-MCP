@@ -12,9 +12,10 @@ The candidate's own image, as the StartOS package runs it: a new volume; the
 login made while the app is stopped by Set Login Credentials' own command
 (INS-3: `admin` and a new random password); the schema step; then the server,
 with the package's settings and the price source left to the app (INS-4's
-"Decide in BitcoinTX instead"). On 127.0.0.1 only, port $PORT (9553): these
-are test logins, typed only into a page on this computer, never into the test
-VM's `.local` address. The owner's BitcoinTX (8765) and Preview (8767) are
+"Decide in BitcoinTX instead"). On 127.0.0.1 only, port $PORT (9553): this
+script runs only against the local candidate container on this computer
+(never against another host; VM test logins follow docs/AGENT-TESTS.md,
+#924). The owner's BitcoinTX (8765) and Preview (8767) are
 checked before and after and must answer the same. The container and its
 volume are removed at the end; what each step saw, a screenshot of each FAIL
 and the server's log stay in OUT_DIR (a new temp folder by default).
@@ -58,10 +59,11 @@ def say(text):
 
 def local_url(url):
     """The URL without its last slash, if it's a page on this computer; else refused.
-    A test login goes only to 127.0.0.1 or localhost (#924), never the VM's name."""
+    This script runs only against the local candidate container on 127.0.0.1 or
+    localhost (#924), never against another host."""
     parts = urllib.parse.urlsplit(url)
     if parts.scheme not in ("http", "https") or parts.hostname not in THIS_COMPUTER or "@" in parts.netloc:
-        raise SystemExit(f"refused: {url}: test logins go only to a page on this computer, "
+        raise SystemExit(f"refused: {url}: this script runs only against a page on this computer, "
                          f"{' or '.join(THIS_COMPUTER)}")
     return url.rstrip("/")
 

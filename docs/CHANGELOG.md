@@ -392,6 +392,21 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Development
 
+- **Pre-gate follow-up to the VM test-login guide and gate scripts** (for
+  #924). Clarifies in `docs/AGENT-TESTS.md` that the script sign-in's
+  `tax-timezone/fill` call returns `"filled":true` at the first sign-in
+  only (later calls return `"filled":false` and change nothing), links
+  Track A's `AUTH-3` to the VM timezone check so it is recorded under
+  `AUTH-3`, notes in `INS-3` and `LCK-2` that the recorded test password
+  is for the session's own use and never goes in the report, replaces two
+  running-text em-dashes, and tightens the rule pins in
+  `backend/tests/test_agent_rules.py` and
+  `backend/tests/test_gate_scripts_848.py`. Also updates the stale
+  pre-2026-12-04 rationale comments and refusal messages in
+  `scripts/gate/pages.py`, `scripts/gate/pages.mjs` and
+  `backend/tests/test_gate_pages_924.py` while keeping their `127.0.0.1` /
+  `localhost` host lock unchanged. Docs, tests and gate-script wording
+  only; no app code, StartOS package or tax figure changes.
 - **Start9 watch and Monday report no longer write cross-repo links to
   Start9's repositories, and the no-backlink rule is documented** (for
   #1177). `scripts/start9-watch.sh` no longer rewrites `#N` in Start9's
