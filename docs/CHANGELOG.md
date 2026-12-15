@@ -392,6 +392,20 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Development
 
+- **StartOS allowed-hosts helper hardening, single `BTCTX_HOST` reader,
+  and wiring/421 test pins** (for #1132). Tightens
+  `startos/startos/allowedHosts.ts` to replace all non-printable-ASCII
+  characters with `?` before logging a dropped hostname, guard
+  `allowedHostsEnv()` against `undefined` or non-string values without
+  throwing, and document why the dropped-host set is bounded. Unifies
+  `backend/security_headers.py`'s `_is_startos()` with `outbound.host()` so
+  `BTCTX_HOST` has one reader, updates the remaining `BTCTX_HOST` notes in
+  `backend/services/outbound.py`, `startos/README.md` and
+  `startos/startos/allowedHosts.ts`, adds unlisted `.local`, `.onion` and
+  LAN-IP hostnames to `test_allowed_hosts_1010.py`'s StartOS `421` check,
+  and extends `test_startos_allowed_hosts.py` to catch local shadowing and
+  post-literal `env` mutation in `startos/startos/main.ts`. Which requests
+  are answered or refused, stored data and tax figures are unchanged.
 - **Pre-gate follow-up to the VM test-login guide and gate scripts** (for
   #924). Clarifies in `docs/AGENT-TESTS.md` that the script sign-in's
   `tax-timezone/fill` call returns `"filled":true` at the first sign-in

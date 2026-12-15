@@ -63,6 +63,7 @@ from urllib.parse import urlsplit
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from backend.services import outbound
 from backend.services.desktop import is_desktop
 from backend.version import app_version
 
@@ -253,7 +254,6 @@ class LocalAddressOnlyMiddleware:
         await self.app(scope, receive, send)
 
 
-HOST_SETTING = "BTCTX_HOST"
 ALLOWED_HOSTS_SETTING = "BTCTX_ALLOWED_HOSTS"
 NOT_SERVED_HERE = ("Refused: BitcoinTX isn't served at {name}. If that is your address for it, "
                    "add it to BTCTX_ALLOWED_HOSTS and restart BitcoinTX.")
@@ -273,7 +273,7 @@ DNS_NAME = re.compile(r"[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a-z0-9_]([a-z0-9_-]*
 
 def _is_startos() -> bool:
     """StartOS's package sets BTCTX_HOST=startos (words and log detail only)."""
-    return os.environ.get(HOST_SETTING, "").strip().lower() == "startos"
+    return outbound.host() == "startos"
 
 
 def _served_name(host: str) -> str | None:

@@ -24,7 +24,8 @@ stored settings, which stay untouched underneath (an install with none gets
 mempool choice may come without an address (StartOS while Mempool isn't
 installed): then nothing answers but the fallback. An invalid value turns
 price lookups off rather than guessing ("invalid"). BTCTX_HOST=startos only
-changes words: where a server-set choice is changed (host()).
+changes words and log detail: where a server-set choice or refused host is
+changed, and the start-up address count (host()).
 
 With a choice made in the app, the server may lend its Tor
 (BTCTX_TOR_PROXY_URL; StartOS's "Use Tor" with Decide in BitcoinTX instead): it is
@@ -219,7 +220,8 @@ def current() -> NetworkSettings:
 
 def host() -> str:
     """Where BitcoinTX runs: "mac", "startos" or "server" (Docker, source).
-    Only the words change with it: where a server-set choice is changed."""
+    Only words and log detail change with it: where a server-set choice or
+    refused host is changed, and the start-up address count."""
     named = os.environ.get(ENV_HOST, "").strip().lower()
     if named in HOSTS:
         return named

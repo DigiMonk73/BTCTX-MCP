@@ -222,11 +222,17 @@ def test_startos_helper_output_matches_backend_allowed_hosts_middleware(fresh_ap
 
 def test_allowed_hosts_env_sets_variable_only_when_non_empty():
     got = _run_helper(
-        "return payload.map((raw) => helper.allowedHostsEnv(raw));",
-        ["example-server.local,192.0.2.10", "", "   "],
+        "return [...payload, undefined].map((raw) => helper.allowedHostsEnv(raw));",
+        ["example-server.local,192.0.2.10", "", "   ", None, 123, {}, True, []],
     )
     assert got == [
         {"BTCTX_ALLOWED_HOSTS": "example-server.local,192.0.2.10"},
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
         {},
         {},
     ]
@@ -234,6 +240,9 @@ def test_allowed_hosts_env_sets_variable_only_when_non_empty():
 
 def test_normalize_hostname_logs_dropped_unusable_names_once():
     long_bad = "a" * 80 + ":8080"
+    long_non_ascii_bad = "\u00e9" * 80 + ":8080"
+    non_ascii_bad = "odd\x7f\u0085\u2028\u2029\u202ehost.lan:8080"
+    quoted_ctrl_bad = 'bad"\r\n\\x:8080'
     out = _run_helper(
         "return payload.map((raw) => helper.normalizeHostname(raw));",
         [
@@ -243,8 +252,12 @@ def test_normalize_hostname_logs_dropped_unusable_names_once():
             "%2e",
             "user:secret@host.lan",
             "other:pw@host.lan",
+            "user\u202e:pw@host.lan",
             "evil\r\n\x1b[31mhost.lan",
+            non_ascii_bad,
+            quoted_ctrl_bad,
             long_bad,
+            long_non_ascii_bad,
             "127.0.0.1",
             "localhost",
             "LOCALHOST.",
@@ -255,16 +268,22 @@ def test_normalize_hostname_logs_dropped_unusable_names_once():
         ],
         capture_warns=True,
     )
-    assert out["result"] == [None] * 15
+    assert out["result"] == [None] * 19
     warnings = out["warnings"]
-    assert len(warnings) == 6
+    assert len(warnings) == 9
     assert "BTCTX_ALLOWED_HOSTS" in warnings[0] and "box.123" in warnings[0]
     assert "host.lan:8080" in warnings[1]
     assert "%2e" in warnings[2]
     assert 'a value with "@" in it' in warnings[3]
-    assert "secret" not in warnings[3] and "user" not in warnings[3]
+    assert "secret" not in warnings[3] and "user" not in warnings[3] and "\u202e" not in warnings[3]
     assert "\r" not in warnings[4] and "\n" not in warnings[4] and "\x1b" not in warnings[4]
-    assert ("a" * 60 + "…") in warnings[5] and ("a" * 61) not in warnings[5]
+    assert "evil???[31mhost.lan" in warnings[4]
+    for bad_ch in ("\x7f", "\u0085", "\u2028", "\u2029", "\u202e"):
+        assert bad_ch not in warnings[5], repr(bad_ch)
+    assert "odd?????host.lan:8080" in warnings[5]
+    assert r'"bad\"??\\x:8080"' in warnings[6]
+    assert ("a" * 60 + "…") in warnings[7] and ("a" * 61) not in warnings[7]
+    assert ("?" * 60 + "…") in warnings[8] and ("?" * 61) not in warnings[8] and "\u00e9" not in warnings[8]
 
 
 def test_normalize_hostname_caps_dropped_host_warnings():
@@ -292,6 +311,18 @@ def test_main_ts_watches_own_host_and_passes_allowed_hosts_to_webui():
     assert re.search(r"import \{[^}]*\bwebUiInterfaceId\b[^}]*\} from '\./interfaces'", code)
     assert re.search(r"import \{[^}]*\buiPort\b[^}]*\} from '\./utils'", code)
 
+    setup_main = code[code.index("sdk.setupMain"):]
+    for name in ("uiPort", "hostId", "webUiInterfaceId", "allowedHostsEnv", "allowedHostsFromHost"):
+        assert not re.search(rf"\bas\s+{name}\b|\b{name}\s+as\b", code), (
+            f"main.ts must not alias-import {name}"
+        )
+        assert not re.search(rf"\b(?:const|let|var|function)\s+{name}\b", code), (
+            f"main.ts must not locally declare {name}"
+        )
+        assert len(re.findall(rf"\b{name}\b", setup_main)) == 1, (
+            f"main.ts setupMain must reference {name} only once (no shadowing)"
+        )
+
     watch = re.search(
         r"const (?P<var>\w+) = await sdk\.host\s*\.getOwn\(\s*effects,\s*hostId,\s*"
         r"\(\s*(?P<arg>\w+)\s*\)\s*=>\s*allowedHostsFromHost\(\s*(?P=arg),\s*uiPort,\s*webUiInterfaceId\s*\),?\s*\)\s*\.const\(\)",
@@ -306,9 +337,17 @@ def test_main_ts_watches_own_host_and_passes_allowed_hosts_to_webui():
     assert f"...allowedHostsEnv({var})" in env_block.group("body")
     assert "BTCTX_ALLOWED_HOSTS" not in env_block.group("body")
 
+    migrate = re.search(r"\.addOneshot\(\s*['\"]migrate['\"]\s*,\s*\{(?P<body>.*?)\}\s*\)", code)
+    assert migrate is not None, "main.ts must register the migrate oneshot"
     webui = re.search(r"\.addDaemon\(\s*['\"]webui['\"]\s*,\s*\{(?P<body>.*?)\}\s*\)", code)
     assert webui is not None, "main.ts must register the webui daemon"
-    assert watch.end() < env_block.start() < webui.start()
+    assert watch.end() < env_block.start() < migrate.start() < webui.start()
+    assert not re.search(rf"\b{var}\b", code[watch.end():env_block.start()])
+    assert not re.search(r"\benv\b", code[env_block.end():migrate.start()])
+    assert re.search(r"exec:\s*\{[^{}]*,\s*env\s*,?\s*\}", migrate.group("body"))
+    # After const env = { ... }, env is referenced only as shorthand in migrate and webui exec
+    # (no post-literal Object.assign, delete, or property mutation).
+    assert len(re.findall(r"\benv\b", code[env_block.end():])) == 2
     assert "exec: { command: sdk.useEntrypoint(), env }" in webui.group("body")
 
 
@@ -318,6 +357,8 @@ def test_startos_docs_list_allowed_hosts_env():
     assert "| Environment" in readme
     env_row = next(line for line in readme.splitlines() if line.startswith("| Environment"))
     assert "BTCTX_ALLOWED_HOSTS" in env_row
+    assert "the app's words name the action" not in env_row
+    assert "words and" in env_row and "log" in env_row
     yaml_block = readme.split("startos_managed_env_vars:", 1)[1].split("dependencies:", 1)[0]
     assert "- BTCTX_ALLOWED_HOSTS" in yaml_block
     assert "BTCTX_ALLOWED_HOSTS" in compat.split("## Quick reference", 1)[1]
