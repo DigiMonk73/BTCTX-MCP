@@ -348,3 +348,50 @@ def test_agent_tests_has_no_stale_924_open_question_or_vm_ban():
         "left out on the vm, blocked",
     ):
         assert stale not in guide, stale
+
+
+def test_docs_state_the_no_outside_backlink_rule():
+    # #1177: the rule against leaving GitHub "mentioned this" backlinks on
+    # outside repositories' issues and pull requests lives in the docs every
+    # session reads, not only in #41.
+    start9 = " ".join(section((ROOT / "docs/START9.md").read_text(), "Start9").split())
+    for words in (
+        "Never leave a backlink on an outside repository's issue or pull request",
+        "`owner/repo#N`, `#N`, `GH-N`, or a direct `github.com` link",
+        'GitHub posts a "mentioned this" line on their thread (or links to the wrong issue here)',
+        "pull request 14 on Start9's fork",
+        "inside a code span",
+        "`redirect.github.com`",
+    ):
+        assert words in start9, words
+
+    releasing = " ".join(section((ROOT / "docs/RELEASING.md").read_text(), "Releasing").split())
+    for words in (
+        "Any issue or notice we write about an open pull request on Start9's fork names it in plain words only",
+        "never `owner/repo#N`, `#N`, `GH-N`, or a direct pull-request URL",
+        "so GitHub leaves no backlink on Start9's thread and never links to the wrong issue here",
+        "`docs/START9.md`",
+    ):
+        assert words in releasing, words
+
+    flow = (ROOT / "docs/HOW-CHANGES-FLOW.md").read_text()
+    gh = " ".join(section(flow, "Working through GitHub").split())
+    for words in (
+        "Never leave a backlink on an outside repository's issue or pull request",
+        "`owner/repo#N`, `#N`, `GH-N`, or a direct `github.com` issue/PR URL",
+        'GitHub adds a "mentioned this" line on their thread (or links to the wrong issue here)',
+        "pull request 14 on Start9's fork",
+        "in a code span",
+        "`redirect.github.com`",
+    ):
+        assert words in gh, words
+
+    plain_bugs = " ".join(section(flow, "5. When a bug is found, or an idea arrives").split())
+    assert "opens an issue here that links to it" not in plain_bugs
+    assert "opens an issue here that names it in plain words" in plain_bugs
+    assert "`redirect.github.com`" in plain_bugs
+
+    bugs = " ".join(section(flow, "Bugs and security").split())
+    assert "open an issue here that links to it" not in bugs
+    assert "open an issue here that names it in plain words" in bugs
+    assert "`redirect.github.com`" in bugs

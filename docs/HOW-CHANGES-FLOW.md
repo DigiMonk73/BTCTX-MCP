@@ -293,7 +293,8 @@ Anyone can find one: Claude, Grok, you, a user, Start9.
 Reports and ideas belong in this repository: the mirror's Issues are off.
 Users sometimes open issues on Start9's copy. The Monday report lists
 them; with your OK, Claude answers there and, if needed, opens an issue
-here that links to it.
+here that names it in plain words (or links via `redirect.github.com`,
+never a direct `github.com` link).
 
 **Security problems are the exception: never public first.**
 1. They're reported privately (the repository's Security tab,
@@ -619,6 +620,15 @@ One home for each kind of information, so nothing is kept twice:
   later at a release. #165's commit put "fixes:" right before #41 and
   closed the pinned "Where we are" when 1.2.8 fast-forwarded `main`.
   Write "for #N", "on #N" or "(#N)" instead.
+- **Never leave a backlink on an outside repository's issue or pull
+  request** (#1129, #1177). In our issues, pull requests, commits,
+  workflows and comments, never reference an outside project's issue or
+  pull request as `owner/repo#N`, `#N`, `GH-N`, or a direct `github.com`
+  issue/PR URL: GitHub adds a "mentioned this" line on their thread (or
+  links to the wrong issue here). Name it in plain words (such as "pull
+  request 14 on Start9's fork"), keep outside titles and commit subjects in
+  a code span, or route a link through `redirect.github.com`
+  (`docs/START9.md`).
 - **A long checklist** for work under way may live in `docs/temp/<topic>.md`
   (`docs/temp/README.md`), deleted when done. No other notes, plan or status
   files, and no project status in an AI tool's private memory: it goes in
@@ -686,7 +696,9 @@ and the README's "Reporting problems"; keep them.
   - Issues users open on Start9's fork are reports too, and the Monday
     report lists them. GitHub can't move an issue between accounts, so,
     with the owner's OK (it's sent to Start9): answer it there and, when
-    the work belongs here, open an issue here that links to it.
+    the work belongs here, open an issue here that names it in plain words
+    (or links via `redirect.github.com`, never a direct `github.com` link:
+    "Working through GitHub").
 - **A security problem is never public before its fix.**
   - Outsiders report it privately (Security tab, "Report a vulnerability").
     Claude files its own as a draft advisory ("New draft security

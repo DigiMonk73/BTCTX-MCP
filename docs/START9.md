@@ -47,6 +47,16 @@ The whole flow, in plain steps for the owner and every session:
   `https://community-registry.start9.com`. Promotion is the owner's call.
 - Start9 sends changes too (template updates about monthly, SDK bumps),
   which `scripts/start9-pull.sh` brings back.
+- **Never leave a backlink on an outside repository's issue or pull
+  request** (#1129, #1177). In our issues, pull requests, commit messages,
+  workflows and comments, never write an outside repository's issue or pull
+  request as `owner/repo#N`, `#N`, `GH-N`, or a direct `github.com` link:
+  GitHub posts a "mentioned this" line on their thread (or links to the
+  wrong issue here). Name it in plain words instead (for example, "pull
+  request 14 on Start9's fork"), put outside commit subjects or issue
+  titles inside a code span, or route a clickable link through
+  `redirect.github.com` (as `scripts/monday-report.sh` and
+  `scripts/start9-watch.sh` do).
 - **A contribution from Start9 is looked at first, never accepted
   automatically** (the owner, 2026-10-29, #799; `CONTRIBUTING.md` says it
   too). Only the order changes; the caution for a pull request from

@@ -423,7 +423,7 @@ jobs:
               cat > body.md <<EOF
           Our pull request $OPEN on Start9's fork ($FORK) now carries $TAG too. Start9 picks its AI reviewer from the description's agent lines: for every AI agent that co-wrote it, a \`harness:\`, a \`model:\` and an \`effort:\` line (their \`publishing.md\`, "The Pipeline").$NEW$CHECK
 
-          1. Open pull request $OPEN on Start9's fork ($FORK), signed in to GitHub, and edit its description (the **…** menu, **Edit**).
+          1. Open pull request $OPEN on Start9's fork ($FORK, under its **Pull requests** tab), signed in to GitHub, and edit its description (the **…** menu, **Edit**).
           2. $STEP
           3. Close this issue.
           $LINES

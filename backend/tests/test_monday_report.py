@@ -245,8 +245,25 @@ def test_an_issue_whose_comments_cant_be_read_is_listed_as_unanswered(tmp_path):
     data[f"repos/{REPO}/issues/902/comments"] = {"fail": True}   # the owner did answer it
     result, _, body = run(tmp_path, data)
     assert result.returncode == 1
-    assert f"Couldn't read {REPO}#902's comments" in body
+    assert f"Couldn't read comments on issue 902 of {REPO} this week" in body
+    assert f"{REPO}#902" not in body
     assert "#902" in section(body, "Outside reports with no answer")
+
+
+@needs_jq
+def test_unreadable_fork_issue_comments_leave_no_cross_repo_backlink(tmp_path):
+    # #1177: an unreadable comment thread on Start9's fork must not write
+    # owner/repo#N into our Monday report issue, which creates a backlink.
+    data = fixtures()
+    data[ISSUES.format(FORK)] = [issue(7, "Package issue on fork", 3, "a-user")]
+    data[f"repos/{FORK}/issues/7/comments"] = {"fail": True}
+    result, _, body = run(tmp_path, data)
+    assert result.returncode == 1
+    assert f"Couldn't read comments on issue 7 of {FORK} this week" in body
+    assert f"{FORK}#7" not in body
+    assert not re.search(r"Start9-[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#\d+", body), body
+    assert "(https://github.com/" not in body
+    assert "#7" in section(body, "Outside reports with no answer")
 
 
 @needs_jq

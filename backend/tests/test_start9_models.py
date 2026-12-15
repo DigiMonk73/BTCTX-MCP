@@ -471,7 +471,9 @@ case "$1 $2" in
     n=$(ls "$ISSUES"/*.md 2>/dev/null | wc -l | tr -d ' ')
     cp body.md "$ISSUES/$n.md"
     printf '%s\n' "$@" > "$ISSUES/$n.args"
+    echo "https://github.com/DigiMonk73/BTCTX-MCP/issues/$((n + 1))"
     ;;
+  *) echo "unexpected: gh $*" >&2; exit 2 ;;
 esac
 """
 
@@ -548,18 +550,30 @@ def test_a_release_no_agent_wrote_asks_for_no_lines(release, tmp_path, proj, mon
 
 
 def _assert_no_start9_pr_backlink(text: str) -> None:
-    """Nothing in text may trigger a GitHub backlink on Start9's PR (#1129):
-    no owner/repo#N, no #N autolink, no /pull/N or /issues/N, and no URL."""
-    assert not re.search(r"#\d+", text), text
+    """Nothing in text may trigger a GitHub backlink on Start9's PR (#1129, #1177):
+    no owner/repo#N, no #N or GH-N autolink, no /pull/N or /issues/N, and no URL.
+    Forbidding every URL and hash/GH- number here is deliberate so the open-PR
+    notice, issue body and gh issue create arguments stay plain text (note: if
+    scripts/start9-models.sh fails to fetch an HTTPS FORK_URL, git's fetch error
+    in $CHECK would echo that .git repo URL rather than a PR/issue link)."""
+    assert not re.search(r"(?:#|\bGH-)\d+", text, re.I), text
     assert not re.search(r"/(?:pull|issues)/\d+", text), text
     assert not re.search(r"https?://", text, re.I), text
     assert "github.com" not in text.lower(), text
 
 
 def _assert_open_pr_plain_text(r, issues, release) -> None:
-    """Every output of the open-PR branch (notice, issue body, and expanded
-    gh issue create argv/title) stays plain text with no Start9 PR backlink."""
-    _assert_no_start9_pr_backlink(r.stdout)
+    """Every output of the open-PR branch (workflow :: annotations, issue body,
+    and expanded gh issue create argv/target/title) stays plain text with no
+    Start9 PR backlink; non-annotation stdout is only gh issue create's URL."""
+    annotations = [line for line in r.stdout.splitlines() if line.startswith("::")]
+    other_stdout = [line for line in r.stdout.splitlines() if line and not line.startswith("::")]
+    assert any(line.startswith("::notice::") for line in annotations), annotations
+    for line in annotations:
+        _assert_no_start9_pr_backlink(line)
+    assert len(other_stdout) == len(issues), other_stdout
+    for line in other_stdout:
+        assert re.fullmatch(r"https://github\.com/DigiMonk73/BTCTX-MCP/issues/\d+", line), line
     for body in issues:
         _assert_no_start9_pr_backlink(body)
     args_list = release.args()
@@ -567,6 +581,7 @@ def _assert_open_pr_plain_text(r, issues, release) -> None:
     for args_text in args_list:
         _assert_no_start9_pr_backlink(args_text)
         lines = args_text.splitlines()
+        assert "-R" in lines and lines[lines.index("-R") + 1] == "DigiMonk73/BTCTX-MCP", lines
         assert "--title" in lines
         assert lines[lines.index("--title") + 1] == "v2 to Start9: the agent lines on the pull request"
 
@@ -592,7 +607,7 @@ def test_an_open_pull_request_issue_and_notice_are_plain_text_with_no_backlink(r
     assert len(issues) == 1
     assert "Our pull request 12 on Start9's fork (Start9-Community/BTCTX-StartOS) now carries v2 too." in issues[0]
     assert (
-        "1. Open pull request 12 on Start9's fork (Start9-Community/BTCTX-StartOS), "
+        "1. Open pull request 12 on Start9's fork (Start9-Community/BTCTX-StartOS, under its **Pull requests** tab), "
         "signed in to GitHub, and edit its description"
     ) in issues[0]
     assert (
@@ -700,3 +715,17 @@ def test_a_script_that_fails_still_opens_the_issue_and_says_so(release, proj, mo
     assert len(issues) == 1 and "Click **Create pull request**" in issues[0]
     assert "by hand" in issues[0] and "```" not in issues[0]
     assert said in issues[0] and "it stopped before it could print the agent lines" in issues[0]
+
+
+@pytest.mark.parametrize("bad", [
+    "See Start9-Community/BTCTX-StartOS#12",
+    "See #12",
+    "See GH-12",
+    "See gh-12",
+    "https://github.com/Start9-Community/BTCTX-StartOS/pull/12",
+    "https://redirect.github.com/Start9-Community/BTCTX-StartOS/issues/12",
+])
+def test_no_start9_pr_backlink_helper_catches_every_autolink_shape(bad):
+    with pytest.raises(AssertionError):
+        _assert_no_start9_pr_backlink(bad)
+    _assert_no_start9_pr_backlink("pull request 12 on Start9's fork (Start9-Community/BTCTX-StartOS)")
