@@ -397,12 +397,15 @@ All notable changes to BitcoinTX are documented in this file.
   AM Central, in chat with 2.0.4's lead). `docs/AGENT-TESTS.md` now records
   that an agent may send BitcoinTX's own throwaway test login and test AI
   key to the StartOS test VM by script or on BitcoinTX's own pages there
-  (test values only, never repeated in an issue, pull request or chat; real
-  passwords, real ledgers, the VM's StartOS password and the VM's name or
-  address on GitHub stay off-limits, and a session's own safety rules still
-  apply). Removes "Signing the VM's browser in" from the "What stays by
-  hand" table and removes the stale `#924` open-question and `BLOCKED`
-  notes from `SEC`, pinned by `backend/tests/test_agent_rules.py` and
+  (test values only, never repeated in an issue, pull request, chat or the
+  report; real passwords, real ledgers, the VM's StartOS password and the
+  VM's name or address on GitHub stay off-limits, a session's own safety
+  rules still apply, and anything not seen through StartOS's proxy stays
+  `BLOCKED` on the VM). Removes "Signing the VM's browser in" from the
+  "What stays by hand" table, adds the script sign-in's post-`INS-5` tax
+  timezone fill step (`America/New_York`), and removes the stale `#924`
+  open-question and `BLOCKED` notes from `SEC`, pinned by
+  `backend/tests/test_agent_rules.py` and
   `backend/tests/test_gate_scripts_848.py`. Docs and tests only; no app
   code, StartOS package, gate script or tax figure changes.
 - **The release workflow no longer leaves a backlink on an open Start9

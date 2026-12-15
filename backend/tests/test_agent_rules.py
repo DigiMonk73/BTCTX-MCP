@@ -256,38 +256,85 @@ def test_the_check_leaves_a_citation_in_our_words_alone(fine):
 def test_agent_tests_records_the_vm_test_login_rule():
     guide = (ROOT / "docs/AGENT-TESTS.md").read_text()
     by_hand = " ".join(section(guide, "What stays by hand").split())
+    block = by_hand.split("**Test logins and AI keys on the test VM** (#924).", 1)[1]
+    header, rest = block.split("- **Allowed:**", 1)
+    allowed, rest = rest.split("- **Not allowed, as before:**", 1)
+    refused, own_rules = rest.split("- **A session's own safety rules still apply.**", 1)
+
+    assert "Approved by the owner, 2026-12-04 6:23 AM Central, in chat with 2.0.4's lead:" in header
     for words in (
-        "Approved by the owner, 2026-12-04 6:23 AM Central, in chat with 2.0.4's lead",
-        "BitcoinTX's own test login",
+        "a session may send BitcoinTX's own test login",
         "the AI key that install generates to the StartOS test VM, by script or on BitcoinTX's own pages there",
         "Test values only",
-        "never repeated in an issue, a pull request or chat",
-        "the owner's real passwords",
-        "the VM's StartOS password",
-        "a real ledger on the VM",
-        "the VM's name or address on GitHub",
-        "A session's own safety rules still apply",
-        "by script instead",
-        "127.0.0.1",
-        "and says which",
+        "never repeated in an issue, a pull request, chat or the report",
+        "the report says a value was shown, never the value itself",
+        "the script route's session cookie counts as a test value too",
     ):
-        assert words in by_hand, words
+        assert words in allowed, words
+    assert "StartOS password" not in allowed
+    assert "real" not in allowed.lower()
 
-    sec = " ".join(guide.split("\n### SEC: the live install from outside\n", 1)[1].split("\n### ", 1)[0].split())
+    for words in (
+        "the owner's real passwords, anywhere",
+        "the VM's StartOS password, which the person who set up the VM types on StartOS's own page",
+        "a real ledger on the VM",
+        "the VM's name or address on GitHub.",
+    ):
+        assert words in refused and words not in allowed, words
+
+    for words in (
+        "sends the test login by script instead",
+        "setting the tax timezone after INS-5",
+        "runs that step on `127.0.0.1` as 2.0.4 did, and says which in the report",
+        "Whatever the session did not see through StartOS's proxy is recorded BLOCKED on the VM (rules 2 and 3), never PASS.",
+    ):
+        assert words in own_rules, words
+
+    sec = " ".join(guide.split("\n### SEC: the live install from outside\n", 1)[1].split("\n- **SEC-1**", 1)[0].split())
     for words in (
         "Test logins and test AI keys on the VM are allowed",
         "2026-12-04 6:23 AM Central",
-        "SEC-1 to SEC-7b and SEC-9 on the VM",
+        "SEC-1 to SEC-7b and SEC-9 on the VM with the test install's own throwaway login",
         "SEC-8 runs in `scripts/gate/pages.py` on `127.0.0.1`",
         "the `AI` track above verifies the test AI key through the proxy",
         "Test values only",
-        "never repeated in an issue, a pull request or chat",
-        "never send real passwords or the VM's StartOS password",
-        "If a session's own safety rules",
-        "127.0.0.1",
+        "never repeated in an issue, a pull request, chat or the report",
+        "every limit in **Test logins and AI keys on the test VM**",
+        "If a session's own safety rules stop it from sending a test login to a host off the Mac, "
+        "it runs the affected step on `127.0.0.1` against the candidate's Docker image as 2.0.4 did, "
+        "and says which in the report",
+        "is recorded BLOCKED on the VM (rules 2 and 3), never PASS.",
     ):
         assert words in sec, words
     assert "Left out on the VM, BLOCKED" not in sec
+
+
+def test_agent_tests_vm_signin_and_timezone_step():
+    guide = (ROOT / "docs/AGENT-TESTS.md").read_text()
+    ledger = " ".join(guide.split("\n### The golden ledger\n", 1)[1].split("\n## ", 1)[0].split())
+    on_vm, signin = ledger.split("To sign the VM's browser in for its other pages", 1)
+
+    for words in (
+        "**On the VM**, those seven steps aren't walked there",
+        "run on the VM using BitcoinTX's own throwaway test login and test AI key (**Test logins and AI keys on the test VM**",
+    ):
+        assert words in on_vm, words
+
+    for words in (
+        "a session may use BitcoinTX's own throwaway test login (INS-3's, then LCK-2's) on BitcoinTX's own login page on the VM",
+        "If a session's own safety rules stop it from typing a password into a page not on the Mac itself, it uses the script route instead",
+        "a session whose browser can't take the cookie says so before the run (rule 8), and those VM browser steps are recorded BLOCKED (rule 3), never left waiting.",
+        "POST $API/settings/tax-timezone/fill",
+        '{"timezone":"America/New_York"}',
+        '"filled":true',
+        'Settings, **Account** reads "Current: America/New_York" before GLD-1',
+        "never the VM's StartOS password",
+        "the owner's real passwords",
+        "a real ledger on the VM",
+        "the VM's name or address on GitHub",
+    ):
+        assert words in signin, words
+    assert "127.0.0.1" not in signin
 
 
 def test_agent_tests_has_no_stale_924_open_question_or_vm_ban():
@@ -295,7 +342,7 @@ def test_agent_tests_has_no_stale_924_open_question_or_vm_ban():
     for stale in (
         "#924's open question",
         "an agent types a test login only into a page on its own computer",
-        "never on the vm's",
+        "never on the vm's `.local` address",
         "own computer, never the vm's",
         "until it is, ask the lead which way a run goes",
         "left out on the vm, blocked",
