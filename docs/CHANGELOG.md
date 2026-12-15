@@ -392,6 +392,22 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Development
 
+- **Start9 watch and Monday report no longer write cross-repo links to
+  Start9's repositories, and the no-backlink rule is documented** (for
+  #1177). `scripts/start9-watch.sh` no longer rewrites `#N` in Start9's
+  commit subjects into cross-repo links (it now wraps each sanitized first
+  line in a code span and routes commit links through
+  `redirect.github.com`, matching `scripts/monday-report.sh`), and
+  `scripts/monday-report.sh` reports unreadable issue comments in plain
+  words instead of `owner/repo#N`. The standing `#41` rule against leaving
+  "mentioned this" backlinks on outside issues or pull requests is now
+  recorded in `docs/START9.md`, `docs/RELEASING.md` and
+  `docs/HOW-CHANGES-FLOW.md`. Also lands `#1176`'s follow-ups: step 1 of
+  `.github/workflows/release.yml`'s open-PR issue names the fork's
+  **Pull requests** tab in plain words, and
+  `backend/tests/test_start9_models.py` hardens `FAKE_GH`, checks `-R`,
+  and catches `GH-N` autolinks. Tooling, workflow text, tests and docs
+  only; no app code, StartOS package or tax figure changes.
 - **Release-test guide updated for throwaway test logins and AI keys on
   the StartOS test VM** (for #924; approved by the owner, 2026-12-04 6:23
   AM Central, in chat with 2.0.4's lead). `docs/AGENT-TESTS.md` now records

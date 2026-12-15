@@ -148,6 +148,13 @@ EOF
   open_once "start-registry ${v#v} is out: check that we can still read the community registries" "$body"
 }
 
+# Format each commit line with a redirect.github.com link and the first line
+# of the commit message inside a sanitized code span (same character strip as
+# scripts/monday-report.sh), so #N, owner/repo#N, GH-N, @mentions and URLs in
+# Start9's commit subjects never create "mentioned this" backlinks on Start9's
+# threads or wrong #N links in our repo (#1177).
+COMMIT_JQ='.[] | (((.commit.message // "") | split("\n")[0] // "") | gsub("[[:cntrl:]`\u200b-\u200f\u2028-\u202e\u2060\u2066-\u2069\ufeff]"; " ") | .[0:200]) as $m | "- [`\(.sha[0:8])`](\(.html_url | sub("^https://github\\.com/"; "https://redirect.github.com/"))) \(.commit.committer.date[0:10])" + (if ($m | test("[^ ]")) then " `\($m)`" else "" end)'
+
 # Commits on Start9's repository at $1 (branch) under the paths $3...,
 # since the last issue titled "$2 …", listed in one issue for today
 check_commits() {
@@ -157,8 +164,7 @@ check_commits() {
   from="$(since "$label")"
   for path in "$@"; do
     list+="$(gh api "repos/$ST/commits?sha=$branch&path=$path&since=$from&per_page=100" \
-      --jq '.[] | "- [`\(.sha[0:8])`](\(.html_url)) \(.commit.committer.date[0:10]) \(.commit.message | split("\n")[0]
-        | gsub("#(?<n>[0-9]+)"; "Start9Labs/start-technologies#\(.n)") | gsub("@"; "@\u200b"))"' || true)"$'\n'
+      --jq "$COMMIT_JQ" || true)"$'\n'
   done
   list="$(printf '%s' "$list" | grep -v '^$' | awk '!seen[$0]++' || true)"
   echo "$label: $(printf '%s' "$list" | grep -c . || true) commit(s) since $from"

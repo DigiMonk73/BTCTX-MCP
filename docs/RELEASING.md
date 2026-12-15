@@ -141,7 +141,11 @@ the rules.
    While a pull request of ours is still open there, it carries the new
    release too, and no "Send" issue is opened; if the release brings an
    agent its description doesn't name, an issue gives every agent's lines
-   to put there.
+   to put there. Any issue or notice we write about an open pull request on
+   Start9's fork names it in plain words only (never `owner/repo#N`, `#N`,
+   `GH-N`, or a direct pull-request URL), so GitHub leaves no backlink on
+   Start9's thread and never links to the wrong issue here
+   (`docs/START9.md`, #1129, #1177).
 5. Check the landing page (DigiMonk73/btctx-site: `index.html`, screenshots in `img/`). Its
    download buttons, release-notes link and Docker `:latest` follow the
    release by themselves; its words don't. Update what the release made

@@ -126,9 +126,10 @@ outside_reports() {
   json="$(open_issues "$repo")" || { unreadable "$repo"; return 0; }
   json="$(jq -c --arg o "$OWNER" 'map(select(.bot | not) | select(.login != $o))' <<<"$json")"
   for n in $(jq -r '.[].number' <<<"$json"); do
-    # An issue whose comments can't be read is listed: it may well be unanswered
+    # An issue whose comments can't be read is listed: it may well be unanswered.
+    # Plain words (never owner/repo#N) so an unreadable fork issue leaves no backlink (#1177).
     commenters="$(gh api "repos/$repo/issues/$n/comments" --paginate | jq -r '.[].user.login')" ||
-      { unreadable "$repo#$n's comments"; commenters=""; }
+      { unreadable "comments on issue $n of $repo"; commenters=""; }
     grep -Fxq -- "$OWNER" <<<"$commenters" || unanswered="$unanswered $n"
   done
   json="$(jq -c --arg nums "$unanswered" 'map(select(.number as $n | ($nums | split(" ") | index($n | tostring))))
