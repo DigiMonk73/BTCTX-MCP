@@ -404,7 +404,7 @@ jobs:
             --jq '.[] | select(.headRepositoryOwner.login == "DigiMonk73") | .number')"
           OPEN="${OPEN%%$'\n'*}"   # the first; no pipe, whose failure -e wouldn't see
           if [ -n "$OPEN" ]; then
-            echo "::notice::Our pull request #$OPEN on $FORK is still open; it now carries $TAG too."
+            echo "::notice::Our pull request $OPEN on Start9's fork ($FORK) is still open; it now carries $TAG too."
             BODY="$(gh pr view -R "$FORK" "$OPEN" --json body --jq .body)"
             # The agents it names, however its lines are written (indented,
             # in backticks), then ours it doesn't name yet.
@@ -421,9 +421,9 @@ jobs:
                 LINES=""
               fi
               cat > body.md <<EOF
-          Our pull request on Start9's fork, $FORK#$OPEN, now carries $TAG too. Start9 picks its AI reviewer from the description's agent lines: for every AI agent that co-wrote it, a \`harness:\`, a \`model:\` and an \`effort:\` line (their \`publishing.md\`, "The Pipeline").$NEW$CHECK
+          Our pull request $OPEN on Start9's fork ($FORK) now carries $TAG too. Start9 picks its AI reviewer from the description's agent lines: for every AI agent that co-wrote it, a \`harness:\`, a \`model:\` and an \`effort:\` line (their \`publishing.md\`, "The Pipeline").$NEW$CHECK
 
-          1. Open https://github.com/$FORK/pull/$OPEN, signed in to GitHub, and edit its description (the **…** menu, **Edit**).
+          1. Open pull request $OPEN on Start9's fork ($FORK), signed in to GitHub, and edit its description (the **…** menu, **Edit**).
           2. $STEP
           3. Close this issue.
           $LINES
