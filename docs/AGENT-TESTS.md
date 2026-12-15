@@ -61,7 +61,6 @@ run starts:
 | What | Who | Steps |
 |---|---|---|
 | The VM's StartOS password, typed for a StartOS backup or its restore, and for `start-cli -H $URL auth login` once per VM | whoever set up the VM (an agent never stores it) | BAK-5 and UPG-5b only when the release changes the backup path (`scripts/gate/backup_path_changed.py`, below); WAY-1 to WAY-5, BETA-1 and CB, the rare tracks; the login before any `start-cli` step |
-| Signing the VM's browser in: the login (INS-3's, then LCK-2's) typed into the VM's own page, the first time and after each step that logs it out | whoever set up the VM | Track A on the VM: after INS-5, AUTH-5, BAK-4 and LCK-2 (an agent types a test login only into a page on its own computer, never the VM's) |
 | A downloaded Mac app's first open: Control-click > Open, or **Open Anyway** in System Settings | a person at the Mac | MAC-1 (`desktop/run-test-build.sh`'s launches need none: it runs its own copy, without the quarantine) |
 | The agent's own approval prompts (a tool's or a site's permission, a browser extension's) | whoever runs the agent, granting what the run needs before it starts | every track |
 | The owner's own test: the release loaded and a few basics tried on their own install, with StartOS's **My Mempool on this server** (PRC-4, which needs their synced node) | the owner | after the gate, before "merge" |
@@ -122,10 +121,32 @@ No longer a person's:
   `127.0.0.1` with the candidate's own image ([The golden
   ledger](#the-golden-ledger), "The sign-in and password pages, by
   script").
+- Signing the VM's browser in (after INS-5, AUTH-5, BAK-4 and LCK-2),
+  and the walk's scripted calls that send BitcoinTX's own test login or
+  test AI key to the StartOS test VM (`golden_loader.py`, IMP-3's, BAK-2's
+  and BAK-4's curl, SEC-4, SEC-5 and SEC-9, and the AI track): see **Test
+  logins and AI keys on the test VM**, below (#924).
 - Quitting the installed BitcoinTX or BitcoinTX Preview before a Mac
   launch, and logging in to it again after: the test build runs as a copy
   with a bundle id of its own, so it never shares their web view storage
   (Track C).
+
+**Test logins and AI keys on the test VM** (#924). Approved by the owner,
+2026-12-04 6:23 AM Central, in chat with 2.0.4's lead:
+- **Allowed:** a session may send BitcoinTX's own test login (a throwaway
+  password made for a test ledger on the VM) and the AI key that install
+  generates to the StartOS test VM, by script or on BitcoinTX's own pages
+  there. Test values only: made in the session or read from the project's
+  fixtures, never repeated in an issue, a pull request or chat.
+- **Not allowed, as before:** the owner's real passwords, anywhere; the
+  VM's StartOS password, which the person who set up the VM types on
+  StartOS's own page (BAK-5, UPG-5b, `start-cli auth login`, and the rare
+  tracks); a real ledger on the VM; the VM's name or address on GitHub.
+- **A session's own safety rules still apply.** If a session's rules stop
+  it from typing a password into a page not on the Mac itself, it sends
+  the test login by script instead (for example, logging in with curl and
+  handing the session cookie to its browser), or runs that step on
+  `127.0.0.1` as 2.0.4 did, and says which in the report.
 
 MAP-1, a real exchange export tried on a test copy, is a tester's walk,
 never part of an agent's.
@@ -371,10 +392,10 @@ runs the whole comparison across an update by itself.
 
 **The sign-in and password pages, by script** (#935, for #924). AUTH-1 to
 AUTH-3, BAK-2, BAK-3, SEC-8's form and END-2's form and dialog type test
-logins into BitcoinTX's own pages. An agent types a test login only into a
-page on its own computer (`127.0.0.1` or `localhost`), never on the VM's
-`.local` address. So these steps run against the candidate's own Docker
-image on this computer, the image the StartOS package runs:
+logins into BitcoinTX's own pages. To keep these seven page checks fast,
+repeatable and independent of any session's own password-typing rules,
+they run by script against the candidate's own Docker image on this
+computer (`127.0.0.1` or `localhost`), the image the StartOS package runs:
 `scripts/gate/pages.py <candidate image> [<folder>]`. It needs Docker, the
 repository's `.venv` and the frontend's Playwright (`cd frontend && npm ci
 && npx playwright install chromium`), and takes under a minute.
@@ -396,11 +417,14 @@ repository's `.venv` and the frontend's Playwright (`cd frontend && npm ci
 Build the image at `$SHA` (`git archive $SHA | docker build -t
 btctx:candidate -`) and paste the summary into the report.
 
-**On the VM**, these steps aren't walked: their pages are the script's,
-and the API checks (the golden loader, IMP-3's and SEC-1 to SEC-9's curl)
-still run there, but for those that send the VM's test login or AI key:
-#924's open question (SEC's first paragraph). The later steps that use what these steps leave take it
-from the VM's own walk instead:
+**On the VM**, those seven steps aren't walked by hand: their pages are
+the script's, and the API checks (the golden loader, IMP-3's, BAK-2's,
+BAK-4's and SEC-1 to SEC-7b and SEC-9's curl, and the AI track) run on the
+VM using BitcoinTX's own throwaway test login and test AI key (**Test
+logins and AI keys on the test VM**, under
+[What stays by hand](#what-stays-by-hand)).
+The later steps that use what those seven steps leave take it from the
+VM's own walk instead:
 - **The login stays INS-3's** `admin`, since no SEC-8 or END-2 ran there.
   SEC-9's fresh jar logs in with it, LCK-2 expects INS-3's password (not
   `tester`) to stop working, and END-3 checks `admin` alone (there is no
@@ -414,11 +438,15 @@ from the VM's own walk instead:
   then checks what BAK-4 expects.
 - **BAK-5's AI key** is the one AI-12 made last, not BAK-3's.
 
-The VM's browser still has to be signed in for its other pages (after
-INS-5, after AUTH-5's and LCK-2's changes, and after BAK-4's restore),
-which types the INS-3 login (or LCK-2's) into the VM's page: a person's,
-since an agent types a test login only into a page on its own computer
-(What stays by hand).
+To sign the VM's browser in for its other pages (after INS-5, after
+AUTH-5's and LCK-2's changes, and after BAK-4's restore), a session may
+use BitcoinTX's own throwaway test login (INS-3's, then LCK-2's) on
+BitcoinTX's own login page on the VM, or log in by script and hand the
+session cookie to its browser. If a session's own safety rules stop it
+from typing a password into a page not on the Mac itself, it uses the
+script route instead, or runs that step on `127.0.0.1` as 2.0.4 did, and
+says which in the report (never the VM's StartOS password: see
+[What stays by hand](#what-stays-by-hand)).
 
 ---
 
@@ -1658,17 +1686,20 @@ Set `KEY` to the key from AI-3, and use
 
 ### SEC: the live install from outside
 
-**At 2.0.2's gate, nothing sent the VM's test login or AI key to the
-VM** (the lead, #936). SEC-1 to SEC-9 ran on `127.0.0.1` against the
-candidate's image (plain http there, so no `Secure`), and on the VM only
-the legs that need no login. Left out on the VM, BLOCKED: SEC-4's cookie
-flags through StartOS's proxy, the AI key through it, SEC-5 with a
-session (its 200 and its 409) and SEC-9's right password. The golden
-ledger was loaded, and the figures read, inside the service over
-start-cli's own session. Whether these legs, and the walk's other test
-logins and AI-key calls to the VM (the golden loader's, BAK-2's and
-BAK-4's curl, the AI track's), may go to the VM is #924's open question,
-the owner's to decide. Until it is, ask the lead which way a run goes.
+**Test logins and test AI keys on the VM are allowed** (#924; approved by
+the owner, 2026-12-04 6:23 AM Central, in chat with 2.0.4's lead). Run
+SEC-1 to SEC-7b and SEC-9 on the VM with the test install's own throwaway
+login, so SEC-4's `Secure` cookie flags, SEC-5's session checks and SEC-9's
+login throttle are verified through StartOS's HTTPS proxy (SEC-8 runs in
+`scripts/gate/pages.py` on `127.0.0.1`, and the `AI` track above verifies
+the test AI key through the proxy). Test values only: made in the session
+or read from the project's fixtures, never repeated in an issue, a pull
+request or chat, and never send real passwords or the VM's StartOS password
+(see **Test logins and AI keys on the test VM** under
+[What stays by hand](#what-stays-by-hand)). If a session's own safety rules
+stop it from sending a test login to a host off the Mac, it runs the
+affected step on `127.0.0.1` against the candidate's Docker image as 2.0.4
+did (plain HTTP there has no `Secure` flag), and says which in the report.
 
 - **SEC-1** Without a session, `curl --cacert ca.crt -o /dev/null -w "%{http_code}"`
   on `$API/transactions`, `$API/settings/network` and `$API/reports/years`.

@@ -392,6 +392,19 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Development
 
+- **Release-test guide updated for throwaway test logins and AI keys on
+  the StartOS test VM** (for #924; approved by the owner, 2026-12-04 6:23
+  AM Central, in chat with 2.0.4's lead). `docs/AGENT-TESTS.md` now records
+  that an agent may send BitcoinTX's own throwaway test login and test AI
+  key to the StartOS test VM by script or on BitcoinTX's own pages there
+  (test values only, never repeated in an issue, pull request or chat; real
+  passwords, real ledgers, the VM's StartOS password and the VM's name or
+  address on GitHub stay off-limits, and a session's own safety rules still
+  apply). Removes "Signing the VM's browser in" from the "What stays by
+  hand" table and removes the stale `#924` open-question and `BLOCKED`
+  notes from `SEC`, pinned by `backend/tests/test_agent_rules.py` and
+  `backend/tests/test_gate_scripts_848.py`. Docs and tests only; no app
+  code, StartOS package, gate script or tax figure changes.
 - **The release workflow no longer leaves a backlink on an open Start9
   pull request** (for #1129). When a release ships while an earlier pull
   request of ours is still open on Start9's fork,

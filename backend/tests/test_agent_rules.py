@@ -246,3 +246,58 @@ def test_the_check_finds_a_quotation_of_the_owner(quoted):
 ])
 def test_the_check_leaves_a_citation_in_our_words_alone(fine):
     assert not QUOTES_THE_OWNER.search(as_one_line(fine)), fine
+
+
+# The owner's 2026-12-04 decision on #924's open question: throwaway test
+# logins and test AI keys may go to the StartOS test VM (test values only),
+# while real passwords, the VM's StartOS password, real ledgers and the VM's
+# name/address on GitHub stay off-limits, and a session's own safety rules
+# still apply.
+def test_agent_tests_records_the_vm_test_login_rule():
+    guide = (ROOT / "docs/AGENT-TESTS.md").read_text()
+    by_hand = " ".join(section(guide, "What stays by hand").split())
+    for words in (
+        "Approved by the owner, 2026-12-04 6:23 AM Central, in chat with 2.0.4's lead",
+        "BitcoinTX's own test login",
+        "the AI key that install generates to the StartOS test VM, by script or on BitcoinTX's own pages there",
+        "Test values only",
+        "never repeated in an issue, a pull request or chat",
+        "the owner's real passwords",
+        "the VM's StartOS password",
+        "a real ledger on the VM",
+        "the VM's name or address on GitHub",
+        "A session's own safety rules still apply",
+        "by script instead",
+        "127.0.0.1",
+        "and says which",
+    ):
+        assert words in by_hand, words
+
+    sec = " ".join(guide.split("\n### SEC: the live install from outside\n", 1)[1].split("\n### ", 1)[0].split())
+    for words in (
+        "Test logins and test AI keys on the VM are allowed",
+        "2026-12-04 6:23 AM Central",
+        "SEC-1 to SEC-7b and SEC-9 on the VM",
+        "SEC-8 runs in `scripts/gate/pages.py` on `127.0.0.1`",
+        "the `AI` track above verifies the test AI key through the proxy",
+        "Test values only",
+        "never repeated in an issue, a pull request or chat",
+        "never send real passwords or the VM's StartOS password",
+        "If a session's own safety rules",
+        "127.0.0.1",
+    ):
+        assert words in sec, words
+    assert "Left out on the VM, BLOCKED" not in sec
+
+
+def test_agent_tests_has_no_stale_924_open_question_or_vm_ban():
+    guide = " ".join((ROOT / "docs/AGENT-TESTS.md").read_text().split()).lower()
+    for stale in (
+        "#924's open question",
+        "an agent types a test login only into a page on its own computer",
+        "never on the vm's",
+        "own computer, never the vm's",
+        "until it is, ask the lead which way a run goes",
+        "left out on the vm, blocked",
+    ):
+        assert stale not in guide, stale
