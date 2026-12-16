@@ -234,6 +234,26 @@ def test_allowed_hosts_from_host_selects_requested_port_interface_and_precedence
     }
 
 
+def test_allowed_hosts_from_host_with_empty_interface_host_list():
+    """An interface present with an empty hostnames list yields an empty
+    string rather than falling back to addresses.effective."""
+    empty_iface = {
+        "bindings": {
+            80: {
+                "interfaces": {
+                    "webui": {"addressInfo": {"hostnames": []}},
+                },
+                "addresses": {"effective": [{"hostname": "effective-80.local"}]},
+            },
+        },
+    }
+    got = _run_helper(
+        "return helper.allowedHostsFromHost(payload, 80, 'webui');",
+        empty_iface,
+    )
+    assert got == ""
+
+
 def test_startos_helper_output_matches_backend_allowed_hosts_middleware(fresh_app, monkeypatch):
     """End-to-end parity between allowedHosts.ts and backend/security_headers.py."""
     host = _host_with([

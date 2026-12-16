@@ -303,26 +303,26 @@ StartOS password, so it is the owner's step.
 ### Differences kept from Start9's package template
 
 `startos/` follows Start9's current package template (checked in
-`backend/tests/test_startos_conformance.py`), with six intentional
-differences kept on purpose:
+`backend/tests/test_startos_conformance.py`), with four differences kept
+on purpose:
 
 - **No `.forgejo/workflows/`:** our mirror (`DigiMonk73/BTCTX-StartOS`) and
   Start9's fork (`Start9-Community/BTCTX-StartOS`) live on GitHub, not
   Forgejo.
-- **Default branch `main` and no `DEV_KEY` on pull-request builds:**
-  `startos/.github/workflows/` targets `main` (not `master`) to match the
-  mirror and fork, and `build.yml` / `pr-retarget.yml` pass no signing key
-  because pull-request builds do not publish.
-- **`.prettierignore`:** kept so generated or ignored files stay out of
-  `npm run format:check`.
-- **`startos/scripts/`:** holds our own `check-manifest.mjs` validator and
-  `signing-key.sh` helper rather than the template's scripts.
-- **`startos/startos/sdk.ts`:** keeps its short comment above `export const
-  sdk` (`Plumbing. DO NOT EDIT. ...`).
-- **`startos/SECURITY.md`:** lists a dedicated security-report email
-  (`DigiMonk73@proton.me`) above GitHub's private vulnerability reporting
-  form on `DigiMonk73/BTCTX-MCP` (the maintainer's upstream repository,
-  never Start9's fork), matching Start9's `SECURITY.md` guidance.
+- **`.prettierignore`:** keeps the built `javascript/` folder,
+  `node_modules` and Markdown files out of `npm run format:check`.
+- **`startos/scripts/`:** our own `check-manifest.mjs` validator and
+  `signing-key.sh` helper. The template has no such folder.
+- **`startos/startos/sdk.ts`:** the comment line above `export const sdk`
+  is worded differently. The code is the template's.
+
+Not differences, though they can look like it: the workflows name `main`
+because the mirror and the fork use `main`, as Start9's guide asks of a
+package on `main`; `build.yml` and `pr-retarget.yml` pass no `DEV_KEY`,
+exactly as the template's own files do; and `SECURITY.md` gives a
+security-report email address above GitHub's private reporting form on
+`DigiMonk73/BTCTX-MCP` (the maintainer's repository, never Start9's
+fork), which is what Start9's `SECURITY.md` guidance asks.
 
 ## Bumping the SDK
 

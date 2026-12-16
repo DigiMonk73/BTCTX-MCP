@@ -1765,9 +1765,9 @@ recorded BLOCKED on the VM (rules 2 and 3), never PASS.
 - **SEC-7** While using the app, record the browser's network requests
   (Playwright `page.on("request")` or devtools). Expect: every request goes
   to `$URL`'s own origin, with no fonts, CDNs or analytics.
-- **SEC-7b** Allowed hosts on StartOS (from 2.0.5; **StartOS VM only** —
-  never on Docker or `127.0.0.1`, run from the test machine against `$URL`
-  through StartOS's proxy):
+- **SEC-7b** Allowed hosts on StartOS (from 2.0.5; **StartOS VM only**,
+  never on Docker or `127.0.0.1`; run from the test machine against
+  `$URL`):
   - Check BitcoinTX's service log at start-up. Expect a
     `BTCTX_ALLOWED_HOSTS: BitcoinTX answers only at N enabled StartOS
     addresses (plus 127.0.0.1, localhost and [::1])` line (`address` when
@@ -1781,8 +1781,8 @@ recorded BLOCKED on the VM (rules 2 and 3), never PASS.
   - Send `curl --cacert ca.crt -sS -i -H 'Host: unlisted.example'
     "$URL/api/health"`. Expect: `421` with `Refused: BitcoinTX isn't served
     at …` pointing to **Interfaces > Web UI** in StartOS (`enable or add
-    that address`, not `BTCTX_ALLOWED_HOSTS`). Keeping the exact body check
-    tells BitcoinTX's own `421` apart from any proxy error.
+    that address`, not `BTCTX_ALLOWED_HOSTS`). Check the body, not only
+    the status: the words are BitcoinTX's own.
   - Add a temporary private domain (for example `btctx-check.lan`) on
     BitcoinTX's **Interfaces > Web UI** tab in StartOS, wait for the
     service to restart on its own (no manual restart), check that the new

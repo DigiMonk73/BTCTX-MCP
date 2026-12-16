@@ -6,27 +6,26 @@ All notable changes to BitcoinTX are documented in this file.
 
 ## [v2.0.5] - 2026-12-16 - A maintenance update: exchange-import fixes, StartOS 0.4.3, and styled dialogs
 
-**In short.** 2.0.5 is the fifth maintenance update of 2.0, shipping the
-security, StartOS and exchange-import fixes ahead of the final 2026 IRS
-forms (now planned for 2.0.6 once the IRS publishes them, #949). Exchange
-imports now offer River, your saved mappings and **Other exchange CSV
-(match its columns)**, hiding the six untested ready-made imports and
-asking every fee and time-zone question outright (#1131). It fixes five
-bugs in exchange imports that could make a tax figure wrong: refusing
-River's Account activity file (#1130), reading year-first slashed dates
-as year-month-day under **Day first** (#1141), waiting for a completed
-status when a Status column is matched (#1145), leaving unsettled number
-and date formats unset on saved mappings (#1142), and requiring ASCII
-digits and clean date separators/offsets (#1147, with #1148). Each entry
-below says who could be affected and what to do; most ledgers need
-nothing more. It also replaces the nine remaining browser confirm boxes
-with styled dialogs (#1135), warns when a CSV import drops `notes`
-(#1134), improves transaction-type error messages (#1154) and Dashboard
-edge cases (#1133), requires `source` on BTC deposits and clarifies
-preview notes in the AI connector (#1155, #1156), and updates the StartOS
-package to StartOS 0.4.3 or later answering only enabled **Web UI**
-addresses (#1167, #1168), along with the latest dependency and security
-updates.
+**In short.** 2.0.5 is the fifth maintenance update of 2.0, shipped ahead
+of the final 2026 IRS forms (now planned for 2.0.6 once the IRS publishes
+them, #949). Exchange imports now offer River, your saved mappings and
+**Other exchange CSV (match its columns)**, hiding the six untested
+ready-made imports and asking every fee and time-zone question outright
+(#1131). It fixes five bugs in exchange imports that could make a tax
+figure wrong: refusing River's Account activity file (#1130), reading
+year-first slashed dates as year-month-day under **Day first** (#1141),
+waiting for a completed status when a Status column is matched (#1145),
+leaving unsettled number and date formats unset on saved mappings (#1142),
+and requiring ASCII digits and clean date separators/offsets (#1147, with
+#1148). Each entry below says who could be affected and what to do; most
+ledgers need nothing more. It also replaces the nine remaining browser
+confirm boxes with styled dialogs (#1135), warns when a CSV import drops
+`notes` (#1134), improves transaction-type error messages (#1154) and
+Dashboard edge cases (#1133), requires `source` on BTC deposits and
+clarifies preview notes in the AI connector (#1155, #1156), and updates
+the StartOS package, which now needs StartOS 0.4.3 or later and answers
+only at the addresses enabled on its **Web UI** interface (#1167, #1168),
+along with the latest dependency and security updates.
 
 **The 2026 IRS forms are still the IRS's drafts.** The IRS hasn't
 published the final 2026 Form 8949 and Schedule D yet. Reports keeps
@@ -37,8 +36,9 @@ final forms once the IRS publishes them. The Complete Tax Report and
 Transaction History work for any year.
 
 **StartOS 0.4.3 or later.** On Start9's registries, StartOS 0.4.2 servers
-stay on 2.0.4 until StartOS is updated to 0.4.3 or later (see the StartOS
-entry under **Changed** below before sideloading by hand).
+stay on 2.0.4 until StartOS is updated to 0.4.3 or later. Update StartOS
+to 0.4.3 or later before sideloading 2.0.5 by hand (the CHANGELOG's
+StartOS entry under **Changed** says why).
 
 **Coming from a version older than 2.0.4?** Read the notes of the
 versions in between first:
@@ -280,14 +280,16 @@ says what to do; #1075), as in 2.0.4.
     first (ASCII digits, no space beside `/` or `-` or after `T`). If a
     file you imported wrote an offset with 60 or more minutes (such as
     `+00:99`), that row was saved shifted by those minutes: correct that
-    transaction's time (or delete it, after any later transaction that used
-    its coins, fix the file and import again — unchanged rows are found and
-    left out). If you import a file again with a different **Dates are
-    written** answer from the earlier one, first delete every transaction
-    the earlier import saved (and any later transaction entered since that
-    used those coins, which must be typed in again after), newest first, as
-    for #1141: a row whose date changes isn't known as the file's row and
-    would be added a second time.
+    transaction's time (or delete it and import again: first delete any
+    later transaction that used its coins, then that transaction, fix the
+    file and import it; unchanged rows are found and left out. Then enter
+    again any transaction you deleted that the file doesn't hold). If you
+    import a file again with a different **Dates are written** answer from
+    the earlier one, first delete every transaction the earlier import
+    saved (and any later transaction entered since that used those coins,
+    which must be typed in again after), newest first, as for #1141: a row
+    whose date changes isn't known as the file's row and would be added a
+    second time.
 - **Saved exchange mappings no longer store an unasked number or date
   format** (#1142). Matching **Other exchange CSV (match its columns)**
   on a file whose values don't depend on how numbers or dates are
@@ -323,8 +325,8 @@ says what to do; #1075), as in 2.0.4.
     drops any custom mapping saved with an unset format; explicit
     mappings stay intact, no ledger data or tax figure is touched, and
     a dropped mapping only needs to be matched again.
-  - This was so since 2.0.0, for any tax year. Nothing already in a
-    ledger changes. **What to do:** if you saved a mapping in
+  - This was so since 2.0.0, for any tax year (`tax-figures`). Nothing
+    already in a ledger changes. **What to do:** if you saved a mapping in
     2.0.0–2.0.4 (leaving the two choices as preset on a file that
     didn't settle numbers or dates) and later imported a day-first or
     comma-decimal file with it, check those imported rows' dates and
@@ -376,9 +378,9 @@ says what to do; #1075), as in 2.0.4.
   and "Still to answer" names it. If every row of a file counts, match
   no Status column. A mapping you saved with a Status column and no
   status ticked asks the same the next time you use it. This was so
-  since 2.0.0, for any tax year. Nothing already in a ledger changes. If
-  you imported a file this way, look through that import's rows for any
-  the exchange never completed.
+  since 2.0.0, for any tax year (`tax-figures`). Nothing already in a
+  ledger changes. **What to do:** if you imported a file this way, look
+  through that import's rows for any the exchange never completed.
 - **River's Account activity file is refused, and the import says which
   file to download** (#1130). River offers three CSV downloads, and
   BitcoinTX reads Bitcoin activity. The Account activity file has that
@@ -471,6 +473,15 @@ says what to do; #1075), as in 2.0.4.
 
 ### Development
 
+- **Tests and docs for the StartOS package** (for #1132). Adds the
+  allowed-addresses helper tests with two bindings and the empty-list
+  case, tightens workflow and `SECURITY.md` conformance pins, adds `curl`
+  commands to `SEC-7b`, and lists the differences kept from Start9's
+  package template.
+- **Routine dependency updates** (for #1132, #1161, #1162). Bumps
+  `hypothesis` (`6.170.23` to `6.170.35`) and `uv` (`0.13.10` to
+  `0.13.13`) in `requirements-dev.txt` (#1161), and `lucide-react`
+  (`1.83.0` to `1.84.0`) in `frontend/` (#1162, replacing #1126).
 - **StartOS allowed-hosts helper hardening, single `BTCTX_HOST` reader,
   and wiring/421 test pins** (for #1132). Tightens
   `startos/startos/allowedHosts.ts` to replace all non-printable-ASCII
