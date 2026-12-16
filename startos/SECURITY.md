@@ -7,10 +7,11 @@ vulnerability in BitcoinTX itself belongs with its upstream project; follow
 
 ## Reporting a vulnerability
 
-Report vulnerabilities privately using GitHub's private vulnerability reporting
-form on the package maintainer's repository, never in a public issue, pull
-request or discussion:
+Report vulnerabilities privately by email or using GitHub's private
+vulnerability reporting form on the package maintainer's repository, never in
+a public issue, pull request or discussion:
 
+- Email: `DigiMonk73@proton.me`
 - **[Report a vulnerability](https://github.com/DigiMonk73/BTCTX-MCP/security/advisories/new)**
 
 Include:

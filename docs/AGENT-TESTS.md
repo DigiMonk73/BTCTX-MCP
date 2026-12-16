@@ -224,14 +224,14 @@ names the release walk's corrections.
 - **StartOS VM** (x86_64, 4 GB RAM or more, a second virtual disk for
   StartOS backups: BAK-5, UPG-5b, WAY, BETA-1), on StartOS 0.4.3 or later:
   from 2.0.5 (start-sdk 5.0.1) the package is offered to nothing older,
-  though a 0.4.2 server still accepts a sideload. Earlier 2.0 packages
-  needed older StartOS versions (2.0.3–2.0.4, start-sdk 4.1.0, #965, on
-  0.4.2 or later; 2.0.2, start-sdk 4.0.0, on 0.4.1 or later). Finish StartOS setup, then
-  snapshot it as `clean`. Tracks A and B each start from `clean`. A
-  StartOS backup and its restore ask for the VM's StartOS password: the
-  person who set up the VM types it (an agent never stores it); without
-  them, mark those steps BLOCKED. BAK-5 and UPG-5b run only when the
-  release changes the backup path (What stays by hand).
+  though a 0.4.2 server still accepts a sideload. Earlier 2.0 packages ran
+  on older StartOS versions too (2.0.3–2.0.4, start-sdk 4.1.0, #965, on
+  0.4.2 or later; 2.0.2, start-sdk 4.0.0, on 0.4.1 or later). Finish
+  StartOS setup, then snapshot it as `clean`. Tracks A and B each start
+  from `clean`. A StartOS backup and its restore ask for the VM's StartOS
+  password: the person who set up the VM types it (an agent never stores
+  it); without them, mark those steps BLOCKED. BAK-5 and UPG-5b run only
+  when the release changes the backup path (What stays by hand).
 - **Optional services on the VM:** Tor (PRC-3, PRC-3b). Mempool (PRC-4) needs a
   synced Bitcoin node, so skip it unless the VM has one.
 - **Your browser runs in `America/New_York`.** The transaction form reads
@@ -1765,7 +1765,9 @@ recorded BLOCKED on the VM (rules 2 and 3), never PASS.
 - **SEC-7** While using the app, record the browser's network requests
   (Playwright `page.on("request")` or devtools). Expect: every request goes
   to `$URL`'s own origin, with no fonts, CDNs or analytics.
-- **SEC-7b** Allowed hosts on StartOS (from 2.0.5):
+- **SEC-7b** Allowed hosts on StartOS (from 2.0.5; **StartOS VM only** —
+  never on Docker or `127.0.0.1`, run from the test machine against `$URL`
+  through StartOS's proxy):
   - Check BitcoinTX's service log at start-up. Expect a
     `BTCTX_ALLOWED_HOSTS: BitcoinTX answers only at N enabled StartOS
     addresses (plus 127.0.0.1, localhost and [::1])` line (`address` when
@@ -1774,20 +1776,21 @@ recorded BLOCKED on the VM (rules 2 and 3), never PASS.
     BitcoinTX's **Interfaces > Web UI** tab (a name on multiple ports or
     schemes counts once, and `127.0.0.1`, `localhost` and `[::1]` aren't
     counted). Note `N`.
-  - Send `GET /api/health` carrying an enabled address from **Interfaces >
-    Web UI** as the `Host` header. Expect: `200`.
-  - Send `GET /api/health` carrying an unlisted name (for example
-    `unlisted.example`) as the `Host` header. Expect: `421` with
-    `Refused: BitcoinTX isn't served at …` pointing to **Interfaces > Web
-    UI** in StartOS (`enable or add that address`, not
-    `BTCTX_ALLOWED_HOSTS`).
-  - Add a temporary private domain on BitcoinTX's **Web UI** interface in
-    StartOS, wait for the service to restart on its own (no manual
-    restart), check that the new start-up log line reports `N + 1`, and
-    send `GET /api/health` with that domain as `Host`. Expect: `200`.
-    Remove the temporary domain, wait for the automatic restart, check
-    that the start-up log line returns to `N`, and repeat the request.
-    Expect: `421`.
+  - Send `curl --cacert ca.crt -sS -i "$URL/api/health"` (carrying `$URL`'s
+    enabled address from **Interfaces > Web UI** as `Host`). Expect: `200`.
+  - Send `curl --cacert ca.crt -sS -i -H 'Host: unlisted.example'
+    "$URL/api/health"`. Expect: `421` with `Refused: BitcoinTX isn't served
+    at …` pointing to **Interfaces > Web UI** in StartOS (`enable or add
+    that address`, not `BTCTX_ALLOWED_HOSTS`). Keeping the exact body check
+    tells BitcoinTX's own `421` apart from any proxy error.
+  - Add a temporary private domain (for example `btctx-check.lan`) on
+    BitcoinTX's **Interfaces > Web UI** tab in StartOS, wait for the
+    service to restart on its own (no manual restart), check that the new
+    start-up log line reports `N + 1`, and send `curl --cacert ca.crt -sS
+    -i -H 'Host: btctx-check.lan' "$URL/api/health"`. Expect: `200`. Remove
+    the temporary domain, wait for the automatic restart, check that the
+    start-up log line returns to `N`, and repeat the same command. Expect:
+    `421` with `Refused: BitcoinTX isn't served at …`.
 - **SEC-8** Password rules (Settings, open **Account**: Reset Username &
   Password). Open a second browser session (a new profile or incognito)
   logged in as well. Then:

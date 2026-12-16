@@ -178,6 +178,62 @@ def test_allowed_hosts_from_host_dedupes_sorts_and_falls_back_to_effective():
     assert got[3:] == ["", "", ""]
 
 
+def test_allowed_hosts_from_host_selects_requested_port_interface_and_precedence():
+    """With multiple bindings and interfaces, allowedHostsFromHost reads only
+    the requested port and interface id, preferring interfaces[id].addressInfo
+    over addresses.effective and falling back to effective when omitted."""
+    multi = {
+        "bindings": {
+            80: {
+                "interfaces": {
+                    "webui": {"addressInfo": {"hostnames": [{"hostname": "webui.local"}]}},
+                    "mcp": {"addressInfo": {"hostnames": [{"hostname": "mcp.local"}]}},
+                },
+                "addresses": {"effective": [{"hostname": "effective-80.local"}]},
+            },
+            8080: {
+                "interfaces": {
+                    "webui": {"addressInfo": {"hostnames": [{"hostname": "other-port-webui.local"}]}},
+                },
+                "addresses": {"effective": [{"hostname": "other-port-effective.local"}]},
+            },
+        },
+    }
+    fallback_80 = {
+        "bindings": {
+            80: {
+                "interfaces": {
+                    "mcp": {"addressInfo": {"hostnames": [{"hostname": "mcp.local"}]}},
+                },
+                "addresses": {"effective": [{"hostname": "effective-only.local"}]},
+            },
+            8080: {
+                "addresses": {"effective": [{"hostname": "other-port-effective.local"}]},
+            },
+        },
+    }
+    got = _run_helper(
+        """
+        const [multi, fallback] = payload;
+        return {
+          webui80: helper.allowedHostsFromHost(multi, 80, 'webui'),
+          mcp80: helper.allowedHostsFromHost(multi, 80, 'mcp'),
+          webui8080: helper.allowedHostsFromHost(multi, 8080, 'webui'),
+          fallback80: helper.allowedHostsFromHost(fallback, 80, 'webui'),
+          missingPort: helper.allowedHostsFromHost(multi, 9999, 'webui'),
+        };
+        """,
+        [multi, fallback_80],
+    )
+    assert got == {
+        "webui80": "webui.local",
+        "mcp80": "mcp.local",
+        "webui8080": "other-port-webui.local",
+        "fallback80": "effective-only.local",
+        "missingPort": "",
+    }
+
+
 def test_startos_helper_output_matches_backend_allowed_hosts_middleware(fresh_app, monkeypatch):
     """End-to-end parity between allowedHosts.ts and backend/security_headers.py."""
     host = _host_with([
