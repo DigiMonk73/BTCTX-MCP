@@ -21,8 +21,8 @@ export type HostForAllowedHosts = {
 
 // Always allowed by backend/security_headers.py (LOCAL_NAMES), so they are
 // omitted here: a host with only loopback addresses leaves the setting unset
-// until its real addresses arrive, and StartOS's startup log only counts
-// enabled non-local addresses.
+// until its real addresses arrive, and on StartOS the app's start-up line
+// counts the other addresses only.
 const LOCAL_NAMES = new Set(['127.0.0.1', 'localhost', '[::1]'])
 // The host watcher re-runs whenever StartOS updates addresses and this set
 // lives for the lifetime of the package process, so cap both entry count and
@@ -130,12 +130,20 @@ export function allowedHostsFromHost(
 
 /**
  * Builds the BTCTX_ALLOWED_HOSTS env fragment for the service subcontainer:
- * returns { BTCTX_ALLOWED_HOSTS } when non-empty, or {} so an empty, missing,
- * or non-string value leaves the setting unset without throwing.
+ * returns { BTCTX_ALLOWED_HOSTS } when non-empty, or {} so an empty list
+ * leaves the setting unset. A value that is no string (the SDK's const()
+ * resolves undefined once its context has been left) is no list at all:
+ * the setting stays unset without throwing, and the log says so.
  */
 export function allowedHostsEnv(
   allowedHosts: string | undefined,
 ): { BTCTX_ALLOWED_HOSTS: string } | Record<string, never> {
-  const value = typeof allowedHosts === 'string' ? allowedHosts.trim() : ''
+  if (typeof allowedHosts !== 'string') {
+    console.warn(
+      'BTCTX_ALLOWED_HOSTS: no address list from StartOS: the address check is off',
+    )
+    return {}
+  }
+  const value = allowedHosts.trim()
   return value ? { BTCTX_ALLOWED_HOSTS: value } : {}
 }

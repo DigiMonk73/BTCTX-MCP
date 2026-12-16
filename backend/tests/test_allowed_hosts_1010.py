@@ -243,7 +243,18 @@ def test_startos_changes_the_words_never_which_names_are_answered(fresh_app, lis
     monkeypatch.setenv("BTCTX_HOST", host_env)
     for name in (*SERVED, *THIS_COMPUTER):
         assert asked_at(name).status_code == 200, name
-    for name in (*OTHER, "other-server.local", "other-server.local:8080", "unlisted.onion", "192.168.1.21:8080"):
+    for name in (
+        *OTHER,
+        "other-server.local",
+        "other-server.local:8080",
+        "unlisted.onion",
+        "192.168.1.21:8080",
+        "10.0.3.9",
+        "[fe80::9]:8080",
+        "other.internal",
+        "xn--bcher-kva.example",
+        "other-server",
+    ):
         assert asked_at(name).status_code == 421, name
     assert "_is_startos" not in inspect.getsource(security_headers.AllowedHostsMiddleware._refuse)
 

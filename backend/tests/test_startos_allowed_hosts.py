@@ -238,6 +238,19 @@ def test_allowed_hosts_env_sets_variable_only_when_non_empty():
     ]
 
 
+def test_allowed_hosts_env_says_when_startos_gave_no_list():
+    """No list (the SDK's const() resolves undefined once its context has
+    been left) isn't an empty list: the setting stays unset, and the log
+    says the check is off. An empty list says nothing."""
+    out = _run_helper(
+        "return [...payload, undefined].map((raw) => helper.allowedHostsEnv(raw));",
+        ["example-server.local", "", "   ", None, 123],
+        capture_warns=True,
+    )
+    assert out["result"] == [{"BTCTX_ALLOWED_HOSTS": "example-server.local"}, {}, {}, {}, {}, {}]
+    assert out["warnings"] == ["BTCTX_ALLOWED_HOSTS: no address list from StartOS: the address check is off"] * 3
+
+
 def test_normalize_hostname_logs_dropped_unusable_names_once():
     long_bad = "a" * 80 + ":8080"
     long_non_ascii_bad = "\u00e9" * 80 + ":8080"
@@ -335,6 +348,9 @@ def test_main_ts_watches_own_host_and_passes_allowed_hosts_to_webui():
     env_block = re.search(r"const env = \{(?P<body>[^}]+)\}", code)
     assert env_block is not None, "main.ts must build a shared env object"
     assert f"...allowedHostsEnv({var})" in env_block.group("body")
+    assert re.search(rf"\.\.\.allowedHostsEnv\({var}\),?\s*$", env_block.group("body")), (
+        "the helper's spread must be the last entry of env: a later one could replace its value"
+    )
     assert "BTCTX_ALLOWED_HOSTS" not in env_block.group("body")
 
     migrate = re.search(r"\.addOneshot\(\s*['\"]migrate['\"]\s*,\s*\{(?P<body>.*?)\}\s*\)", code)
@@ -342,12 +358,21 @@ def test_main_ts_watches_own_host_and_passes_allowed_hosts_to_webui():
     webui = re.search(r"\.addDaemon\(\s*['\"]webui['\"]\s*,\s*\{(?P<body>.*?)\}\s*\)", code)
     assert webui is not None, "main.ts must register the webui daemon"
     assert watch.end() < env_block.start() < migrate.start() < webui.start()
-    assert not re.search(rf"\b{var}\b", code[watch.end():env_block.start()])
-    assert not re.search(r"\benv\b", code[env_block.end():migrate.start()])
-    assert re.search(r"exec:\s*\{[^{}]*,\s*env\s*,?\s*\}", migrate.group("body"))
+    assert not re.search(rf"\b{var}\b", code[watch.end():env_block.start()]), (
+        f"main.ts must not touch {var} between .const() and const env"
+    )
+    assert not re.search(r"\benv\b", code[env_block.end():migrate.start()]), (
+        "main.ts must not reference or mutate env between its literal and migrate"
+    )
+    assert re.search(r"exec:\s*\{[^{}]*,\s*env\s*,?\s*\}", migrate.group("body")), (
+        "migrate must pass env shorthand to exec"
+    )
     # After const env = { ... }, env is referenced only as shorthand in migrate and webui exec
     # (no post-literal Object.assign, delete, or property mutation).
-    assert len(re.findall(r"\benv\b", code[env_block.end():])) == 2
+    assert len(re.findall(r"\benv\b", code[env_block.end():])) == 2, (
+        "env should appear only in migrate and webui exec after its literal; "
+        "update this count intentionally if another step shares env"
+    )
     assert "exec: { command: sdk.useEntrypoint(), env }" in webui.group("body")
 
 
@@ -358,7 +383,7 @@ def test_startos_docs_list_allowed_hosts_env():
     env_row = next(line for line in readme.splitlines() if line.startswith("| Environment"))
     assert "BTCTX_ALLOWED_HOSTS" in env_row
     assert "the app's words name the action" not in env_row
-    assert "words and" in env_row and "log" in env_row
+    assert "its start-up line gives the count of enabled addresses, not their names" in env_row
     yaml_block = readme.split("startos_managed_env_vars:", 1)[1].split("dependencies:", 1)[0]
     assert "- BTCTX_ALLOWED_HOSTS" in yaml_block
     assert "BTCTX_ALLOWED_HOSTS" in compat.split("## Quick reference", 1)[1]
