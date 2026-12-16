@@ -4,6 +4,76 @@ All notable changes to BitcoinTX are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.5] - 2026-12-16 - A maintenance update: exchange-import fixes, StartOS 0.4.3, and styled dialogs
+
+**In short.** 2.0.5 is the fifth maintenance update of 2.0, shipped ahead
+of the final 2026 IRS forms (now planned for 2.0.6 once the IRS publishes
+them, #949). Exchange imports now offer River, your saved mappings and
+**Other exchange CSV (match its columns)**, hiding the six untested
+ready-made imports and asking every fee and time-zone question outright
+(#1131). It fixes five bugs in exchange imports that could make a tax
+figure wrong: refusing River's Account activity file (#1130), reading
+year-first slashed dates as year-month-day under **Day first** (#1141),
+waiting for a completed status when a Status column is matched (#1145),
+leaving unsettled number and date formats unset on saved mappings (#1142),
+and requiring ASCII digits and clean date separators/offsets (#1147, with
+#1148). Each entry below says who could be affected and what to do; most
+ledgers need nothing more. It also replaces the nine remaining browser
+confirm boxes with styled dialogs (#1135), warns when a CSV import drops
+`notes` (#1134), improves transaction-type error messages (#1154) and
+Dashboard edge cases (#1133), requires `source` on BTC deposits and
+clarifies preview notes in the AI connector (#1155, #1156), and updates
+the StartOS package, which now needs StartOS 0.4.3 or later and answers
+only at the addresses enabled on its **Web UI** interface (#1167, #1168),
+along with the latest dependency and security updates.
+
+**The 2026 IRS forms are still the IRS's drafts.** The IRS hasn't
+published the final 2026 Form 8949 and Schedule D yet. Reports keeps
+offering the IRS's drafts of them, marked DRAFT — DO NOT FILE on every
+page, including after 1 January, until you have a BitcoinTX with the
+final forms. Never file a draft. A later update (2.0.6, #949) brings the
+final forms once the IRS publishes them. The Complete Tax Report and
+Transaction History work for any year.
+
+**StartOS 0.4.3 or later.** On Start9's registries, StartOS 0.4.2 servers
+stay on 2.0.4 until StartOS is updated to 0.4.3 or later. Update StartOS
+to 0.4.3 or later before sideloading 2.0.5 by hand (the CHANGELOG's
+StartOS entry under **Changed** says why).
+
+**Coming from a version older than 2.0.4?** Read the notes of the
+versions in between first:
+[2.0.4's](https://github.com/DigiMonk73/BTCTX-MCP/blob/v2.0.4/docs/CHANGELOG.md)
+four tax-figure fixes (#1042, #1033, #1015, #1034);
+[2.0.3's](https://github.com/DigiMonk73/BTCTX-MCP/blob/v2.0.3/docs/CHANGELOG.md)
+fixes can change a figure and on StartOS raise a one-time Recalculate
+Ledger task (#950);
+[2.0.2's](https://github.com/DigiMonk73/BTCTX-MCP/blob/v2.0.2/docs/CHANGELOG.md)
+and [2.0.1's](https://github.com/DigiMonk73/BTCTX-MCP/blob/v2.0.1/docs/CHANGELOG.md)
+timezone fixes (#908, #889) can ask you to correct some times. From 1.x,
+also [2.0.0's](https://github.com/DigiMonk73/BTCTX-MCP/releases/tag/v2.0.0):
+on StartOS, make a StartOS backup of BitcoinTX and keep it, as it's your
+way back to 1.x.
+
+**What to do after updating**
+
+1. **Reload BitcoinTX's page** in your browser (the Mac app does it by
+   itself).
+2. **Update the AI connector** to `btctx-mcp==2.0.5` in your AI app's
+   configuration, then restart the AI app. It carries #1155 and #1156.
+3. **On StartOS, if you use a custom domain or outside reverse proxy**,
+   add that domain on BitcoinTX's **Interfaces > Web UI** tab in StartOS
+   (or configure the proxy to send StartOS's own address in `Host`).
+4. Then read the five `tax-figures` entries below (#1147, #1142, #1145,
+   #1130, #1141): they say whether there's anything to do. Nothing here
+   needs a recalculation, and no Recalculate Ledger task is raised.
+
+**Known issues:** the blank row's lookup (#824, #849; Ledger Review lists
+a value saved like that, and can apply the hour's price to it), a Form
+1099-DA that lists a transfer's or a gift's network fee, or a fee without
+its withdrawal, corrected by hand (#551), and Ledger Review not yet
+listing an inheritance saved at the old 00:00 UTC price (#1042's entry
+says what to do; #1075), as in 2.0.4.
+
 ### Changed
 
 - **StartOS address-refusal message and startup log wording** (for #1132).
@@ -19,29 +89,31 @@ All notable changes to BitcoinTX are documented in this file.
   `BTCTX_ALLOWED_HOSTS` lines. Which requests are allowed or refused,
   stored data and tax figures are unchanged.
 - **The StartOS package now requires StartOS 0.4.3 or later** (for #1132,
-  #1167; the owner, 2026-12-13), built with `@start9labs/start-sdk` 5.0.1 and
-  packed with `start-cli` v3.0.0. On Start9's registries, servers still
-  running StartOS 0.4.2 stay on 2.0.4 until they update StartOS; StartOS 0.4.2
-  still accepts a manual sideload, so update StartOS to 0.4.3 or later before
-  sideloading (on 0.4.2, BitcoinTX can't find the Mempool service on your
-  server, so **My Mempool on this server** gets no prices — or, if you let it
-  ask public price sites when Mempool can't answer, asks them every time —
-  until StartOS is updated). Under SDK 5, Mempool and Tor bridge addresses use
-  `startos.internal:<port>` instead of `10.0.3.1:<port>`, and the `startos/`
-  npm advisories (`minimatch` and `fast-xml-parser`) are closed. BitcoinTX on
-  StartOS now also answers only the addresses enabled on its **Web UI**
-  interface, and restarts automatically whenever that address list changes
-  (for example when you add or remove a domain or Tor address, or when your
-  server gets a new IP address from your router, its IPv6 prefix changes or a
-  VPN gateway goes up or down; a restart interrupts a request in progress,
-  such as an import or a report). If you reach it under
-  a name of your own — such as a router's DNS name for the server, or another
-  domain through an outside reverse proxy — add that domain on BitcoinTX's
-  interface in StartOS (or configure a proxy to send StartOS's own address in
-  the `Host` header). The StartOS package layout and GitHub workflows also
-  match Start9's current package template (expanded `.dockerignore`, package
-  `SECURITY.md`, draft-PR builds, and updated reusable-workflow inputs). No
-  app logic, ledger data or tax figure changes.
+  #1167, #1168; the owner, 2026-12-13), built with `@start9labs/start-sdk`
+  5.0.1 and packed with `start-cli` v3.0.0. On Start9's registries, servers
+  still running StartOS 0.4.2 stay on 2.0.4 until they update StartOS;
+  StartOS 0.4.2 still accepts a manual sideload, so update StartOS to 0.4.3
+  or later before sideloading (on 0.4.2, BitcoinTX can't find the Mempool
+  service on your server, so **My Mempool on this server** gets no prices —
+  or, if you let it ask public price sites when Mempool can't answer, asks
+  them every time — until StartOS is updated). Under SDK 5, Mempool and Tor
+  bridge addresses use `startos.internal:<port>` instead of
+  `10.0.3.1:<port>`, and the `startos/` npm advisories (`minimatch` and
+  `fast-xml-parser`) are closed. BitcoinTX on StartOS now also answers only
+  the addresses enabled on its **Web UI** interface, and restarts
+  automatically whenever that address list changes (for example when you
+  add or remove a domain or Tor address, or when your server gets a new IP
+  address from your router, its IPv6 prefix changes or a VPN gateway goes
+  up or down; a restart interrupts a request in progress, such as an import
+  or a report). If you reach it under a name of your own — such as a
+  router's DNS name for the server, or another domain through an outside
+  reverse proxy — add that domain on BitcoinTX's interface in StartOS (or
+  configure a proxy to send StartOS's own address in the `Host` header).
+  The StartOS package layout and GitHub workflows also match Start9's
+  current package template (expanded `.dockerignore`, package `SECURITY.md`
+  with a dedicated security-report email beside the private reporting form,
+  draft-PR builds, and updated reusable-workflow inputs). No app logic,
+  ledger data or tax figure changes.
 - **The nine remaining browser `window.confirm` boxes are now styled
   in-app confirmation dialogs** (#1135). Logging out (header and
   Settings), resetting username and password, importing a CSV into an
@@ -160,12 +232,14 @@ All notable changes to BitcoinTX are documented in this file.
   full-width `04/01/２０２５ 10:00` or Arabic-Indic `04/01/٢٠٢٥ 10:00`) and
   a leading space before a one-digit day or hour (such as `4/ 1/2025 10:00`,
   `2025-04- 1 10:00`, or `2025-04-01T 9:00:00Z`). In 2.0.0 to 2.0.4,
-  **Other exchange CSV (match its columns)** always showed **Dates are
-  written** and read such rows by that answer, as it did any ASCII date; in
-  2.0.5's unreleased matcher (#1131), the new column date-order check looked
-  only for ASCII slashed dates (`MM/DD/YYYY`), so a full-width year skipped
-  the question and imported month first, and a spaced day read month first
-  only while the check reported nothing. Exchange date parsing now refuses
+  **Another exchange: match its columns** always showed **Dates are
+  written** and read non-ASCII digits by that answer, as it did any ASCII
+  date, while a spaced day read under **Month first** only and was refused
+  under **Day first**; in 2.0.5's new matcher (#1131), before release, the
+  new column date-order check looked only for ASCII slashed dates
+  (`MM/DD/YYYY`), so a full-width year skipped the question and imported
+  month first, and a spaced day read month first only while the check
+  reported nothing. Exchange date parsing now refuses
   non-ASCII characters (after normalizing whitespace, so non-breaking spaces
   between a date, time and AM/PM still work) and refuses spaces adjacent to
   `/` or `-` or after `T` (spaces before trailing UTC offsets like `-05:00`
@@ -190,25 +264,35 @@ All notable changes to BitcoinTX are documented in this file.
     released version had that date-order check.
   - Out-of-range numeric UTC offsets (`±24:00` or more, or `60+` minutes
     such as `+00:60`, `-00:60` or `+00:99`) and year `0001`/`9999` dates
-    that overflow when converted to UTC (#1148) now return a clean row
-    error (previewing the file's other rows) rather than a server error or
-    silently shifting an invalid offset like `+00:99` to `+01:39`.
+    that overflow when converted to UTC (#1148, which gave a server error
+    in 2.0.0 to 2.0.4) now return a clean row error (previewing the file's
+    other rows) rather than a server error or silently shifting an invalid
+    offset like `+00:99` to `+01:39`.
   - The reader took non-ASCII digits, a space after `/`, `-` or `T`, and
     such offsets since 2.0.0, for any tax year (`tax-figures`); no
     exchange's export is known to write them, and nothing already in a
-    ledger changes. In 2.0.0 to 2.0.4 a date with such digits or spaces was
-    read by the mapping's own **Dates are written** answer, as every other
-    date was; the question being skipped for one was only in 2.0.5's
-    unreleased matcher (#1131). **What to do:** nothing for those dates. If
-    a file you imported wrote an offset with 60 or more minutes (such as
+    ledger changes. In 2.0.0 to 2.0.4 a date with such digits was read by
+    the mapping's own **Dates are written** answer, as every other date
+    was, while a spaced day read under **Month first** only and was refused
+    under **Day first**; the question being skipped for one was only in
+    2.0.5's new matcher (#1131), before release. **What to do:** nothing
+    for those dates. To import such a file again, rewrite each refused date
+    first (ASCII digits, no space beside `/` or `-` or after `T`). If a
+    file you imported wrote an offset with 60 or more minutes (such as
     `+00:99`), that row was saved shifted by those minutes: correct that
-    transaction's time (or delete it, fix the file and import again —
-    unchanged rows are found and left out). If you import a file again with
-    another **Dates are written** answer than before, first delete every
-    transaction the earlier import saved (and any later transaction entered
-    since that used those coins, which must be typed in again after), newest
-    first, as for #1141: a row whose date changes isn't known as the file's
-    row and would be added a second time.
+    transaction's time (or delete it and import again: first delete any
+    later transaction that used its coins, then that transaction, fix the
+    file and import it; unchanged rows are found and left out. Then enter
+    again any transaction you deleted that the file doesn't hold). If you
+    import a file again with a different **Dates are written** answer from
+    the earlier one, first delete every transaction the earlier import
+    saved, newest first, by #1141's steps below: a later transaction
+    entered since that used those coins is deleted first and typed in again
+    after the import, unless it is one of the file's own rows that you
+    typed in because the earlier import refused it (delete that one in any
+    case and don't type it in again: the import now brings it in). A row
+    whose date changes isn't known as the file's row and would be added a
+    second time.
 - **Saved exchange mappings no longer store an unasked number or date
   format** (#1142). Matching **Other exchange CSV (match its columns)**
   on a file whose values don't depend on how numbers or dates are
@@ -244,14 +328,16 @@ All notable changes to BitcoinTX are documented in this file.
     drops any custom mapping saved with an unset format; explicit
     mappings stay intact, no ledger data or tax figure is touched, and
     a dropped mapping only needs to be matched again.
-  - This was so since 2.0.0, for any tax year. Nothing already in a
-    ledger changes. **What to do:** if you saved a mapping in
+  - This was so since 2.0.0, for any tax year (`tax-figures`). Nothing
+    already in a ledger changes. **What to do:** if you saved a mapping in
     2.0.0–2.0.4 (leaving the two choices as preset on a file that
     didn't settle numbers or dates) and later imported a day-first or
     comma-decimal file with it, check those imported rows' dates and
     amounts; in 2.0.5, choose the saved mapping with a file to see and
     change its stored "Numbers are written" and "Dates are written"
-    choices.
+    choices. Before you import a file again with a changed **Dates are
+    written** answer, delete what its earlier import saved (#1147's entry
+    above says how).
   - For a script: `OwnMapping.decimal_comma` and `OwnMapping.day_first`
     now accept and default to `null`. When omitted or `null`, the
     importer reads the format from the file if unambiguous (for
@@ -297,9 +383,9 @@ All notable changes to BitcoinTX are documented in this file.
   and "Still to answer" names it. If every row of a file counts, match
   no Status column. A mapping you saved with a Status column and no
   status ticked asks the same the next time you use it. This was so
-  since 2.0.0, for any tax year. Nothing already in a ledger changes. If
-  you imported a file this way, look through that import's rows for any
-  the exchange never completed.
+  since 2.0.0, for any tax year (`tax-figures`). Nothing already in a
+  ledger changes. **What to do:** if you imported a file this way, look
+  through that import's rows for any the exchange never completed.
 - **River's Account activity file is refused, and the import says which
   file to download** (#1130). River offers three CSV downloads, and
   BitcoinTX reads Bitcoin activity. The Account activity file has that
@@ -392,6 +478,15 @@ All notable changes to BitcoinTX are documented in this file.
 
 ### Development
 
+- **Tests and docs for the StartOS package** (for #1132). Adds the
+  allowed-addresses helper tests with two bindings and the empty-list
+  case, tightens workflow and `SECURITY.md` conformance pins, adds `curl`
+  commands to `SEC-7b`, and lists the differences kept from Start9's
+  package template.
+- **Routine dependency updates** (for #1132, #1161, #1162). Bumps
+  `hypothesis` (`6.170.23` to `6.170.35`) and `uv` (`0.13.10` to
+  `0.13.13`) in `requirements-dev.txt` (#1161), and `lucide-react`
+  (`1.83.0` to `1.84.0`) in `frontend/` (#1162, replacing #1126).
 - **StartOS allowed-hosts helper hardening, single `BTCTX_HOST` reader,
   and wiring/421 test pins** (for #1132). Tightens
   `startos/startos/allowedHosts.ts` to replace all non-printable-ASCII
@@ -408,9 +503,9 @@ All notable changes to BitcoinTX are documented in this file.
   trailing spreads and post-literal `env` mutation in
   `startos/startos/main.ts`. For the app, which requests are answered or
   refused, stored data and tax figures are unchanged; for the package,
-  with no address list from StartOS it no longer stops and instead leaves
-  `BTCTX_ALLOWED_HOSTS` unset and logs that the address check is off, as
-  for an empty list.
+  with no address list from StartOS it no longer stops: it leaves
+  `BTCTX_ALLOWED_HOSTS` unset, as for an empty list, and logs that the
+  address check is off.
 - **Pre-gate follow-up to the VM test-login guide and gate scripts** (for
   #924). Clarifies in `docs/AGENT-TESTS.md` that the script sign-in's
   `tax-timezone/fill` call returns `"filled":true` at the first sign-in

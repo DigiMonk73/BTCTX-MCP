@@ -300,6 +300,32 @@ against the SHA-256 in Start9's release notes, and the test VM is updated to
 the newest StartOS the release supports. That update asks for the VM's
 StartOS password, so it is the owner's step.
 
+### Differences kept from Start9's package template
+
+`startos/` follows Start9's current package template (checked in
+`backend/tests/test_startos_conformance.py`), with five differences kept
+on purpose:
+
+- **No `.forgejo/workflows/`:** our mirror (`DigiMonk73/BTCTX-StartOS`) and
+  Start9's fork (`Start9-Community/BTCTX-StartOS`) live on GitHub, not
+  Forgejo.
+- **`.prettierignore`:** keeps the built `javascript/` folder,
+  `node_modules` and Markdown files out of `npm run format:check`.
+- **`package.json` scripts:** `lint` and `format:check`, which CI runs.
+  The template's `package.json` has no `scripts`.
+- **`startos/scripts/`:** our own `check-manifest.mjs` validator and
+  `signing-key.sh` helper. The template has no such folder.
+- **`startos/startos/sdk.ts`:** the comment line above `export const sdk`
+  is worded differently. The code is the template's.
+
+Not differences, though they can look like it: the workflows name `main`
+because the mirror and the fork use `main`, as Start9's guide asks of a
+package on `main`; `build.yml` and `pr-retarget.yml` pass no `DEV_KEY`,
+exactly as the template's own files do; and `SECURITY.md` gives a
+security-report email address above GitHub's private reporting form on
+`DigiMonk73/BTCTX-MCP` (the maintainer's repository, never Start9's
+fork), which is what Start9's `SECURITY.md` guidance asks.
+
 ## Bumping the SDK
 
 **When:** BitcoinTX follows Start9's newest start-sdk once the StartOS

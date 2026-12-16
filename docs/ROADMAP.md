@@ -4,9 +4,9 @@ Shipped work is in [CHANGELOG.md](CHANGELOG.md). This file lists the features
 and larger work coming next; specific to-dos and checks are GitHub issues
 (`AGENTS.md`, "Working through GitHub").
 
-## Now: 2.0.4
+## Now: 2.0.5
 
-BitcoinTX 2.0.4 is the current version, the fourth maintenance update of
+BitcoinTX 2.0.5 is the current version, the fifth maintenance update of
 2.0: each wallet, exchange and bank is an account of its own, each wallet
 and exchange with its own cost-basis lots. 2.0 is the final stable
 release, with no new features planned: what comes next is updates, bug
@@ -19,14 +19,10 @@ downloadable. No dates are promised.
 
 ## Soon
 
-- [ ] Styled dialogs instead of the browser's confirm boxes (deleting a
-      transaction, the CSV and exchange-file imports, Ledger Review's apply, Reset
-      Username & Password, logging out, the AI key), like the one for
-      Delete All and Create account (#256, in 1.2.9).
 - [ ] **2026 IRS forms** once the IRS publishes the final revision (the
       `irs-forms-watch` workflow opens an issue): `python scripts/irs_new_year.py 2026`.
-      Expected around Dec 2026–Jan 2027; planned for 2.0.5 (#949; the
-      owner, 2026-12-03).
+      Expected around Dec 2026–Jan 2027; planned for 2.0.6 (#949; the
+      owner, 2026-12-14).
 - [ ] **The AI connector follows the app's version** (after Start9's review):
       at start it reads BitcoinTX's version (`/api/health`) and, when it
       differs, restarts itself as `uvx btctx-mcp==<that version>`, so nobody

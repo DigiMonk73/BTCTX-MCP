@@ -405,13 +405,21 @@ def test_every_pull_request_to_start9_names_its_agents():
 
 
 def test_security_md_reports_privately_to_upstream_repo():
-    """Start9's project-structure.md § SECURITY.md: private reporting goes to
-    the maintainer's own repository (not Start9's fork), links upstream's
-    policy, and carries no template TODO comments or placeholders."""
+    """Start9's project-structure.md § SECURITY.md: private reporting names a
+    dedicated security-report email beside GitHub's private form on the
+    maintainer's own repository (not Start9's fork), links upstream's policy,
+    and carries no template TODO comments or placeholders."""
     text = read("SECURITY.md")
+    assert "## Reporting a vulnerability" in text
     assert "todo" not in text.lower()
-    assert "<!--" not in text and "{{name}}" not in text and "@" not in text
-    assert "https://github.com/DigiMonk73/BTCTX-MCP/security/advisories/new" in text
+    assert "<!--" not in text and "{{name}}" not in text
+    email_line = "- Email: `DigiMonk73@proton.me`"
+    form_url = "https://github.com/DigiMonk73/BTCTX-MCP/security/advisories/new"
+    assert email_line in text
+    assert re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+", text) == ["DigiMonk73@proton.me"]
+    assert form_url in text
+    assert text.index("## Reporting a vulnerability") < text.index(email_line) < text.index(form_url)
+    assert "never in a public issue, pull request or discussion" in " ".join(text.split())
     assert "https://github.com/DigiMonk73/BTCTX-MCP/blob/main/SECURITY.md" in text
     assert "Start9-Community/BTCTX-StartOS/security" not in text
 
@@ -430,18 +438,53 @@ def _yaml_without_comments(name: str) -> str:
 
 def test_startos_workflows_keep_main_branch_and_template_shape():
     """Start9's current package template builds draft pull requests and lets
-    reusable release workflows read vars directly while passing PACKAGES_TOKEN;
-    our mirror and fork keep 'main' as their default branch."""
+    reusable release workflows read vars directly while passing Start9's four
+    declared secrets; our mirror and fork keep 'main' as their default branch."""
     build = _yaml_without_comments(".github/workflows/build.yml")
     retarget = _yaml_without_comments(".github/workflows/pr-retarget.yml")
     release = _yaml_without_comments(".github/workflows/release.yml")
     tag_release = _yaml_without_comments(".github/workflows/tagAndRelease.yml")
     sync_next = _yaml_without_comments(".github/workflows/syncNext.yml")
 
+    expected_uses = {
+        "build.yml": (build, "Start9Labs/start-technologies/.github/workflows/build.yml@master"),
+        "pr-retarget.yml": (retarget, "Start9Labs/start-technologies/.github/workflows/build.yml@master"),
+        "release.yml": (release, "Start9Labs/start-technologies/.github/workflows/release.yml@master"),
+        "tagAndRelease.yml": (tag_release, "Start9Labs/start-technologies/.github/workflows/tagAndRelease.yml@master"),
+        "syncNext.yml": (sync_next, "Start9Labs/start-technologies/.github/workflows/syncNext.yml@master"),
+    }
+    for name, (wf, target) in expected_uses.items():
+        uses = re.findall(r"^\s*(?:-\s*)?uses\s*:\s*(\S+)\s*$", wf, re.M)
+        assert uses == [target], f"{name}: unexpected uses target {uses!r}"
+        assert re.search(r"^\s*(?:-\s*)?run\s*:", wf, re.M) is None, f"{name}: unexpected run step"
+        assert re.search(r"^\s*steps\s*:", wf, re.M) is None, f"{name}: unexpected steps block"
+        assert re.search(r"^\s*with\s*:", wf, re.M) is None, f"{name}: unexpected with block"
+        jobs_part = wf.split("\njobs:\n", 1)[1]
+        job_keys = re.findall(r"^  [A-Za-z0-9_-]+:(?:\s*(?:#.*)?)?$", jobs_part, re.M)
+        assert len(job_keys) == 1, f"{name}: expected 1 job, got {job_keys!r}"
+
     assert "draft" not in build and "ready_for_review" not in build
     assert re.search(r"^\s*if:\s*github\.event\.changes\.base\s*$", retarget, re.M)
+    for name, wf in (("build.yml", build), ("pr-retarget.yml", retarget), ("syncNext.yml", sync_next)):
+        assert "DEV_KEY" not in wf, f"{name}: must not mention DEV_KEY"
+        assert "secrets." not in wf, f"{name}: must not reference secrets"
+        assert re.search(r"^\s*secrets\s*:", wf, re.M) is None, f"{name}: must not pass secrets"
     for wf in (build, tag_release, sync_next):
         assert re.search(r"""branches:\s*\[\s*['"]main['"]\s*\]""", wf)
-    for wf in (release, tag_release):
-        assert re.search(r"^\s*with:\s*$", wf, re.M) is None
-        assert re.search(r"^\s*PACKAGES_TOKEN:\s*\$\{\{\s*secrets\.PACKAGES_TOKEN\s*\}\}\s*$", wf, re.M)
+
+    expected_secrets = {"DEV_KEY", "S3_ACCESS_KEY", "S3_SECRET_KEY", "PACKAGES_TOKEN"}
+    for name, wf in (("release.yml", release), ("tagAndRelease.yml", tag_release)):
+        compact = "\n".join(line for line in wf.splitlines() if line.strip())
+        match = re.search(r"^([ \t]*)secrets:\s*\n((?:\1[ \t]+\S.*\n?)+)", compact, re.M)
+        assert match, f"{name}: missing secrets block"
+        pairs = re.findall(r"^\s*([A-Z0-9_]+):\s*\$\{\{\s*secrets\.([A-Z0-9_]+)\s*\}\}\s*$", match.group(2), re.M)
+        non_empty = [line for line in match.group(2).splitlines() if line.strip()]
+        assert len(pairs) == len(non_empty), f"{name}: unexpected secret line in {match.group(2)!r}"
+        assert all(key == ref for key, ref in pairs), f"{name}: mismatched secret mapping {pairs!r}"
+        assert len(pairs) == len(expected_secrets) and {key for key, _ in pairs} == expected_secrets, (
+            f"{name}: unexpected secret set {pairs!r}"
+        )
+        all_secret_refs = re.findall(r"secrets\.([A-Z0-9_]+)", compact)
+        assert len(all_secret_refs) == len(expected_secrets) and set(all_secret_refs) == expected_secrets, (
+            f"{name}: unexpected secret references {all_secret_refs!r}"
+        )
