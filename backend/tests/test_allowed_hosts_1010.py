@@ -243,9 +243,52 @@ def test_startos_changes_the_words_never_which_names_are_answered(fresh_app, lis
     monkeypatch.setenv("BTCTX_HOST", host_env)
     for name in (*SERVED, *THIS_COMPUTER):
         assert asked_at(name).status_code == 200, name
-    for name in OTHER:
+    for name in (
+        *OTHER,
+        "other-server.local",
+        "other-server.local:8080",
+        "unlisted.onion",
+        "192.168.1.21:8080",
+        "10.0.3.9",
+        "[fe80::9]:8080",
+        "other.internal",
+        "xn--bcher-kva.example",
+        "other-server",
+    ):
         assert asked_at(name).status_code == 421, name
     assert "_is_startos" not in inspect.getsource(security_headers.AllowedHostsMiddleware._refuse)
+
+
+def test_is_startos_delegates_to_outbound_host(monkeypatch):
+    """BTCTX_HOST has one reader (outbound.host()); _is_startos() delegates to it."""
+    from backend.services import outbound
+
+    src = inspect.getsource(security_headers._is_startos)
+    assert "outbound.host()" in src and "os.environ" not in src
+    for env, expected in (
+        ({}, False),
+        ({"BTCTX_DESKTOP": "1"}, False),
+        ({"BTCTX_HOST": "startos"}, True),
+        ({"BTCTX_HOST": " StartOS "}, True),
+        ({"BTCTX_HOST": "startos", "BTCTX_DESKTOP": "1"}, True),
+        ({"BTCTX_HOST": "server"}, False),
+        ({"BTCTX_HOST": "mac"}, False),
+        ({"BTCTX_HOST": "somewhere", "BTCTX_DESKTOP": "1"}, False),
+        ({"BTCTX_HOST": "startos2"}, False),
+        ({"BTCTX_HOST": "not-startos"}, False),
+        ({"BTCTX_HOST": "start os"}, False),
+    ):
+        monkeypatch.delenv("BTCTX_HOST", raising=False)
+        monkeypatch.delenv("BTCTX_DESKTOP", raising=False)
+        for k, v in env.items():
+            monkeypatch.setenv(k, v)
+        assert security_headers._is_startos() is expected, env
+        assert (outbound.host() == "startos") is expected, env
+
+    monkeypatch.setattr(outbound, "host", lambda: "startos")
+    assert security_headers._is_startos() is True
+    monkeypatch.setattr(outbound, "host", lambda: "server")
+    assert security_headers._is_startos() is False
 
 
 @pytest.mark.parametrize("host_env", ["startos", " StartOS "])

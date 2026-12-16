@@ -10,7 +10,7 @@ export const ADMIN_USERNAME = 'admin'
 export const appEnv = {
   DATABASE_FILE: '/data/btctx.db',
   LOG_LEVEL: 'INFO',
-  // Where BitcoinTX runs: its words name StartOS's action (#145)
+  // Where BitcoinTX runs: words and start-up log detail only (#145)
   BTCTX_HOST: 'startos',
 }
 

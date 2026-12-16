@@ -21,20 +21,28 @@ export type HostForAllowedHosts = {
 
 // Always allowed by backend/security_headers.py (LOCAL_NAMES), so they are
 // omitted here: a host with only loopback addresses leaves the setting unset
-// until its real addresses arrive, and the startup log doesn't list them twice.
+// until its real addresses arrive, and on StartOS the app's start-up line
+// counts the other addresses only.
 const LOCAL_NAMES = new Set(['127.0.0.1', 'localhost', '[::1]'])
+// The host watcher re-runs whenever StartOS updates addresses and this set
+// lives for the lifetime of the package process, so cap both entry count and
+// length to keep warnings bounded in memory and logs.
 const MAX_LOGGED_DROPPED = 64
 const MAX_LOGGED_CHARS = 60
 const loggedDroppedHosts = new Set<string>()
 
 function logDroppedHostnameOnce(trimmed: string): void {
-  const shown = trimmed.includes('@')
-    ? 'a value with "@" in it'
-    : JSON.stringify(
-        trimmed.length > MAX_LOGGED_CHARS
-          ? `${trimmed.slice(0, MAX_LOGGED_CHARS)}…`
-          : trimmed,
-      )
+  let shown: string
+  if (trimmed.includes('@')) {
+    shown = 'a value with "@" in it'
+  } else {
+    const safe = trimmed.replace(/[^\x20-\x7e]/g, '?')
+    shown = JSON.stringify(
+      safe.length > MAX_LOGGED_CHARS
+        ? `${safe.slice(0, MAX_LOGGED_CHARS)}…`
+        : safe,
+    )
+  }
   if (
     loggedDroppedHosts.has(shown) ||
     loggedDroppedHosts.size >= MAX_LOGGED_DROPPED
@@ -123,11 +131,19 @@ export function allowedHostsFromHost(
 /**
  * Builds the BTCTX_ALLOWED_HOSTS env fragment for the service subcontainer:
  * returns { BTCTX_ALLOWED_HOSTS } when non-empty, or {} so an empty list
- * leaves the setting unset.
+ * leaves the setting unset. A value that is no string (the SDK's const()
+ * resolves undefined once its context has been left) is no list at all:
+ * the setting stays unset without throwing, and the log says so.
  */
 export function allowedHostsEnv(
-  allowedHosts: string,
+  allowedHosts: string | undefined,
 ): { BTCTX_ALLOWED_HOSTS: string } | Record<string, never> {
+  if (typeof allowedHosts !== 'string') {
+    console.warn(
+      'BTCTX_ALLOWED_HOSTS: no address list from StartOS: the address check is off',
+    )
+    return {}
+  }
   const value = allowedHosts.trim()
   return value ? { BTCTX_ALLOWED_HOSTS: value } : {}
 }
