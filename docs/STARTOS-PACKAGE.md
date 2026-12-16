@@ -303,7 +303,7 @@ StartOS password, so it is the owner's step.
 ### Differences kept from Start9's package template
 
 `startos/` follows Start9's current package template (checked in
-`backend/tests/test_startos_conformance.py`), with four differences kept
+`backend/tests/test_startos_conformance.py`), with five differences kept
 on purpose:
 
 - **No `.forgejo/workflows/`:** our mirror (`DigiMonk73/BTCTX-StartOS`) and
@@ -311,6 +311,8 @@ on purpose:
   Forgejo.
 - **`.prettierignore`:** keeps the built `javascript/` folder,
   `node_modules` and Markdown files out of `npm run format:check`.
+- **`package.json` scripts:** `lint` and `format:check`, which CI runs.
+  The template's `package.json` has no `scripts`.
 - **`startos/scripts/`:** our own `check-manifest.mjs` validator and
   `signing-key.sh` helper. The template has no such folder.
 - **`startos/startos/sdk.ts`:** the comment line above `export const sdk`

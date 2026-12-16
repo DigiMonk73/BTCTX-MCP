@@ -286,8 +286,11 @@ says what to do; #1075), as in 2.0.4.
     again any transaction you deleted that the file doesn't hold). If you
     import a file again with a different **Dates are written** answer from
     the earlier one, first delete every transaction the earlier import
-    saved (and any later transaction entered since that used those coins,
-    which must be typed in again after), newest first, as for #1141: a row
+    saved, newest first, by #1141's steps below: a later transaction
+    entered since that used those coins is deleted first and typed in again
+    after the import, unless it is one of the file's own rows that you
+    typed in because the earlier import refused it (delete that one in any
+    case and don't type it in again: the import now brings it in). A row
     whose date changes isn't known as the file's row and would be added a
     second time.
 - **Saved exchange mappings no longer store an unasked number or date
@@ -332,7 +335,9 @@ says what to do; #1075), as in 2.0.4.
     comma-decimal file with it, check those imported rows' dates and
     amounts; in 2.0.5, choose the saved mapping with a file to see and
     change its stored "Numbers are written" and "Dates are written"
-    choices.
+    choices. Before you import a file again with a changed **Dates are
+    written** answer, delete what its earlier import saved (#1147's entry
+    above says how).
   - For a script: `OwnMapping.decimal_comma` and `OwnMapping.day_first`
     now accept and default to `null`. When omitted or `null`, the
     importer reads the format from the file if unambiguous (for
