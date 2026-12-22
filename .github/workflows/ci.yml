@@ -540,7 +540,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements-dev.txt
-      - run: pip-audit --disable-pip -r backend/requirements.txt -r desktop/requirements.txt -r .github/release-tools/requirements.txt
+      # Temporary exception for unpatched pillow==13.0.0 (docs/MAINTENANCE.md, "Audit scope"; #1194).
+      - run: pip-audit --disable-pip --ignore-vuln CVE-2026-137940 -r backend/requirements.txt -r desktop/requirements.txt -r .github/release-tools/requirements.txt
       - run: pip-audit -r requirements-dev.txt
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -559,7 +560,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements-dev.txt
-      - run: pip-audit --disable-pip -r backend/requirements.txt -r desktop/requirements.txt
+      # Temporary exception for unpatched pillow==13.0.0 (docs/MAINTENANCE.md, "Audit scope"; #1194).
+      - run: pip-audit --disable-pip --ignore-vuln CVE-2026-137940 -r backend/requirements.txt -r desktop/requirements.txt
 
   macos-app:
     name: macOS app build + launch check
