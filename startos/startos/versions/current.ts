@@ -6,10 +6,10 @@ const CHANGELOG =
 /**
  * 2.0.5:0, the fifth maintenance update of 2.0. 2.0.3:0 carries a migration
  * (the Recalculate Ledger task), so it keeps its own file, v2.0.3_0.ts, while
- * 2.0.4:0 had no migration and is replaced in place here (Start9's versions.md,
+ * 2.0.4:1 had no migration and is replaced in place here (Start9's versions.md,
  * "When to Create a New Version File"), with no migration of its own: nothing
  * 2.0.5 changes reaches a saved figure through a recalculation. The notes cover
- * what changed since 2.0.4:0, which the community registry serves: what to do
+ * what changed since 2.0.4:1, which the community registry serves: what to do
  * after updating, the 2026 IRS draft forms, the Web UI address list and
  * automatic restart, the exchange-import changes, each tax-figures fix with
  * what the user saw, which tax years and what to do, the other fixes and the

@@ -478,6 +478,15 @@ says what to do; #1075), as in 2.0.4.
 
 ### Development
 
+- **Start9's 2026-12-17 fork revision (`2.0.4:1`) taken back into
+  `develop`** (#1192, #1193). Records Start9's `1ea2c2ea` commit in
+  `scripts/start9-taken` and takes its 26 `startos/package-lock.json`
+  updates verbatim (refreshing the `mempool-startos`, `tor-startos` and
+  `cln-startos` sibling pins with zero bundled sibling-module changes,
+  updating `xml-naming` to `0.3.1` and `semver` to `7.8.6` to close its
+  moderate advisory, and updating dev/lint tooling; `npm audit` reports
+  0 vulnerabilities). BitcoinTX itself, its stored ledger and tax
+  figures are unchanged.
 - **Tests and docs for the StartOS package** (for #1132). Adds the
   allowed-addresses helper tests with two bindings and the empty-list
   case, tightens workflow and `SECURITY.md` conformance pins, adds `curl`
