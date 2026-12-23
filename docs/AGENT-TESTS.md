@@ -435,8 +435,8 @@ repository's `.venv` and the frontend's Playwright (`cd frontend && npm ci
   (`before-backup.json`, `after-restore.json`, `BAK-3-figures.txt`), the
   browser's own confirms (`dialogs.json`) and the server's log.
 - On 2.0.5's image BAK-3, SEC-8 and END-2 read FAIL in this script: it doesn't
-  answer 2.0.5's own dialogs yet. Until #1189 merges, run it with that issue's
-  patch.
+  answer 2.0.5's own dialogs yet. Until the change for #1189 merges, run it
+  with that issue's patch.
 - Its container and volume are removed at the end.
 
 Build the image at `$SHA` (`git archive $SHA | docker build -t

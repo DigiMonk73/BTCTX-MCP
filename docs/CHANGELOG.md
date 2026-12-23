@@ -4,7 +4,7 @@ All notable changes to BitcoinTX are documented in this file.
 
 ## [Unreleased]
 
-## [v2.0.5] - 2026-12-16 - A maintenance update: exchange-import fixes, StartOS 0.4.3, and styled dialogs
+## [v2.0.5] - 2026-12-23 - A maintenance update: exchange-import fixes, StartOS 0.4.3, and styled dialogs
 
 **In short.** 2.0.5 is the fifth maintenance update of 2.0, shipped ahead
 of the final 2026 IRS forms (now planned for 2.0.6 once the IRS publishes
@@ -458,15 +458,18 @@ says what to do; #1075), as in 2.0.4.
   don't enter it again. In the import's preview you can choose again a
   row's type where it has a choice, a deposit's source and value, a
   withdrawal's purpose, a transfer's bitcoin fee and the account a buy
-  was paid from. A buy's cost or fee, a sale's proceeds or fee, a date
-  originally acquired or a broker form that you had changed by hand are
-  changed again on the transaction, after the import. Don't import the
-  file again before its rows are deleted: a swapped row isn't known as
-  the file's row (a row is known by its kind, amount and minute), and
-  would be added a second time. If your file really does write
-  its dates year/day/month, its rows were read right: leave them as they
-  are, and don't import that file, or a newer export from that exchange,
-  again: BitcoinTX no longer reads dates written that way.
+  was paid from. Anything else you had changed by hand is changed again
+  on the transaction, after the import: a buy's cost or fee, a sale's
+  proceeds or fee, a bitcoin fee's dollar value, the value of a gift, a
+  donation or lost coins, a date originally acquired, a broker form, or
+  the coins you had chosen for a row that moves bitcoin out of your
+  wallet. Don't import the file again before its rows are deleted: a
+  swapped row isn't known as the file's row (a row is known by its kind,
+  amount and minute), and would be added a second time. If your file
+  really does write its dates year/day/month, its rows were read right:
+  leave them as they are, and don't import that file, or a newer export
+  from that exchange, again: BitcoinTX no longer reads dates written
+  that way.
 - **The Dashboard no longer waits forever for the average cost** (#1133).
   When the server couldn't give Avg. Cost per BTC, Portfolio Overview
   showed "Loading..." for good. It now says "Couldn't load: reload the
@@ -478,6 +481,20 @@ says what to do; #1075), as in 2.0.4.
 
 ### Development
 
+- **Temporary dependency-audit exceptions for Pillow and `pypdf`**
+  (#1195; tracked for removal in 2.0.6 under #1194 and #1065). Adds
+  temporary `--ignore-vuln` flags to `pip-audit` for `pillow==13.0.0`
+  (`CVE-2026-137940` / `GHSA-rr9w-vmjp-9cg9`, `PIL.ImageMath` crash with
+  no fixed PyPI release yet; unreachable because neither BitcoinTX nor
+  `reportlab` uses `PIL.ImageMath` and BitcoinTX accepts no images) and
+  for `pypdf==7.1.1`'s nine published crafted-PDF memory-usage
+  advisories (`GHSA-vxwm-8m4v-3m2w` / `CVE-2026-150312` and its eight
+  siblings, fixed across 7.2.0–7.4.2; no route takes a PDF upload, and
+  `pypdf` stays on `7.1.1` for 2.0.5 because 7.2.0–7.4.2 merge adjacent
+  lines in our report check tools). Documents both in `docs/MAINTENANCE.md`
+  ("Audit scope") and pins the exact versions, importers and ignore
+  lists in `backend/tests/test_audit_scope_1069.py`. Neither changes
+  BitcoinTX or any tax figure.
 - **Start9's 2026-12-17 fork revision (`2.0.4:1`) taken back into
   `develop`** (#1192, #1193). Records Start9's `1ea2c2ea` commit in
   `scripts/start9-taken` and takes its 26 `startos/package-lock.json`

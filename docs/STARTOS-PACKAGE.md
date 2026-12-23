@@ -467,7 +467,7 @@ Taking an SDK before its four weeks instead is the owner's to decide, as
 for 4.1.0 and 5.0.1.
 
 The cases so far, on start-sdk 4.1.0 (all four open advisories below were
-closed by moving to start-sdk 5.0.1; see end of list):
+closed by moving to start-sdk 5.0.1; see "Closed on start-sdk 5.0.1" below):
 
 - **minimatch, under the SDK's lint tools** (2026-11-29;
   GHSA-g3hv-75wg-m249, a slowdown on crafted patterns). Not in the bundle: `npm ls minimatch`
