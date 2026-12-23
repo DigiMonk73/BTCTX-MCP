@@ -450,9 +450,9 @@ longer accepts it for AI access. (1) In **Settings → Connect an AI
 Assistant**, turn on AI access and create an AI key; (2) in your AI app's
 settings, replace `BTCTX_PASSWORD` (and `BTCTX_USERNAME`) with `BTCTX_AI_KEY`
 set to that key, and delete the password; (3) change your BitcoinTX password
-(Settings → Account → Reset Username & Password), or on StartOS run **Set Login
-Credentials**, because the old one sat in that file. Mac app users: nothing
-to do.
+(Settings → Account → Reset Username & Password), or on StartOS stop BitcoinTX
+and run **Set Login Credentials**, because the old one sat in that file. Mac app
+users: nothing to do.
 
 ## Upgrading
 

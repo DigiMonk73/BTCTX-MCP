@@ -58,9 +58,9 @@ This is the sample file BitcoinTX offers to anyone starting with a CSV.
    (CSV)**, press **Template** and save the file.
 2. Choose that file with the file button beside **Preview**, then press
    **Preview**.
-3. Check the preview, press its Import button, and press **OK** when your
-   browser asks you to confirm. Then read the lines under **Portfolio Overview**
-   on the **Dashboard**.
+3. Check the preview, press its Import button, and press **Import** in the
+   **Import transactions?** dialog. Then read the lines under **Portfolio
+   Overview** on the **Dashboard**.
 
 <!-- begin template -->
 - **The preview:** "22 valid / 22 total rows", with no errors and 1 warning:
@@ -91,9 +91,9 @@ Then, for each file below:
    a row is left out or needs a look: each one here is meant to be there. Its
    "Row" is that line of the file. For a file with earlier years' rows, a note
    also says BitcoinTX will show what changes and ask before it imports them.
-4. Press the button that says **Import … Transaction(s)**, and **OK** when your
-   browser asks you to confirm. If BitcoinTX then asks about earlier tax years,
-   press **Save anyway (a copy is made first)**.
+4. Press the button that says **Import … Transaction(s)**, and **Import** in
+   the **Import transactions?** dialog. If BitcoinTX then asks about earlier tax
+   years, press **Save anyway (a copy is made first)**.
 5. Check **Portfolio Overview** on the **Dashboard**, as in Part 1. A line the
    list doesn't name should read zero. A bank below zero is right: these files
    don't list the dollars that first came in.
@@ -158,7 +158,8 @@ Overseas the same.
 - **The button:** "Import 213 Transactions".
 <!-- end reference-preview -->
 
-5. Press the Import button, and **OK** when your browser asks you to confirm.
+5. Press the Import button, and **Import** in the **Import transactions?**
+   dialog.
 
 ### Hide one, and try a rename
 
