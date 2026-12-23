@@ -186,7 +186,7 @@ isn't ready for this walk.
 |---|---|
 | Release candidate | the `develop` commit that bumps `VERSION` to the new version (call it `X.Y.Z`, the commit `$SHA`) |
 | `btctx_x86_64.s9pk` | that commit's CI run, artifact `btctx-s9pk-x86_64` (`gh run download <run id> -n btctx-s9pk-x86_64`) |
-| Previous release's `btctx.s9pk` | the latest release on https://github.com/DigiMonk73/BTCTX-MCP/releases (Track B) |
+| Previous release's `btctx.s9pk` | the latest release on https://github.com/DigiMonk73/BTCTX-MCP/releases (Track B; if Start9 published a newer package revision on its registries between releases, such as `2.0.4:1`, install that revision from Start9's registry instead) |
 | Mac app | the same CI run, artifact `BitcoinTX-macOS` (Track C); for a pre-release `BitcoinTX-Preview-macOS`, holding `BitcoinTX Preview.app` |
 | MCP connector | not on PyPI until the release, so run it from the commit: `uvx --from "git+https://github.com/DigiMonk73/BTCTX-MCP@$SHA#subdirectory=mcp_server" btctx-mcp` |
 | The last 1.x release (2.0 and its pre-releases: Track B, AI-15, AI-16, MAC-UPG, WAY; a 2.0.x release's pass from 1.x, below) | v1.2.10 (or a later 1.x, if one comes out first; the steps name 1.2.10) on https://github.com/DigiMonk73/BTCTX-MCP/releases: its `btctx.s9pk` and `BitcoinTX-macOS.zip`; its Docker image `ghcr.io/digimonk73/btctx-mcp:v1.2.10`; its connector `uvx btctx-mcp==1.2.10` |
@@ -202,7 +202,9 @@ GitHub marks "Latest" is still a 1.x while 2.0 is in pre-releases, and is
 
 **A 2.0.x maintenance release** (2.0.1 on; the maintenance lead,
 2026-11-06) runs Tracks A, B, C and REF. Its Track B starts from the
-previous 2.0 release (GitHub's "Latest"). Since a 1.x install updates
+previous 2.0 release (GitHub's "Latest", or a newer package revision Start9
+published on its registries in between, such as `2.0.4:1`). Since a 1.x
+install updates
 straight to the new version, a second pass then starts from the last 1.x
 (1.2.10): UPG-1 (with a tab left logged in on Transactions, for UPG-2b;
 no `golden-1x.btx` or StartOS backup), UPG-2, UPG-2b and UPG-3's 1.x
@@ -223,15 +225,15 @@ names the release walk's corrections.
 
 - **StartOS VM** (x86_64, 4 GB RAM or more, a second virtual disk for
   StartOS backups: BAK-5, UPG-5b, WAY, BETA-1), on StartOS 0.4.3 or later:
-  from 2.0.5 (start-sdk 5.0.1) the package is offered to nothing older,
-  though a 0.4.2 server still accepts a sideload. Earlier 2.0 packages
-  needed older StartOS versions (2.0.3–2.0.4, start-sdk 4.1.0, #965, on
-  0.4.2 or later; 2.0.2, start-sdk 4.0.0, on 0.4.1 or later). Finish StartOS setup, then
-  snapshot it as `clean`. Tracks A and B each start from `clean`. A
-  StartOS backup and its restore ask for the VM's StartOS password: the
-  person who set up the VM types it (an agent never stores it); without
-  them, mark those steps BLOCKED. BAK-5 and UPG-5b run only when the
-  release changes the backup path (What stays by hand).
+  from 2.0.4:1 (start-sdk 5.0.1) the package is offered to nothing older,
+  though a 0.4.2 server still accepts a sideload. Earlier 2.0 packages ran
+  on older StartOS versions too (2.0.3–2.0.4:0, start-sdk 4.1.0, #965, on
+  0.4.2 or later; 2.0.2, start-sdk 4.0.0, on 0.4.1 or later). Finish
+  StartOS setup, then snapshot it as `clean`. Tracks A and B each start
+  from `clean`. A StartOS backup and its restore ask for the VM's StartOS
+  password: the person who set up the VM types it (an agent never stores
+  it); without them, mark those steps BLOCKED. BAK-5 and UPG-5b run only
+  when the release changes the backup path (What stays by hand).
 - **Optional services on the VM:** Tor (PRC-3, PRC-3b). Mempool (PRC-4) needs a
   synced Bitcoin node, so skip it unless the VM has one.
 - **Your browser runs in `America/New_York`.** The transaction form reads
@@ -338,6 +340,16 @@ another's: one question for the file), and, with the AI key, `add_transactions`,
 tool again with (`update_transaction` also takes it as `confirm_move`). PYW checks the
 dialog's own rules.
 
+From 2.0.5 every other yes/no question is BitcoinTX's own dialog too, never the
+browser's (#1135). "The confirm" below is that dialog: a title (**Log out?**,
+**Delete transaction?**, **Import transactions?**, **Reset credentials?**,
+**New AI key?**, **Revoke AI key?**, **Reset AI key?**, **Apply hourly
+prices?**, **Delete mapping?**), **Cancel** focused, and one button that does
+it (**Log out**, **Delete**, **Import**, **Continue**, **New key**, **Revoke
+key**, **Reset key**, **Apply**). A click on a dialog's button in its first
+half second is ignored, the past-year dialog's **Save anyway** and **Delete
+anyway** included: wait a moment after a dialog opens, then click.
+
 In the form, an account picker starts blank whenever more than one
 account fits, and names accounts as Settings does (`Bank`, `Wallet`,
 `Exchange USD`, `Exchange BTC`); with one exchange, a Buy has no
@@ -422,6 +434,9 @@ repository's `.venv` and the frontend's Playwright (`cd frontend && npm ci
   BAK-2's `bitcoin_backup.btx`, BAK-3's figures before and after
   (`before-backup.json`, `after-restore.json`, `BAK-3-figures.txt`), the
   browser's own confirms (`dialogs.json`) and the server's log.
+- On 2.0.5's image BAK-3, SEC-8 and END-2 read FAIL in this script: it doesn't
+  answer 2.0.5's own dialogs yet. Until the change for #1189 merges, run it
+  with that issue's patch.
 - Its container and volume are removed at the end.
 
 Build the image at `$SHA` (`git archive $SHA | docker build -t
@@ -1765,7 +1780,9 @@ recorded BLOCKED on the VM (rules 2 and 3), never PASS.
 - **SEC-7** While using the app, record the browser's network requests
   (Playwright `page.on("request")` or devtools). Expect: every request goes
   to `$URL`'s own origin, with no fonts, CDNs or analytics.
-- **SEC-7b** Allowed hosts on StartOS (from 2.0.5):
+- **SEC-7b** Allowed hosts on StartOS (from 2.0.5; **StartOS VM only**,
+  never on Docker or `127.0.0.1`; run from the test machine against
+  `$URL`):
   - Check BitcoinTX's service log at start-up. Expect a
     `BTCTX_ALLOWED_HOSTS: BitcoinTX answers only at N enabled StartOS
     addresses (plus 127.0.0.1, localhost and [::1])` line (`address` when
@@ -1774,20 +1791,21 @@ recorded BLOCKED on the VM (rules 2 and 3), never PASS.
     BitcoinTX's **Interfaces > Web UI** tab (a name on multiple ports or
     schemes counts once, and `127.0.0.1`, `localhost` and `[::1]` aren't
     counted). Note `N`.
-  - Send `GET /api/health` carrying an enabled address from **Interfaces >
-    Web UI** as the `Host` header. Expect: `200`.
-  - Send `GET /api/health` carrying an unlisted name (for example
-    `unlisted.example`) as the `Host` header. Expect: `421` with
-    `Refused: BitcoinTX isn't served at …` pointing to **Interfaces > Web
-    UI** in StartOS (`enable or add that address`, not
-    `BTCTX_ALLOWED_HOSTS`).
-  - Add a temporary private domain on BitcoinTX's **Web UI** interface in
-    StartOS, wait for the service to restart on its own (no manual
-    restart), check that the new start-up log line reports `N + 1`, and
-    send `GET /api/health` with that domain as `Host`. Expect: `200`.
-    Remove the temporary domain, wait for the automatic restart, check
-    that the start-up log line returns to `N`, and repeat the request.
-    Expect: `421`.
+  - Send `curl --cacert ca.crt -sS -i "$URL/api/health"` (carrying `$URL`'s
+    enabled address from **Interfaces > Web UI** as `Host`). Expect: `200`.
+  - Send `curl --cacert ca.crt -sS -i -H 'Host: unlisted.example'
+    "$URL/api/health"`. Expect: `421` with `Refused: BitcoinTX isn't served
+    at …` pointing to **Interfaces > Web UI** in StartOS (`enable or add
+    that address`, not `BTCTX_ALLOWED_HOSTS`). Check the body, not only
+    the status: the words are BitcoinTX's own.
+  - Add a temporary private domain (for example `btctx-check.lan`) on
+    BitcoinTX's **Interfaces > Web UI** tab in StartOS, wait for the
+    service to restart on its own (no manual restart), check that the new
+    start-up log line reports `N + 1`, and send `curl --cacert ca.crt -sS
+    -i -H 'Host: btctx-check.lan' "$URL/api/health"`. Expect: `200`. Remove
+    the temporary domain, wait for the automatic restart, check that the
+    start-up log line returns to `N`, and repeat the same command. Expect:
+    `421` with `Refused: BitcoinTX isn't served at …`.
 - **SEC-8** Password rules (Settings, open **Account**: Reset Username &
   Password). Open a second browser session (a new profile or incognito)
   logged in as well. Then:

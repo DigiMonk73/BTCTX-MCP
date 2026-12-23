@@ -584,8 +584,9 @@ figure Form 8949 needs, for your tax professional or tax software.
   "Still to answer: …" names what's left, and **Preview** stays off
   until it's empty. **Save this mapping**, under a
   name, puts it in the list for next time; you can preview without saving.
-  A saved mapping reads its files by the answers it was saved with, and
-  shows how it takes numbers and dates to be written, for you to change.
+  A saved mapping reads its files by the answers it was saved with. If it
+  holds an answer on how numbers or dates are written, it shows it, for you
+  to change; if not, BitcoinTX asks when a file leaves it unclear.
   - River offers more than one CSV: BitcoinTX reads **Bitcoin activity**.
     On river.com (the website, not the app), open Documents, make a custom
     statement, and choose Document type: Bitcoin activity, covering all of

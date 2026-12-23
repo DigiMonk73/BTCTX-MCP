@@ -118,10 +118,8 @@ here names it by its tag alone (#1009; the owner's choice, 2026-11-29).
     changes the manifest (it would start a build on the mirror), and a
     digest Start9 took off for a version stays off for it.
 
-  The mirror got 2.0.3 before this existed, so its first digest comes
-  with 2.0.4. Until then no sync is docs-only either:
-  `startos/scripts/check-manifest.mjs` changed with this and waits for
-  that release like any code.
+  The mirror got 2.0.3 before this existed, so its first digest came
+  with 2.0.4.
 - **When it can't.** The registry out of reach after three tries, the
   image not published, a list without both architectures, another digest
   than the mirror has, a manifest without its one `dockerTag`: the sync
@@ -142,7 +140,7 @@ here names it by its tag alone (#1009; the owner's choice, 2026-11-29).
 - **Tried, 2026-11-29:** with the line for v2.0.3, start-cli 2.8.0 packed
   both architectures, from the registry's image and not from a local
   image under the same tag; with one character of the digest changed, the
-  pack failed and made no package. Start9's own build of such a line is
+  pack failed and made no package. Start9's own build of such a line was
   first seen at 2.0.4.
 
 ## After Start9 forks the mirror
@@ -300,6 +298,32 @@ against the SHA-256 in Start9's release notes, and the test VM is updated to
 the newest StartOS the release supports. That update asks for the VM's
 StartOS password, so it is the owner's step.
 
+### Differences kept from Start9's package template
+
+`startos/` follows Start9's current package template (checked in
+`backend/tests/test_startos_conformance.py`), with five differences kept
+on purpose:
+
+- **No `.forgejo/workflows/`:** our mirror (`DigiMonk73/BTCTX-StartOS`) and
+  Start9's fork (`Start9-Community/BTCTX-StartOS`) live on GitHub, not
+  Forgejo.
+- **`.prettierignore`:** keeps the built `javascript/` folder,
+  `node_modules` and Markdown files out of `npm run format:check`.
+- **`package.json` scripts:** `lint` and `format:check`, which CI runs.
+  The template's `package.json` has no `scripts`.
+- **`startos/scripts/`:** our own `check-manifest.mjs` validator and
+  `signing-key.sh` helper. The template has no such folder.
+- **`startos/startos/sdk.ts`:** the comment line above `export const sdk`
+  is worded differently. The code is the template's.
+
+Not differences, though they can look like it: the workflows name `main`
+because the mirror and the fork use `main`, as Start9's guide asks of a
+package on `main`; `build.yml` and `pr-retarget.yml` pass no `DEV_KEY`,
+exactly as the template's own files do; and `SECURITY.md` gives a
+security-report email address above GitHub's private reporting form on
+`DigiMonk73/BTCTX-MCP` (the maintainer's repository, never Start9's
+fork), which is what Start9's `SECURITY.md` guidance asks.
+
 ## Bumping the SDK
 
 **When:** BitcoinTX follows Start9's newest start-sdk once the StartOS
@@ -443,7 +467,7 @@ Taking an SDK before its four weeks instead is the owner's to decide, as
 for 4.1.0 and 5.0.1.
 
 The cases so far, on start-sdk 4.1.0 (all four open advisories below were
-closed by moving to start-sdk 5.0.1; see end of list):
+closed by moving to start-sdk 5.0.1; see "Closed on start-sdk 5.0.1" below):
 
 - **minimatch, under the SDK's lint tools** (2026-11-29;
   GHSA-g3hv-75wg-m249, a slowdown on crafted patterns). Not in the bundle: `npm ls minimatch`
@@ -490,10 +514,18 @@ closed by moving to start-sdk 5.0.1; see end of list):
   tools (`acorn`, `brace-expansion`, `js-yaml`, `flatted`, `semver`,
   `regexpp`, `@types/estree`, `ignore`) stayed at 4.1.0's pins; `xml-naming`
   0.3.0 (in the bundle under `fast-xml-parser`; the package parses no XML)
-  also stayed at 4.1.0's pin (take 0.3.1 with the next lockfile change).
+  also stayed at 4.1.0's pin (0.3.1 came with Start9's lockfile, #1193).
   Every added or moved module was checked against its prior tarball (no
   install scripts, no network/process/eval calls), and `npm audit` reports 0
   vulnerabilities.
+- **Start9's 2026-12-17 fork revision (`2.0.4:1`, taken back in #1193):**
+  recorded Start9's `1ea2c2ea` commit in `scripts/start9-taken` and took
+  its 26 `startos/package-lock.json` updates verbatim (refreshing the
+  `mempool-startos`, `tor-startos` and `cln-startos` sibling pins with
+  zero bundled sibling-module changes, updating `xml-naming` to `0.3.1`
+  and `semver` to `7.8.6` to close its moderate advisory, and updating
+  dev/lint tooling; no install scripts; `npm audit` reports 0
+  vulnerabilities).
 
 ## Building locally
 

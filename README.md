@@ -196,7 +196,7 @@ of 2024, for a tax professional to compare with yours.
 
 ## Versions
 
-BitcoinTX 2.0.4 is the current version, a maintenance update of 2.0.
+BitcoinTX 2.0.5 is the current version, a maintenance update of 2.0.
 2.0 added multiple wallets, exchanges and bank accounts, each wallet and
 exchange with its own cost-basis lots
 ([#251](https://github.com/DigiMonk73/BTCTX-MCP/issues/251)). A release
@@ -221,8 +221,8 @@ marked **Pre-release**, and 2.0 replaces them:
   its `bitcointx-preview` entry from your AI app.
 - **StartOS:** 2.0 updates a pre-release in place. The StartOS backup you
   made under 1.x still takes you back to 1.x.
-- **Docker:** start `:v2.0.4` on the same volume.
-- **An AI:** set your AI app to `btctx-mcp==2.0.4`, and replace a
+- **Docker:** start `:v2.0.5` on the same volume.
+- **An AI:** set your AI app to `btctx-mcp==2.0.5`, and replace a
   `bitcointx-preview` entry for a server you've updated with what Settings →
   Connect an AI Assistant gives now.
 
@@ -450,9 +450,9 @@ longer accepts it for AI access. (1) In **Settings → Connect an AI
 Assistant**, turn on AI access and create an AI key; (2) in your AI app's
 settings, replace `BTCTX_PASSWORD` (and `BTCTX_USERNAME`) with `BTCTX_AI_KEY`
 set to that key, and delete the password; (3) change your BitcoinTX password
-(Settings → Account → Reset Username & Password), or on StartOS run **Set Login
-Credentials**, because the old one sat in that file. Mac app users: nothing
-to do.
+(Settings → Account → Reset Username & Password), or on StartOS stop BitcoinTX
+and run **Set Login Credentials**, because the old one sat in that file. Mac app
+users: nothing to do.
 
 ## Upgrading
 

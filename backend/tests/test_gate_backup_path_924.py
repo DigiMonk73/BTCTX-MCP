@@ -487,7 +487,7 @@ def test_which_lines_could_read_the_version_or_the_image_tag():
         "main.ts": ["/** GET /api/health: 200 only when the database answers at the current schema. */"],
         "manifest/index.ts": ["dockerTag: 'ghcr.io/digimonk73/btctx-mcp:v" + (ROOT / "VERSION").read_text().strip() + "',"],
         "versions/index.ts": ["import { current } from './current'",
-                              "* installed version (0.3.x through 2.0.3:0) reaches `current` through them.",
+                              "* installed version (0.3.x through 2.0.4:1) reaches `current` through them.",
                               "export const versionGraph = VersionGraph.of({", "current,"],
     }
 
