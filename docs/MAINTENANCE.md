@@ -379,13 +379,43 @@ take the update in a normal pull request with all the checks, remove its
 
 ### Audit scope
 
-`make audit-deps` and the CI audit job check the three locks (what ships:
+`make audit-deps` and the CI audit jobs check the three locks (what ships:
 `backend/`, `desktop/` and `.github/release-tools/requirements.txt`, every
-package in them) and `requirements-dev.txt` (test/CI tools) with no
-exceptions. pip-audit reads only the lock entries for the machine it runs on,
-so CI audits on Linux and on macOS (the Mac app's pyobjc packages). Test-only
-packages belong in `requirements-dev.txt`, never in `backend/requirements.in`,
-which is what the Docker image installs.
+package in them) and `requirements-dev.txt` (test/CI tools). pip-audit reads
+only the lock entries for the machine it runs on, so CI audits on Linux and on
+macOS (the Mac app's pyobjc packages). Test-only packages belong in
+`requirements-dev.txt`, never in `backend/requirements.in`, which is what the
+Docker image installs.
+
+**Temporary exceptions:** normally none. Today the three commands that read
+`backend/requirements.txt` (`ci.yml`'s `audit` and `audit-macos` jobs, and
+`Makefile`'s `audit-deps`) carry temporary exceptions for two packages;
+`requirements-dev.txt` and both npm audits carry none:
+
+1. **`pillow==13.0.0` (#1194):** `CVE-2026-137940` (`GHSA-rr9w-vmjp-9cg9`),
+   which has no fixed release yet on PyPI. BitcoinTX cannot reach it: Pillow is
+   pulled in only by `reportlab`, neither BitcoinTX nor `reportlab` uses
+   `PIL.ImageMath` or `PIL._imagingmath` (where the divide or modulo by `-1` on
+   a crafted image happens), the app accepts only CSV files and BitcoinTX
+   backups rather than images, and the reported impact is a crash rather than
+   data exposure or wrong figures. Remove the flag, this note and its pin in
+   `backend/tests/test_audit_scope_1069.py` as soon as a fixed Pillow release
+   ships (#1194); keep any Dependabot alert for it open until then.
+2. **`pypdf==7.1.1` (#1065):** nine published crafted-PDF memory-usage
+   advisories covering `7.1.1` — fixed in `7.2.0` (`GHSA-vxwm-8m4v-3m2w` /
+   `CVE-2026-150312`, `GHSA-8228-3pmm-p2wh`, `GHSA-q8xc-gmv4-62h9`), `7.3.1`
+   (`GHSA-q6rc-4jr6-xr5p`, `GHSA-qhwx-25gm-r8w7`, `GHSA-cqgj-xrgp-fjxw`),
+   `7.4.0` (`GHSA-897p-rv66-3vvf`), `7.4.1` (`GHSA-rvrg-hgq3-7xhv`), and
+   `7.4.2` (`GHSA-rv89-cpj4-746j`). BitcoinTX cannot reach them: no route takes
+   a PDF upload, a BitcoinTX backup holds only the database, `pypdf` reads (or
+   merges) only the bundled IRS templates, the IRS drafts an admin installs and
+   the app's own output, and the reported harm is excessive memory or time,
+   never data exposure or a wrong figure. `pypdf` stays on `7.1.1` for 2.0.5
+   because `7.2.0` through `7.4.2` still merge adjacent lines in our report
+   check tools ("Deferred upgrades", below). Remove these flags, this note and
+   their pins in `backend/tests/test_audit_scope_1069.py` when #1065 updates
+   `pypdf` past `7.1.1` in 2.0.6; keep any Dependabot alerts for them open
+   until then.
 
 The two npm locks, `frontend/` and `startos/`, are audited for high and
 critical advisories (`npm audit --audit-level=high`; `startos/` since
@@ -462,7 +492,7 @@ upgrade.
 |---------|-------------|-----|--------------|
 | `typescript` | 6.0 | Breaking "bridge" release toward TS 7 | typescript-eslint supports it and the ecosystem settles |
 | `sqlalchemy` | 2.1.x | A minor version with breaking changes, not taken in 1.2.9 (#425). Python is no longer in the way: 3.11 is the minimum since #546 | The owner decides to take it. Then run the FIFO/lot and migration tests |
-| `pypdf` | the release after 7.2.0 (only 7.2.0 is ignored) | 7.2.0 reads two lines of text as one when the second starts close under the first, less than about four fifths of the first line's font size (pypdf's pull request 4432, in the `py-pdf/pypdf` repository; reported there on 2026-12-01 as its issue 4568): #1065's page of two lines reads `'Line one\nLine two\n'` under 7.1.1 and `'Line oneLine two'` under 7.2.0. What breaks here is our check tools' reading of a report, never what the app writes (the forms and reports are the same, byte for byte): the tests that read a report's text (in `test_printed_forms.py`, `test_report_builders.py` and `test_equivalence_snapshot.py`; #1065 names them), `scripts/equivalence_check.py`'s masking of the report's time, and the amounts `scripts/gate/figures.py` reads from the report's cover | A pypdf release reads #1065's page as two lines again and the whole suite passes under it; or the lead decides otherwise on #1065 (the other way is to read reports in pypdf's layout mode, which reads the lines apart in every version). Three advisories in pypdf's repository are cleared only from 7.2.0 on (memory use when reading a crafted PDF; the app reads only its own templates, the drafts its owner installs and its own output): if the audit starts to fail on them first, or pypdf keeps this reading, the lead decides between an exception in the audit (it has none today: "Audit scope") and changing how our tools read a report (#1065) |
+| `pypdf` | the release after 7.2.0 (only 7.2.0 is ignored) | 7.2.0 reads two lines of text as one when the second starts close under the first, less than about four fifths of the first line's font size (pypdf's pull request 4432, in the `py-pdf/pypdf` repository; reported there on 2026-12-01 as its issue 4568): #1065's page of two lines reads `'Line one\nLine two\n'` under 7.1.1 and `'Line oneLine two'` under 7.2.0. What breaks here is our check tools' reading of a report, never what the app writes (the forms and reports are the same, byte for byte): the tests that read a report's text (in `test_printed_forms.py`, `test_report_builders.py` and `test_equivalence_snapshot.py`; #1065 names them), `scripts/equivalence_check.py`'s masking of the report's time, and the amounts `scripts/gate/figures.py` reads from the report's cover | A pypdf release reads #1065's page as two lines again and the whole suite passes under it; or the lead decides otherwise on #1065 (the other way is to read reports in pypdf's layout mode, which reads the lines apart in every version). Nine published advisories in pypdf's repository cover 7.1.1 and are cleared across 7.2.0 to 7.4.2 (excessive memory use when reading or importing a crafted PDF; no route takes a PDF upload, and the app reads only its bundled templates, drafts an admin installs and its own output). The audit now fails on them (`CVE-2026-150312` / `GHSA-vxwm-8m4v-3m2w`), and 2.0.5 carries a temporary exception for all nine (see "Audit scope"); #1065 removes the exception in 2.0.6 by updating how our tools read a report (such as pypdf's layout mode) and moving pypdf past 7.1.1 |
 
 ---
 
