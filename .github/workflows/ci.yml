@@ -540,7 +540,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements-dev.txt
-      - run: pip-audit --disable-pip -r backend/requirements.txt -r desktop/requirements.txt -r .github/release-tools/requirements.txt
+      # Temporary exceptions for unpatched pillow==13.0.0 (#1194) and deferred pypdf==7.1.1 (#1065); see docs/MAINTENANCE.md ("Audit scope").
+      - run: pip-audit --disable-pip --ignore-vuln CVE-2026-137940 --ignore-vuln GHSA-vxwm-8m4v-3m2w --ignore-vuln GHSA-8228-3pmm-p2wh --ignore-vuln GHSA-q8xc-gmv4-62h9 --ignore-vuln GHSA-q6rc-4jr6-xr5p --ignore-vuln GHSA-qhwx-25gm-r8w7 --ignore-vuln GHSA-cqgj-xrgp-fjxw --ignore-vuln GHSA-897p-rv66-3vvf --ignore-vuln GHSA-rvrg-hgq3-7xhv --ignore-vuln GHSA-rv89-cpj4-746j -r backend/requirements.txt -r desktop/requirements.txt -r .github/release-tools/requirements.txt
       - run: pip-audit -r requirements-dev.txt
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -559,7 +560,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements-dev.txt
-      - run: pip-audit --disable-pip -r backend/requirements.txt -r desktop/requirements.txt
+      # Temporary exceptions for unpatched pillow==13.0.0 (#1194) and deferred pypdf==7.1.1 (#1065); see docs/MAINTENANCE.md ("Audit scope").
+      - run: pip-audit --disable-pip --ignore-vuln CVE-2026-137940 --ignore-vuln GHSA-vxwm-8m4v-3m2w --ignore-vuln GHSA-8228-3pmm-p2wh --ignore-vuln GHSA-q8xc-gmv4-62h9 --ignore-vuln GHSA-q6rc-4jr6-xr5p --ignore-vuln GHSA-qhwx-25gm-r8w7 --ignore-vuln GHSA-cqgj-xrgp-fjxw --ignore-vuln GHSA-897p-rv66-3vvf --ignore-vuln GHSA-rvrg-hgq3-7xhv --ignore-vuln GHSA-rv89-cpj4-746j -r backend/requirements.txt -r desktop/requirements.txt
 
   macos-app:
     name: macOS app build + launch check

@@ -85,9 +85,11 @@ lint:
 # The locks as they are (this machine's packages: Linux in CI, and macOS,
 # where the Mac app's pyobjc packages are), then the dev tools, then each
 # npm lock, the StartOS package's too (#1069; docs/STARTOS-PACKAGE.md,
-# "Bumping the SDK", for a finding there).
+# "Bumping the SDK", for a finding there). The locks line carries temporary
+# exceptions for unpatched pillow==13.0.0 (#1194) and deferred pypdf==7.1.1
+# (#1065); see docs/MAINTENANCE.md ("Audit scope").
 audit-deps:
-	$(PY) -m pip_audit --disable-pip -r backend/requirements.txt -r desktop/requirements.txt -r .github/release-tools/requirements.txt
+	$(PY) -m pip_audit --disable-pip --ignore-vuln CVE-2026-137940 --ignore-vuln GHSA-vxwm-8m4v-3m2w --ignore-vuln GHSA-8228-3pmm-p2wh --ignore-vuln GHSA-q8xc-gmv4-62h9 --ignore-vuln GHSA-q6rc-4jr6-xr5p --ignore-vuln GHSA-qhwx-25gm-r8w7 --ignore-vuln GHSA-cqgj-xrgp-fjxw --ignore-vuln GHSA-897p-rv66-3vvf --ignore-vuln GHSA-rvrg-hgq3-7xhv --ignore-vuln GHSA-rv89-cpj4-746j -r backend/requirements.txt -r desktop/requirements.txt -r .github/release-tools/requirements.txt
 	$(PY) -m pip_audit -r requirements-dev.txt
 	cd frontend && npm audit --audit-level=high
 	cd startos && npm audit --audit-level=high
