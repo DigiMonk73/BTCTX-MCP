@@ -133,7 +133,7 @@ def test_the_maintenance_leads_job_has_its_own_doc():
                   "`Approved by the owner, <date> <time> Central, in the project chat`", "## Releases",
                   "go out as soon as the IRS publishes", "without calling it a freeze", "three rounds in a row",
                   "## What always needs the owner", "## At each release", "## The switch after 2.0.4",
-                  "Not in force until 2.0.4 has shipped", "The lead runs them itself, never a lane",
+                  "Maintained by Antigravity, reviewed by Grok Bot", "The lead runs them itself, never a lane",
                   "The last 5%", "never a \"go\" that the usage left can't finish", "**The owner's word**",
                   "Waiting is the default", "the owner's list wins",
                   "## How we post on GitHub", "— Claude (maintenance lead)", "BitcoinTX vX.Y.Z", "the agent lines that",
@@ -406,3 +406,29 @@ def test_docs_state_the_no_outside_backlink_rule():
     assert "open an issue here that links to it" not in bugs
     assert "open an issue here that names it in plain words" in bugs
     assert "`redirect.github.com`" in bugs
+
+
+def test_grok_review_guide_systematizes_pr_checks():
+    """2.0.5 close-out: Grok Bot's mandatory PR review checklist is pinned in
+    docs/GROK-REVIEW.md so repair steps, translations, and live proofs are
+    never skipped."""
+    grok = " ".join((ROOT / "docs/GROK-REVIEW.md").read_text().split())
+    for words in (
+        "## Pull-request review (the mandatory checklist)",
+        "### 1. Scope, diff, and hygiene",
+        "### 2. Full reads — never skip docs, repair steps, or translations",
+        "Read **every** changed file's diff in full",
+        "**all five languages** (`en_US`, `es_ES`, `de_DE`, `pl_PL`, `fr_FR`)",
+        "### 3. Live verification — prove every claim on real code",
+        "**Repair-step walkthrough",
+        "literally word for word",
+        "scripts/independent_figures.py --compare",
+        "scripts/equivalence_check.py --against origin/develop",
+        "**mutation check**",
+        "### 4. Required report format",
+        "**Honest file coverage:**",
+        "**Security stop rule:**",
+    ):
+        assert words in grok, words
+    for path in ("AGENTS.md", "docs/GROK-REVIEW.md", "docs/HOW-CHANGES-FLOW.md", "docs/MAINTENANCE-LEAD.md"):
+        assert "2.0.5 trial" not in (ROOT / path).read_text(), path

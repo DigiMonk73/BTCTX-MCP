@@ -7,38 +7,27 @@ file, #869's kickoff and #41 alone, with no earlier conversation.
 If anything here seems to differ from `AGENTS.md`, `AGENTS.md` wins: fix
 this file by pull request.
 
-**Not in force until 2.0.4 has shipped.** The owner, 2026-12-02: the
-Mac mini's lead and lanes finish 2.0.4 under this file as it stood at
-commit 0290c66 (`git show 0290c66:docs/MAINTENANCE-LEAD.md`), and the
-project only follows their work, reading. If you are 2.0.4's lead or
-one of its lanes, keep working from that version; from this one, read
-only "The switch after 2.0.4".
-
-**Where it runs, from the cycle after 2.0.4** (the owner, 2026-12-02:
-the Claude project is for maintenance only, and is where it is done from
-now on): maintenance runs in a Claude project on claude.ai, not in
-sessions started on the Mac mini. The project's main chat is **the
-lead**. It is one standing conversation: when it grows long, the project
-condenses it and carries on from the project's saved notes, so it isn't
-replaced at each release. Each lane is a **thread** of its own, started
-by the lead, fresh for each release. The Mac mini stays as the machine
-for what only it can do ("The Mac mini", below), reached from a thread
-by Remote Control.
-
-**2.0.5 trial: Antigravity leads, Claude shadows** (approved by the owner,
-2026-12-12 8:52 AM Central, in the project chat; merge rule approved
-2026-12-12 9:23 AM Central, in the Antigravity chat; for 2.0.5 only,
-until 2.0.5's close-out, when this note is removed): for the rest of
-2.0.5, Antigravity is the lead and writer, including the final 2026 IRS
-forms and the release. Claude shadows and reviews every Antigravity pull
-request (a fresh review, and a re-check for app code). Antigravity merges
-only after Claude's review passes and the owner's "merge" is recorded on
-#1132: squash, pinned to the reviewed head (`--match-head-commit <sha>`),
-then compare the merge commit's tree with that head's and update the
-board. Antigravity signs its GitHub comments with role and date
-(`— Antigravity (2.0.5 lead), <date>`) and marks its commits with
+**Maintained by Antigravity, reviewed by Grok Bot** (approved by the
+owner, 2026-12-24 10:18 AM Central, in the Antigravity chat): from
+2.0.6 onward, **Antigravity** is the
+maintenance lead and writer (code, tests, dependencies, StartOS
+packaging, Mac mini VM tests, releases, and docs), and **Grok Bot** is
+the independent second-family reviewer following the mandatory checklist
+in `docs/GROK-REVIEW.md` (with live temp-DB proofs, repair-step
+walkthroughs, mutation checks, and its own Docker or VM tests when
+helpful; Claude Code may also be called in by the owner when desired,
+such as for final IRS forms or database migrations). Antigravity posts
+each review verbatim on the pull request, fixes or answers every
+finding, and squash-merges pinned to the reviewed head
+(`--match-head-commit <sha>`) once CI and the review pass and any owner
+gate (`AGENTS.md`, "Reviews") is met, then compares the merge commit's
+tree with that head's and updates the umbrella board. Antigravity signs
+its GitHub comments with role and date
+(`— Antigravity (maintenance lead), <date>`) and marks its commits with
 `Agent-Harness`, `Agent-Model` and `Agent-Effort`. Every other rule in
-this file and every gate the owner holds stay unchanged.
+this file and every gate the owner holds stay unchanged. (Where older
+sections below still describe the Claude project or lane model tiers
+from 2.0.4, they apply whenever Claude Code runs a session.)
 
 **Why lanes at all** (the owner, 2026-11-09, after 2.0.2 cost 15 sessions
 and about 54,000 words of plans, prompts and reviews for 173 shipped

@@ -366,38 +366,31 @@ map.
   written), and any figure moved on purpose (by its plain-words
   before-and-after, never by reading code). The owner is not a
   professional developer: explain in plain words, with one recommendation.
-- **Claude Code** is the developer: code, tests, dependency updates,
-  releases, docs, and a read-only report each Monday of what needs
-  attention (`monday-report.yml`, "Bugs and security").
-- **Grok** is a second set of eyes, never the developer (its
-  roles and passes: `docs/GROK-REVIEW.md`):
-  - Grok Bot on the web brainstorms from links the owner gives it
-    ("Working through GitHub");
-  - Grok in Cursor is the finder: it reviews a pull request when the
-    owner asks, and runs the release pass and the monthly area;
-  - Grok (in Cursor or Grok Build) writes only a job the owner names,
-    outside tax figures, login and security, the database and StartOS
-    (the manual names the files), and never merges.
-
-  A Grok finding is a claim until Claude checks it, and every
-  Grok-written change gets a fresh Claude review.
-- **Antigravity (2.0.5 trial only)** (approved by the owner, 2026-12-12
-  8:52 AM Central, in the project chat; merge rule approved 2026-12-12
-  9:23 AM Central, in the Antigravity chat; until 2.0.5's close-out): for
-  the rest of 2.0.5, Antigravity is the lead and writer, including the
-  final 2026 IRS forms and the release. Claude shadows and reviews every
-  Antigravity pull request (a fresh review, and a re-check for app code).
-  Antigravity merges only after Claude's review passes and the owner's
-  "merge" is recorded on #1132: squash, pinned to the reviewed head
-  (`--match-head-commit <sha>`), then compare the merge commit's tree
-  with that head's and update the board. Every other rule and every gate
-  the owner holds stay unchanged. Antigravity signs its GitHub comments
-  with its role and date (`— Antigravity (2.0.5 lead), <date>`) and marks
-  its commits with the three `Agent-*` lines below.
+- **Antigravity** is the maintenance lead and developer (approved by the
+  owner, 2026-12-24 10:18 AM Central, in the Antigravity chat): code,
+  tests, dependency updates, StartOS packaging, VM tests, releases, and
+  docs. Antigravity signs its GitHub comments with its role and date
+  (`— Antigravity (maintenance lead), <date>`) and marks its commits
+  with the three `Agent-*` lines below.
+- **Grok Bot** is the independent second-family reviewer (approved by
+  the owner, 2026-12-24 10:18 AM Central, in the Antigravity chat;
+  mandatory pull-request review checklist, release pass, and monthly
+  sweeps in `docs/GROK-REVIEW.md`): reviews pull requests read-only with
+  live proofs (temp SQLite databases, tests, mutation checks,
+  repair-step walkthroughs, and its own Docker or VM tests when helpful)
+  and never merges. Grok (in Cursor or Grok Build) writes only a job the
+  owner names, outside tax figures, login and security, the database and
+  StartOS (the manual names the files), and never merges. Every finding
+  is checked in the code by the lead before acting on it.
+- **Claude Code** may still be called in by the owner as an extra
+  reviewer or developer when needed (for example on final IRS forms or
+  database migrations), and `monday-report.yml` posts the read-only
+  Monday report ("Bugs and security").
 
 Everything goes through GitHub under the owner's account, so each AI ends
-what it posts there with its name ("— Claude", "— Claude (reviewer)",
-"— Grok", "— Grok (Cursor)", "— Grok (Build)"), and Claude's commits
+what it posts there with its name ("— Antigravity (maintenance lead)",
+"— Grok (reviewer)", "— Grok (Cursor)", "— Grok (Build)", "— Claude",
+"— Claude (reviewer)"), and Claude's commits
 carry its `Co-Authored-By` line. A commit also says which agent made it,
 in three lines beside that one at its end, with no blank line between,
 `Agent-Harness`, `Agent-Model` and `Agent-Effort`, each value as the

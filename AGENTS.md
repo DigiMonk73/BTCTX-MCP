@@ -1,8 +1,7 @@
 # AGENTS.md
 
-Context for AI assistants working on this repo: Claude Code, and any other
-agent that reads `AGENTS.md` (`CLAUDE.md` only points here). Keep it current
-and short; history belongs in `docs/CHANGELOG.md`.
+Context for AI assistants working on this repo (`CLAUDE.md` only points
+here). Keep it current and short; history belongs in `docs/CHANGELOG.md`.
 
 ## What this is
 
@@ -19,7 +18,7 @@ AI-assisted entry. Its parts, data model and key files:
   gets the full review, the re-check and every figures check, and moves a
   figure only on purpose, with a plain-words before-and-after the owner
   approves ("Reviews": the figures rule). The owner isn't asked to judge
-  code: Claude is.
+  code: the lead and reviewer are.
 - The owner's real ledger is the installed Mac app's data. Never test on it,
   run a script against it or point the AI connector at it; use temp
   databases, `make preview` or the StartOS test VM, and run a Mac build
@@ -90,30 +89,27 @@ pointers that still name its sections (`AGENTS.md, "Prices"`):
 - **The owner** (DigiMonk73) decides: releases, anything sent to Start9,
   changes in what the app does or computes (agreed before they're
   written), and any figure moved on purpose (by its plain-words
-  before-and-after, never by reading code). The owner is not a
-  professional developer: explain in plain words, with one
-  recommendation.
-- **Claude Code** is the developer: code, tests, dependencies, releases,
-  docs.
-- **Grok** is a second set of eyes (`docs/GROK-REVIEW.md`), never the
-  developer: it writes only a job the owner names, outside tax figures,
-  login and security, the database and StartOS, and never merges. A
-  Grok finding is a claim until Claude checks it, and every Grok-written
-  change gets a fresh Claude review.
-- **2.0.5 trial** (the owner, 2026-12-12): Antigravity leads and writes
-  2.0.5 (IRS forms, release), merging only after Claude's review and the
-  owner's "merge".
+  before-and-after, never by reading code). Explain in plain words, with
+  one recommendation.
+- **Antigravity** is the maintenance lead and developer (approved by the
+  owner, 2026-12-24 10:18 AM Central, in the Antigravity chat): code,
+  tests, dependencies, StartOS, VM tests, releases and docs.
+- **Grok Bot** is the independent second-family reviewer
+  (`docs/GROK-REVIEW.md`): read-only reviews with live proofs; never
+  merges. Findings are checked in code before acting.
+- **Claude Code** may still be called in by the owner as an extra
+  reviewer or developer.
 
-Each AI signs what it posts on GitHub ("— Claude", "— Grok"…); Claude's
-commits carry its `Co-Authored-By` line.
+Each AI signs GitHub posts and puts `Agent-Harness`, `Agent-Model` and
+`Agent-Effort` lines on commits (details: `docs/HOW-CHANGES-FLOW.md`).
 
 ## Reviews
 
-Before a pull request merges, a fresh Claude reviewer goes through it,
-without anyone having to ask: a separate agent with no memory of writing the
-change, working read-only, that checks the diff and verifies its claims
-(runs the tests, looks things up) instead of trusting them. How far it goes
-depends on the change:
+Before a pull request merges, an independent reviewer goes through it
+without anyone asking (Grok Bot per `docs/GROK-REVIEW.md`, or a fresh
+Claude reviewer when asked): read-only, with no memory of writing it,
+verifying claims against real code and tests. How far it goes depends on
+the change:
 
 | Change | Review |
 |---|---|
@@ -125,7 +121,7 @@ depends on the change:
 **The figures rule.** Be extremely careful with anything that affects
 figures; the owner isn't asked to review code:
 
-- **No figure moves**, and every check is green: Claude merges, without
+- **No figure moves**, and every check is green: the lead merges, without
   asking the owner. This is for changes not meant to move any figure (a
   refactor, a dependency, wording, a screen).
 - **A figure moves on purpose** (a `tax-figures` fix, a new rule): before
@@ -145,18 +141,16 @@ figures; the owner isn't asked to review code:
 A new tax year's IRS forms (or the next year's draft preview) follow it
 too: the printed forms are checked (`test_printed_forms.py`, and a look at
 each new form, docs/IRS_ANNUAL_FORM_UPDATE.md). Adding a year moves no
-existing figure, so Claude merges it; if the new forms put existing data in
-a different box or line, that's a figure moved on purpose, above. The
-release that ships them keeps the owner's "merge".
+existing figure, so the lead merges it; if the new forms put existing
+data in a different box or line, that's a figure moved on purpose,
+above. The release that ships them keeps the owner's "merge".
 
 A change in what the app does for the owner is still agreed with them
 before it's written.
 
-Claude posts the review on the pull request, then fixes every finding (a bug
-fix with a test that fails on the old code) or answers it there with the
-evidence. Grok in Cursor is a second set of eyes when the owner asks
-(`docs/GROK-REVIEW.md`): it never replaces the fresh Claude review, and its
-comments end "— Grok (Cursor)".
+The lead posts the independent review verbatim on the pull request, then
+fixes every finding (a bug fix with a test that fails on the old code)
+or answers it there with the evidence.
 
 ## Pull requests
 
@@ -165,9 +159,10 @@ comments end "— Grok (Cursor)".
   "CI passed" has passed on a branch up to date with `develop`. A branch
   that falls behind gets `develop` merged in, never a rebase
   (Dependabot's: "@dependabot rebase"). Once the review has nothing
-  open, Claude turns on auto-merge as "Reviews" allows; in big work or a
-  lane, a session posts "ready: #N" and only the lead does.
-  `staging` is retired (#901).
+  open, the lead turns on auto-merge (or squash-merges pinned to the
+  reviewed head) as "Reviews" allows; in big work or a lane, a session
+  posts "ready: #N" and only the lead merges. `staging` is retired
+  (#901).
 - Never commit on `main` or a local `develop`, never force-push or
   rewind `main`: it moves only by fast-forwarding to GitHub's `develop`,
   at a release or when all it lacks is docs, tests or tooling
