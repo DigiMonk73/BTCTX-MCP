@@ -8,26 +8,46 @@ If anything here seems to differ from `AGENTS.md`, `AGENTS.md` wins: fix
 this file by pull request.
 
 **Maintained by Antigravity, reviewed by Grok Bot** (approved by the
-owner, 2026-12-24 10:18 AM Central, in the Antigravity chat): from
-2.0.6 onward, **Antigravity** is the
-maintenance lead and writer (code, tests, dependencies, StartOS
-packaging, Mac mini VM tests, releases, and docs), and **Grok Bot** is
-the independent second-family reviewer following the mandatory checklist
-in `docs/GROK-REVIEW.md` (with live temp-DB proofs, repair-step
-walkthroughs, mutation checks, and its own Docker or VM tests when
-helpful; Claude Code may also be called in by the owner when desired,
-such as for final IRS forms or database migrations). Antigravity posts
-each review verbatim on the pull request, fixes or answers every
-finding, and squash-merges pinned to the reviewed head
-(`--match-head-commit <sha>`) once CI and the review pass and any owner
-gate (`AGENTS.md`, "Reviews") is met, then compares the merge commit's
-tree with that head's and updates the umbrella board. Antigravity signs
-its GitHub comments with role and date
-(`— Antigravity (maintenance lead), <date>`) and marks its commits with
-`Agent-Harness`, `Agent-Model` and `Agent-Effort`. Every other rule in
-this file and every gate the owner holds stay unchanged. (Where older
-sections below still describe the Claude project or lane model tiers
-from 2.0.4, they apply whenever Claude Code runs a session.)
+owner, 2026-12-24 10:18 AM and 11:25 AM Central, in the Antigravity
+chat): from 2.0.6 onward, **Antigravity** is the maintenance lead and
+writer (code, tests, dependencies, StartOS packaging, Mac mini VM tests,
+releases, and docs), and **Grok Bot** is the independent second-family
+reviewer following the mandatory checklist and ten rules in
+`docs/GROK-REVIEW.md` (with live app proofs, repair-step walkthroughs,
+mutation checks, and its own Docker or VM tests when helpful). **Claude
+Code** reviews too, beside Grok Bot, on tax figures, repair steps, login
+and security, the database, IRS forms and release pull requests, until
+the owner ends this. Antigravity posts each review verbatim from the raw
+text, unchanged, on the pull request, fixes or answers every finding,
+and squash-merges pinned to the reviewed head
+(`--match-head-commit <sha>`) only when all of these are true: the
+reviewer's latest PASS is for that exact head; CI passed on it; every
+blocker and should-fix is fixed and re-checked, or the reviewer agrees
+in writing that it needs no fix; the owner's approval is recorded,
+before the merge, for anything that touches a tax figure, what the app
+does, the database, `startos/`, a release, anything sent to Start9 or
+the review rules, and for any new batch. For `startos/`, releases and
+the review rules that approval is the owner's "merge"; for a figure
+moved on purpose it is their approval of the plain-words
+before-and-after. A new commit cancels the PASS. After merging,
+Antigravity compares the merge commit's tree with that head's and
+updates the umbrella board. Antigravity signs its GitHub comments with
+role and date (`— Antigravity (maintenance lead), <date>`) and marks its
+commits with `Agent-Harness`, `Agent-Model` and `Agent-Effort`. **Who
+controls the reviewer:** the owner keeps Grok Bot's standing
+instructions and gets each of its reports first; the lead may suggest
+changes, but `docs/GROK-REVIEW.md` and `AGENTS.md`'s "Reviews" change
+only with the owner's "merge"; the lead asks for a review in one line
+(`Review #N at <full sha> with your standing instructions.`) without
+listing what to look for or what the answer should be (put that in the
+pull request); and the lead cannot set aside a blocker or a should-fix
+alone — if Grok Bot still disagrees with the lead's answer, the pull
+request waits for the owner. Every other rule in this file and every
+gate the owner holds stay unchanged. (Where older sections below still
+describe the Claude project or lane model tiers from 2.0.4, they apply
+whenever Claude Code runs a session. The rule that a tax-figures review
+runs at the highest level or waits applies to every reviewer, Grok Bot
+included.)
 
 **Why lanes at all** (the owner, 2026-11-09, after 2.0.2 cost 15 sessions
 and about 54,000 words of plans, prompts and reviews for 173 shipped
@@ -230,9 +250,10 @@ issue, and nothing else:
    checked. The hook passes in the cloud as it does on the Mac mini; if
    it fails there, the thread stops and reports; a thread never uses
    the emergency bypass (`--no-verify`).
-6. Have a fresh Claude reviewer go through it before anything is
-   pushed, as "Reviews" says for the kind of change. Fix each finding
-   or answer it, and where "Reviews" asks a re-check, have it done.
+6. Have an independent reviewer (`AGENTS.md`, "Reviews") go through it
+   before anything is pushed, as "Reviews" says for the kind of change.
+   Fix each finding or answer it, and where "Reviews" asks a re-check,
+   have it done.
 7. Push, and open the pull request from its template, with the review
    posted on it as one comment, findings only, and the re-check as
    another. Each push runs every CI job: push finished work, not each

@@ -96,27 +96,31 @@ pointers that still name its sections (`AGENTS.md, "Prices"`):
   tests, dependencies, StartOS, VM tests, releases and docs.
 - **Grok Bot** is the independent second-family reviewer
   (`docs/GROK-REVIEW.md`): read-only reviews with live proofs; never
-  merges. Findings are checked in code before acting.
-- **Claude Code** may still be called in by the owner as an extra
-  reviewer or developer.
+  merges. Findings are reproduced through the app before acting.
+- **Claude Code** reviews too, beside Grok Bot, on tax figures, repair
+  steps, login and security, the database, IRS forms and release pull
+  requests, until the owner ends this (approved by the owner, 2026-12-24
+  11:25 AM Central, in the Antigravity chat).
 
 Each AI signs GitHub posts and puts `Agent-Harness`, `Agent-Model` and
-`Agent-Effort` lines on commits (details: `docs/HOW-CHANGES-FLOW.md`).
+`Agent-Effort` lines on commits (`docs/HOW-CHANGES-FLOW.md`).
 
 ## Reviews
 
 Before a pull request merges, an independent reviewer goes through it
-without anyone asking (Grok Bot per `docs/GROK-REVIEW.md`, or a fresh
-Claude reviewer when asked): read-only, with no memory of writing it,
-verifying claims against real code and tests. How far it goes depends on
-the change:
+(Grok Bot per `docs/GROK-REVIEW.md`, plus Claude Code on risky changes
+above): read-only, with no memory of writing it, proving claims against
+the real app. A new commit cancels an earlier PASS. The owner keeps Grok
+Bot's standing rules and sees each report first; `docs/GROK-REVIEW.md`
+and this section change only with the owner's "merge", and any
+unresolved blocker or should-fix waits for the owner. How far it goes:
 
 | Change | Review |
 |---|---|
 | Docs, process, tooling | One review; another round only for a blocker |
 | App code | A review, then a re-check of the fixes |
-| Tax figures or what the app computes, the database | A review and a re-check, plus every figures check: the reference ledger's figures (`test_seed_ledger.py`), the independent second calculation (`scripts/independent_figures.py`) and the before-and-after comparison of what the app produces (`scripts/equivalence_check.py`); the database also a backup and restore tried on a 1.x ledger. Then the figures rule, below |
-| The StartOS package, releases, anything sent to Start9 | A review and a re-check; then the owner's "merge" in chat (for Start9: before it's sent) |
+| Tax figures or what the app computes, the database | A review and a re-check, plus `test_seed_ledger.py`, `scripts/independent_figures.py` and `scripts/equivalence_check.py`; database also 1.x backup/restore and owner approval. Then the figures rule, below |
+| The StartOS package, releases, review rules, anything sent to Start9 | A review and a re-check; then the owner's "merge" in chat (for Start9: before it's sent) |
 
 **The figures rule.** Be extremely careful with anything that affects
 figures; the owner isn't asked to review code:
@@ -148,9 +152,9 @@ above. The release that ships them keeps the owner's "merge".
 A change in what the app does for the owner is still agreed with them
 before it's written.
 
-The lead posts the independent review verbatim on the pull request, then
-fixes every finding (a bug fix with a test that fails on the old code)
-or answers it there with the evidence.
+The lead posts each review verbatim from raw text, then fixes every
+finding (bug fixes with a failing test) or answers with evidence; if the
+reviewer still disagrees, the pull request waits for the owner.
 
 ## Pull requests
 

@@ -17,21 +17,35 @@ routine. `docs/PRIVACY_AUDIT.md`'s first table, with the notes under it, is the 
 - **Antigravity** is the maintenance lead and developer (approved by the
   owner, 2026-12-24 10:18 AM Central, in the Antigravity chat): writes
   code, tests, dependency updates, StartOS packaging, VM tests, releases,
-  and docs; checks every reviewer finding in the code; posts the review
-  verbatim on the pull request; and merges once the review passes and
-  any owner gate is met.
+  and docs; reproduces every reviewer finding through the app before
+  filing or fixing it (marking each "reproduced in the app" or "read
+  only"); posts each review verbatim from the raw text, unchanged, on
+  the pull request; and merges only when the merge conditions in
+  `docs/MAINTENANCE-LEAD.md` are met.
 - **Grok Bot** is the independent second-family reviewer (approved by
   the owner, 2026-12-24 10:18 AM Central, in the Antigravity chat):
-  reviews pull requests read-only with live proofs (temp SQLite
-  databases, tests, mutation checks, repair-step walkthroughs, and its
-  own Docker or VM tests whenever helpful), and runs release or monthly
-  sweeps when asked. Grok never merges, never pushes, never moves
-  `main`, and never sends anything to Start9. A Grok finding is verified
-  in the code by the lead before acting on it. Comments end
-  `— Grok (Bot), <date>` (or `— Grok (Cursor)` / `— Grok (Build)`).
-- **Claude Code** may still be called in by the owner as an extra
-  reviewer or developer when needed (for example on final IRS forms or
-  database migrations).
+  reviews pull requests read-only with live app proofs (temp SQLite
+  databases, real routes/screens/connector tools, tests, mutation
+  checks, repair-step walkthroughs, and its own Docker or VM tests
+  whenever helpful), and runs release or monthly sweeps when asked. Grok
+  never merges, never pushes, never moves `main`, and never sends
+  anything to Start9. A Grok finding is verified through the app by the
+  lead before acting on it. Comments end `— Grok (Bot), <date>` (or
+  `— Grok (Cursor)` / `— Grok (Build)`).
+- **Claude Code** reviews too, beside Grok Bot, on tax figures, repair
+  steps, login and security, the database, IRS forms and release pull
+  requests, until the owner ends this (approved by the owner, 2026-12-24
+  11:25 AM Central, in the Antigravity chat).
+- **Who controls the reviewer:** the owner keeps Grok Bot's standing
+  instructions and gets each of its reports first. The lead may suggest
+  changes, but `docs/GROK-REVIEW.md` and `AGENTS.md`'s "Reviews" change
+  only with the owner's "merge". The lead asks for a review in one line
+  (`Review #N at <full sha> with your standing instructions.`) and does
+  not list what to look for or what the answer should be (put that in
+  the pull request). The lead posts each review from the raw text,
+  unchanged, and cannot set aside a blocker or a should-fix alone: if
+  Grok Bot still disagrees with the lead's answer, the pull request
+  waits for the owner.
 - **Nobody quotes the owner on GitHub**, Grok included: an approval or
   a decision is written as its date, time and place and what was
   decided, in your own words (`AGENTS.md`, "Public, and on GitHub").
@@ -65,11 +79,29 @@ The repository is public.
 No commits or pushes during a review. No release, no move of `main`,
 nothing sent to Start9.
 
+## Standing review rules (the ten rules)
+
+These ten rules govern every review and win wherever anything else is
+less strict:
+
+1. **Read enough to pass it.** For docs, rules and release notes, read the whole file. For code, read the whole diff, every changed function in full, and what calls it. If any of that is unread, your verdict is INCOMPLETE, never PASS.
+2. **Prove it in the app.** A finding is proven only when it happens through the app's real route, screen or connector tool. Calling an internal function or building an object by hand can explain a finding, but it doesn't prove it. Mark each one "reproduced in the app" or "read only".
+3. **Security.** If you find a security problem, in released code or not, stop and tell the owner in chat only. Never put it, or a hint of it, in a review, an issue or a pull request before its fix is out.
+4. **Re-check.** A PASS is for one exact commit. After any new commit, read everything that changed since the one you reviewed, rerun the proofs it touches, and give a new verdict. First compare your earlier review as posted with the one you wrote, and report any difference.
+5. **Look past the request.** The prompt and the pull request's own list are where you start, not the scope. Ask what the change removes or weakens, and which users, files or versions it leaves out.
+6. **Mutations.** Include at least one that changes the meaning but keeps the words or lines the test names.
+7. **IRS forms.** Also run `test_printed_forms.py`, and open and look at every page of each printed form, with a row in every box that applies.
+8. **Login, sessions, passwords, the AI key, backup and restore.** Read `docs/SECURITY-RULES.md`. Try a logged-out, a copied and a stale cookie, repeated wrong passwords and a password change. Restore a backup made by the last release on the new code.
+9. **Effort.** Work at your highest effort on tax figures, imports, repair steps, IRS forms, the database, login and security, `startos/` and releases. If you can't, say so and stop.
+10. **Your own rules.** You may comment on a change to your instructions or your role, but don't pass it. The owner decides those. If the lead rejects one of your blockers or should-fixes, say whether you agree. If you don't, the pull request waits for the owner.
+
+Your coverage list starts from every changed file, or for a whole-app audit from every area of the app, and names each one you didn't read.
+
 ## Pull-request review (the mandatory checklist)
 
-Run this checklist in order on every pull request you review. Do not
-trust claims in the pull-request body: prove them yourself on the real
-code.
+Run this checklist in order on every pull request you review, alongside
+the ten standing rules above. Do not trust claims in the pull-request
+body: prove them yourself on the real app.
 
 ### 1. Scope, diff, and hygiene
 
@@ -88,11 +120,14 @@ code.
 
 ### 2. Full reads — never skip docs, repair steps, or translations
 
-- Read **every** changed file's diff in full.
+- For docs, rules, and release notes, read **the whole file**. For code,
+  read **the whole diff, every changed function in full, and what calls
+  it** (Rule 1). If any required file or function is unread, the verdict
+  must be `INCOMPLETE`, never `PASS`.
 - If `docs/CHANGELOG.md` changed, read the **entire** changed release
   section — especially every `**What to do:**` repair instruction and
   which versions/tax years it claims were affected (verify against the
-  actual released tags, e.g. `git show v2.0.4:...`, so released versions
+  actual released tags, e.g. `git show v2.0.5:...`, so released versions
   are never confused with unreleased `develop`).
 - If `startos/startos/versions/current.ts` or
   `startos/startos/i18n/` changed, read **all five languages**
@@ -105,7 +140,8 @@ code.
 
 Run the relevant test suites (`pytest`, frontend `npm test` / `tsc`,
 `startos/` `format:check` / `lint` / `tsc` / bundle / `check-manifest`)
-plus every domain check that applies to the changed files:
+plus every domain check that applies to the changed files, proving each
+finding through the app's real route, screen, or connector tool (Rule 2):
 
 - **Repair-step walkthrough (mandatory whenever CHANGELOG or StartOS
   notes tell users how to fix a ledger):** seed a temporary SQLite
@@ -119,22 +155,29 @@ plus every domain check that applies to the changed files:
   file that should be left alone.
 - **Tax figures, exchange imports, IRS forms, or database changes:** run
   `test_seed_ledger.py`, `scripts/independent_figures.py --compare`, and
-  `scripts/equivalence_check.py --against origin/develop` (for database
-  changes, also test backup and restore of a 1.x ledger). Run at least
-  one **mutation check**: temporarily break the fix in a scratch copy
-  and prove the new test fails. Confirm the owner's plain-words
-  before-and-after names every affected user population and tax year.
+  `scripts/equivalence_check.py --against origin/develop`. For IRS forms,
+  also run `test_printed_forms.py`, and open and look at every page of
+  each printed form, with a row in every box that applies (Rule 7). For
+  database changes, restore a backup made by the last release (and a 1.x
+  ledger) on the new code. Run a **mutation check** that includes at
+  least one change to the meaning that keeps the words or lines the test
+  names (Rule 6). Confirm the owner's plain-words before-and-after names
+  every affected user population and tax year.
 - **UI dialogs and past-year protection:** check that no `window.confirm`,
   `alert`, or `prompt` is introduced, verify Cancel vs. Confirm paths,
   and test fast double-clicks / the half-second dialog click guard so a
   second click cannot accidentally confirm an earlier-tax-year write.
-- **Security, privacy, networking, and `startos/`:** probe host-header
-  enforcement (`200` on allowed names vs. `421` on unlisted/spoofed
-  names), confirm zero outbound requests before a price source is
-  chosen, inspect any `package-lock.json` or `requirements.txt` delta
-  and run `audit-deps` / `npm audit`, check `startos/` against Start9's
-  live packaging guide (`maintaining-a-package.md`, `publishing.md`,
-  `versions.md`, `project-structure.md`), and check
+- **Login, sessions, passwords, the AI key, backup and restore, privacy,
+  networking, and `startos/`:** read `docs/SECURITY-RULES.md`. Try a
+  logged-out, a copied and a stale cookie, repeated wrong passwords and
+  a password change; restore a backup made by the last release on the
+  new code (Rule 8). Probe host-header enforcement (`200` on allowed
+  names vs. `421` on unlisted/spoofed names), confirm zero outbound
+  requests before a price source is chosen, inspect any
+  `package-lock.json` or `requirements.txt` delta and run `audit-deps` /
+  `npm audit`, check `startos/` against Start9's live packaging guide
+  (`maintaining-a-package.md`, `publishing.md`, `versions.md`,
+  `project-structure.md`), and check
   `scripts/gate/backup_path_changed.py`. Spin up your own clean Docker
   container or StartOS test VM check whenever runtime behavior changed.
 
@@ -144,18 +187,28 @@ Return one clean Markdown report ready to post verbatim on the pull
 request:
 
 - **Header:** PR number, reviewed head SHA, base `develop` SHA, and date.
-- **Verdict:** `PASS` or `NOT YET`.
+- **Verdict:** `PASS`, `NOT YET`, or `INCOMPLETE` (never `PASS` when any
+  required file or function was unread, or on a change to your own
+  instructions or role).
 - **Blockers** (must fix before merge), **Should-fix**, and **Nits** —
-  each naming exact `file:line`, user impact, and the live proof output.
+  each naming exact `file:line`, user impact, live proof output, and
+  marked `"reproduced in the app"` or `"read only"`.
 - **Verified checks:** exact commands run and pass/fail counts.
-- **Honest file coverage:** list what you **Read in full**, **Skimmed**,
-  and **Skipped / Not verified**. Never leave an unread section silent.
+- **Honest file coverage:** starts from every changed file (or for a
+  whole-app audit, every area of the app) and lists **Read in full**,
+  **Skimmed**, and **Skipped / Not verified** — naming every one not
+  read.
 - **Signature:** `— Grok (Bot), <date>` (or `— Grok (Cursor)`).
 
-**Security stop rule:** if a review uncovers an unfixed security
-vulnerability in already-released code, stop immediately and tell the
-owner privately in chat only — never post it in a public pull-request
-comment, board, or issue.
+**Re-checks:** a `PASS` is for one exact commit. After any new commit,
+re-read everything that changed since the reviewed commit, rerun the
+proofs it touches, compare your earlier posted review against what you
+wrote, and give a new verdict (Rule 4).
+
+**Security stop rule:** if a review uncovers a security problem, in
+released code or not, stop immediately and tell the owner in chat only —
+never put it, or a hint of it, in a review, an issue or a pull request
+before its fix is out (Rule 3).
 
 ## Release pass
 

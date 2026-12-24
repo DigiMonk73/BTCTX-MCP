@@ -409,26 +409,97 @@ def test_docs_state_the_no_outside_backlink_rule():
 
 
 def test_grok_review_guide_systematizes_pr_checks():
-    """2.0.5 close-out: Grok Bot's mandatory PR review checklist is pinned in
-    docs/GROK-REVIEW.md so repair steps, translations, and live proofs are
-    never skipped."""
-    grok = " ".join((ROOT / "docs/GROK-REVIEW.md").read_text().split())
+    """2.0.5 close-out (#1204): pin the actual post-2.0.5 review rules (not
+    only headings) across AGENTS.md, docs/GROK-REVIEW.md,
+    docs/MAINTENANCE-LEAD.md, docs/HOW-CHANGES-FLOW.md, docs/RELEASING.md,
+    and the pull request template."""
+    who = " ".join(section(agents_md(), "Who does what").split())
+    reviews = " ".join(section(agents_md(), "Reviews").split())
+
+    # Both new roles plus Claude's risky-change review rule in AGENTS.md.
     for words in (
-        "## Pull-request review (the mandatory checklist)",
-        "### 1. Scope, diff, and hygiene",
-        "### 2. Full reads — never skip docs, repair steps, or translations",
-        "Read **every** changed file's diff in full",
+        "**Antigravity** is the maintenance lead and developer",
+        "**Grok Bot** is the independent second-family reviewer (`docs/GROK-REVIEW.md`): read-only reviews with live proofs; never merges.",
+        "Findings are reproduced through the app before acting.",
+        "**Claude Code** reviews too, beside Grok Bot, on tax figures, repair steps, login and security, the database, IRS forms and release pull requests, until the owner ends this",
+    ):
+        assert words in who, words
+    for words in (
+        "A new commit cancels an earlier PASS.",
+        "The owner keeps Grok Bot's standing rules and sees each report first; `docs/GROK-REVIEW.md` and this section change only with the owner's \"merge\", and any unresolved blocker or should-fix waits for the owner.",
+        "database also 1.x backup/restore and owner approval.",
+        "The StartOS package, releases, review rules, anything sent to Start9",
+        "The lead posts each review verbatim from raw text",
+        "if the reviewer still disagrees, the pull request waits for the owner.",
+    ):
+        assert words in reviews, words
+
+    # docs/GROK-REVIEW.md: all ten standing rules verbatim, full security rule,
+    # re-checks, INCOMPLETE verdict, and "never merges".
+    grok_raw = (ROOT / "docs/GROK-REVIEW.md").read_text()
+    grok = " ".join(grok_raw.split())
+    assert "already-released code" not in grok.lower()
+    for words in (
+        "Grok never merges, never pushes, never moves `main`, and never sends anything to Start9.",
+        "**Claude Code** reviews too, beside Grok Bot, on tax figures, repair steps, login and security, the database, IRS forms and release pull requests, until the owner ends this",
+        "the owner keeps Grok Bot's standing instructions and gets each of its reports first.",
+        "`docs/GROK-REVIEW.md` and `AGENTS.md`'s \"Reviews\" change only with the owner's \"merge\".",
+        "`Review #N at <full sha> with your standing instructions.`",
+        "cannot set aside a blocker or a should-fix alone: if Grok Bot still disagrees with the lead's answer, the pull request waits for the owner.",
+        "1. **Read enough to pass it.** For docs, rules and release notes, read the whole file. For code, read the whole diff, every changed function in full, and what calls it. If any of that is unread, your verdict is INCOMPLETE, never PASS.",
+        "2. **Prove it in the app.** A finding is proven only when it happens through the app's real route, screen or connector tool. Calling an internal function or building an object by hand can explain a finding, but it doesn't prove it. Mark each one \"reproduced in the app\" or \"read only\".",
+        "3. **Security.** If you find a security problem, in released code or not, stop and tell the owner in chat only. Never put it, or a hint of it, in a review, an issue or a pull request before its fix is out.",
+        "4. **Re-check.** A PASS is for one exact commit. After any new commit, read everything that changed since the one you reviewed, rerun the proofs it touches, and give a new verdict. First compare your earlier review as posted with the one you wrote, and report any difference.",
+        "5. **Look past the request.** The prompt and the pull request's own list are where you start, not the scope. Ask what the change removes or weakens, and which users, files or versions it leaves out.",
+        "6. **Mutations.** Include at least one that changes the meaning but keeps the words or lines the test names.",
+        "7. **IRS forms.** Also run `test_printed_forms.py`, and open and look at every page of each printed form, with a row in every box that applies.",
+        "8. **Login, sessions, passwords, the AI key, backup and restore.** Read `docs/SECURITY-RULES.md`. Try a logged-out, a copied and a stale cookie, repeated wrong passwords and a password change. Restore a backup made by the last release on the new code.",
+        "9. **Effort.** Work at your highest effort on tax figures, imports, repair steps, IRS forms, the database, login and security, `startos/` and releases. If you can't, say so and stop.",
+        "10. **Your own rules.** You may comment on a change to your instructions or your role, but don't pass it. The owner decides those. If the lead rejects one of your blockers or should-fixes, say whether you agree. If you don't, the pull request waits for the owner.",
+        "Your coverage list starts from every changed file, or for a whole-app audit from every area of the app, and names each one you didn't read.",
         "**all five languages** (`en_US`, `es_ES`, `de_DE`, `pl_PL`, `fr_FR`)",
-        "### 3. Live verification — prove every claim on real code",
-        "**Repair-step walkthrough",
         "literally word for word",
         "scripts/independent_figures.py --compare",
         "scripts/equivalence_check.py --against origin/develop",
-        "**mutation check**",
-        "### 4. Required report format",
-        "**Honest file coverage:**",
-        "**Security stop rule:**",
+        "`PASS`, `NOT YET`, or `INCOMPLETE`",
+        "in released code or not, stop immediately and tell the owner in chat only",
     ):
         assert words in grok, words
+
+    # docs/MAINTENANCE-LEAD.md: exact merge conditions, highest-effort rule for
+    # every reviewer, Claude risky-change rule, and "Who controls the reviewer".
+    lead = " ".join((ROOT / LEAD).read_text().split())
+    for words in (
+        "**Claude Code** reviews too, beside Grok Bot, on tax figures, repair steps, login and security, the database, IRS forms and release pull requests, until the owner ends this.",
+        "only when all of these are true: the reviewer's latest PASS is for that exact head; CI passed on it; every blocker and should-fix is fixed and re-checked, or the reviewer agrees in writing that it needs no fix; the owner's approval is recorded, before the merge, for anything that touches a tax figure, what the app does, the database, `startos/`, a release, anything sent to Start9 or the review rules, and for any new batch.",
+        "For `startos/`, releases and the review rules that approval is the owner's \"merge\"; for a figure moved on purpose it is their approval of the plain-words before-and-after. A new commit cancels the PASS.",
+        "The rule that a tax-figures review runs at the highest level or waits applies to every reviewer, Grok Bot included.",
+        "the owner keeps Grok Bot's standing instructions and gets each of its reports first",
+        "`Review #N at <full sha> with your standing instructions.`",
+    ):
+        assert words in lead, words
+
+    # docs/HOW-CHANGES-FLOW.md: role list, signature, one-line review prompt,
+    # and app-reproduction requirement.
+    flow = " ".join((ROOT / "docs/HOW-CHANGES-FLOW.md").read_text().split())
+    for words in (
+        "**Claude Code** reviews too, beside Grok Bot, on tax figures, repair steps, login and security, the database, IRS forms and release pull requests, until the owner ends this",
+        '"— Grok (Bot), <date>"',
+        "`Review #N at <full sha> with your standing instructions.`",
+        '"reproduced in the app" or "read only"',
+    ):
+        assert words in flow, words
+    assert "— Grok (reviewer)" not in flow
+
+    # No stale "2.0.5 trial" or leftover "fresh Claude" in live workflow docs.
     for path in ("AGENTS.md", "docs/GROK-REVIEW.md", "docs/HOW-CHANGES-FLOW.md", "docs/MAINTENANCE-LEAD.md"):
         assert "2.0.5 trial" not in (ROOT / path).read_text(), path
+    for path in (
+        ".github/pull_request_template.md",
+        "docs/RELEASING.md",
+        "docs/MAINTENANCE-LEAD.md",
+        "docs/HOW-CHANGES-FLOW.md",
+    ):
+        text = (ROOT / path).read_text()
+        assert "fresh Claude" not in text, path
+        assert 'independent reviewer (`AGENTS.md`, "Reviews")' in " ".join(text.split()), path

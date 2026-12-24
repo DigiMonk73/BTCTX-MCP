@@ -23,4 +23,4 @@ fine answer. -->
 - [ ] Fixes a bug: says `Closes #N`, and has a test that fails without the fix
 - [ ] Fixes a `tax-figures` bug: the CHANGELOG says what was wrong, which versions and tax years, and what users should do (the release repeats it in the StartOS release notes)
 - [ ] `AGENTS.md`, or the `docs/` file its map names, updated, if a rule, invariant or the way we work changed
-- [ ] Review posted (fresh Claude reviewer), every finding fixed or answered
+- [ ] Review posted (independent reviewer (`AGENTS.md`, "Reviews")), every finding fixed or answered
