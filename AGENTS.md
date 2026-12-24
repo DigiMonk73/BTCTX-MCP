@@ -1,8 +1,7 @@
 # AGENTS.md
 
-Context for AI assistants working on this repo: Claude Code, and any other
-agent that reads `AGENTS.md` (`CLAUDE.md` only points here). Keep it current
-and short; history belongs in `docs/CHANGELOG.md`.
+Context for AI assistants working on this repo (`CLAUDE.md` only points
+here). Keep it current and short; history belongs in `docs/CHANGELOG.md`.
 
 ## What this is
 
@@ -19,7 +18,7 @@ AI-assisted entry. Its parts, data model and key files:
   gets the full review, the re-check and every figures check, and moves a
   figure only on purpose, with a plain-words before-and-after the owner
   approves ("Reviews": the figures rule). The owner isn't asked to judge
-  code: Claude is.
+  code: the lead and reviewer are.
 - The owner's real ledger is the installed Mac app's data. Never test on it,
   run a script against it or point the AI connector at it; use temp
   databases, `make preview` or the StartOS test VM, and run a Mac build
@@ -90,42 +89,43 @@ pointers that still name its sections (`AGENTS.md, "Prices"`):
 - **The owner** (DigiMonk73) decides: releases, anything sent to Start9,
   changes in what the app does or computes (agreed before they're
   written), and any figure moved on purpose (by its plain-words
-  before-and-after, never by reading code). The owner is not a
-  professional developer: explain in plain words, with one
-  recommendation.
-- **Claude Code** is the developer: code, tests, dependencies, releases,
-  docs.
-- **Grok** is a second set of eyes (`docs/GROK-REVIEW.md`), never the
-  developer: it writes only a job the owner names, outside tax figures,
-  login and security, the database and StartOS, and never merges. A
-  Grok finding is a claim until Claude checks it, and every Grok-written
-  change gets a fresh Claude review.
-- **2.0.5 trial** (the owner, 2026-12-12): Antigravity leads and writes
-  2.0.5 (IRS forms, release), merging only after Claude's review and the
-  owner's "merge".
+  before-and-after, never by reading code). Explain in plain words, with
+  one recommendation.
+- **Antigravity** is the maintenance lead and developer (approved by the
+  owner, 2026-12-24 10:18 AM Central, in the Antigravity chat): code,
+  tests, dependencies, StartOS, VM tests, releases and docs.
+- **Grok Bot** is the independent second-family reviewer
+  (`docs/GROK-REVIEW.md`): read-only reviews with live proofs; never
+  merges. Findings are reproduced through the app before acting.
+- **Claude Code** reviews too, beside Grok Bot, on tax figures, repair
+  steps, login and security, the database, IRS forms and release pull
+  requests, until the owner ends this (approved by the owner, 2026-12-24
+  11:25 AM Central, in the Antigravity chat).
 
-Each AI signs what it posts on GitHub ("— Claude", "— Grok"…); Claude's
-commits carry its `Co-Authored-By` line.
+Each AI signs GitHub posts and puts `Agent-Harness`, `Agent-Model` and
+`Agent-Effort` lines on commits (`docs/HOW-CHANGES-FLOW.md`).
 
 ## Reviews
 
-Before a pull request merges, a fresh Claude reviewer goes through it,
-without anyone having to ask: a separate agent with no memory of writing the
-change, working read-only, that checks the diff and verifies its claims
-(runs the tests, looks things up) instead of trusting them. How far it goes
-depends on the change:
+Before a pull request merges, an independent reviewer goes through it
+(Grok Bot per `docs/GROK-REVIEW.md`, plus Claude Code on risky changes
+above): read-only, with no memory of writing it, proving claims against
+the real app. A new commit cancels an earlier PASS. The owner keeps Grok
+Bot's standing rules and sees each report first; `docs/GROK-REVIEW.md`
+and this section change only with the owner's "merge", and any
+unresolved blocker or should-fix waits for the owner. How far it goes:
 
 | Change | Review |
 |---|---|
 | Docs, process, tooling | One review; another round only for a blocker |
 | App code | A review, then a re-check of the fixes |
-| Tax figures or what the app computes, the database | A review and a re-check, plus every figures check: the reference ledger's figures (`test_seed_ledger.py`), the independent second calculation (`scripts/independent_figures.py`) and the before-and-after comparison of what the app produces (`scripts/equivalence_check.py`); the database also a backup and restore tried on a 1.x ledger. Then the figures rule, below |
-| The StartOS package, releases, anything sent to Start9 | A review and a re-check; then the owner's "merge" in chat (for Start9: before it's sent) |
+| Tax figures or what the app computes, the database | A review and a re-check, plus `test_seed_ledger.py`, `scripts/independent_figures.py` and `scripts/equivalence_check.py`; database also 1.x backup/restore and owner approval. Then the figures rule, below |
+| The StartOS package, releases, review rules, anything sent to Start9 | A review and a re-check; then the owner's "merge" in chat (for Start9: before it's sent) |
 
 **The figures rule.** Be extremely careful with anything that affects
 figures; the owner isn't asked to review code:
 
-- **No figure moves**, and every check is green: Claude merges, without
+- **No figure moves**, and every check is green: the lead merges, without
   asking the owner. This is for changes not meant to move any figure (a
   refactor, a dependency, wording, a screen).
 - **A figure moves on purpose** (a `tax-figures` fix, a new rule): before
@@ -145,18 +145,16 @@ figures; the owner isn't asked to review code:
 A new tax year's IRS forms (or the next year's draft preview) follow it
 too: the printed forms are checked (`test_printed_forms.py`, and a look at
 each new form, docs/IRS_ANNUAL_FORM_UPDATE.md). Adding a year moves no
-existing figure, so Claude merges it; if the new forms put existing data in
-a different box or line, that's a figure moved on purpose, above. The
-release that ships them keeps the owner's "merge".
+existing figure, so the lead merges it; if the new forms put existing
+data in a different box or line, that's a figure moved on purpose,
+above. The release that ships them keeps the owner's "merge".
 
 A change in what the app does for the owner is still agreed with them
 before it's written.
 
-Claude posts the review on the pull request, then fixes every finding (a bug
-fix with a test that fails on the old code) or answers it there with the
-evidence. Grok in Cursor is a second set of eyes when the owner asks
-(`docs/GROK-REVIEW.md`): it never replaces the fresh Claude review, and its
-comments end "— Grok (Cursor)".
+The lead posts each review verbatim from raw text, then fixes every
+finding (bug fixes with a failing test) or answers with evidence; if the
+reviewer still disagrees, the pull request waits for the owner.
 
 ## Pull requests
 
@@ -165,9 +163,10 @@ comments end "— Grok (Cursor)".
   "CI passed" has passed on a branch up to date with `develop`. A branch
   that falls behind gets `develop` merged in, never a rebase
   (Dependabot's: "@dependabot rebase"). Once the review has nothing
-  open, Claude turns on auto-merge as "Reviews" allows; in big work or a
-  lane, a session posts "ready: #N" and only the lead does.
-  `staging` is retired (#901).
+  open, the lead squash-merges it, pinned to the reviewed head, as
+  "Reviews" allows; in big work or a lane, a session
+  posts "ready: #N" and only the lead merges. `staging` is retired
+  (#901).
 - Never commit on `main` or a local `develop`, never force-push or
   rewind `main`: it moves only by fast-forwarding to GitHub's `develop`,
   at a release or when all it lacks is docs, tests or tooling

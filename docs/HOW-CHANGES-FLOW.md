@@ -78,27 +78,34 @@ workflow keeps up to date by itself. We don't touch it.)
 
 1. A change in what the app does for the owner is agreed with them
    before it's written.
-2. Claude works on this computer, in its own folder (a *worktree*), and
-   runs the tests.
-3. A fresh Claude reviewer reads the change on this computer, before
-   anything is pushed. At the end of the day Claude pushes every finished
-   change's short branch and opens its own pull request into `develop`,
-   all at once, with the review on it. Then the session stops: nobody
-   waits on the tests; the next session reads the results first thing
-   and fixes anything red before new work.
+2. The lead (Antigravity) works on this computer, in its own folder (a
+   *worktree*), runs the tests, pushes its short branch, and opens a
+   pull request into `develop`. Then the session stops: nobody waits on
+   CI.
+3. An independent reviewer (`AGENTS.md`, "Reviews") reads the pull
+   request against `origin/develop` — Grok Bot on every pull request
+   (asked in one line: `Review #N at <full sha> with your standing
+   instructions.`), plus Claude Code beside Grok Bot on tax figures,
+   repair steps, login and security, the database, IRS forms, and
+   release pull requests until the owner ends that. The owner gets Grok
+   Bot's report first; the lead posts each review verbatim from the raw
+   text, fixes every blocker and should-fix (a new commit cancels an
+   earlier PASS and triggers a re-check), or answers it — if the
+   reviewer still disagrees, the pull request waits for the owner.
 4. GitHub runs the full tests on each pull request.
-5. Once the review has nothing open:
-   - **ordinary changes**: Claude turns on *auto-merge*, and GitHub
-     merges it into `develop` when the tests pass. One waiting behind
-     another is brought up to date once that one has merged, and its tests
-     run again;
+5. Once every needed reviewer's latest PASS is for that exact head, CI passed on
+   it, and every blocker and should-fix is closed:
+   - **ordinary changes**: the lead squash-merges pinned to the reviewed
+     head into `develop` once the branch is up to date with `develop`;
    - **tax figures or what the app computes, the database**: every
-     figures check too. If no figure moves, Claude merges. If a figure
-     moves on purpose, the owner first gets a plain-words before-and-after
-     (which figures, by how much, why) and approves that, not the code. A
-     figure that moves by mistake is fixed, never put to the owner;
-   - **the StartOS package, anything that goes to Start9, and releases**:
-     they wait for the owner to say **"merge"**.
+     figures check too (and 1.x backup/restore for the database). A
+     database change or a new batch needs the owner's approval before
+     merging; a figure moved on purpose needs the owner's approval of a
+     plain-words before-and-after (which figures, by how much, why); a
+     figure moved by mistake is fixed, never put to the owner;
+   - **the StartOS package, review rules (`docs/GROK-REVIEW.md` and
+     `AGENTS.md`'s "Reviews"), anything that goes to Start9, and
+     releases**: they wait for the owner to say **"merge"**.
 
 ## 1b. Big work
 
@@ -135,13 +142,13 @@ grows too long. Details: `AGENTS.md`, "Big work".
 2. When it has merged and the tests pass on `develop`, an AI agent runs the
    release tests (`docs/AGENT-TESTS.md`) on a StartOS test machine. A
    blocker failure stops the release.
-3. At the same time, a fresh Claude (not the one that wrote the release)
-   reads all the docs against what the release ships: the READMEs, the
-   StartOS instructions, store descriptions and release notes, the AI
-   connector's guide, `docs/`, `SECURITY.md`, the app's on-screen text,
-   and the CHANGELOG. Anything out of date is fixed by pull request before
-   step 4, so nothing goes out, or to Start9, with stale docs (the owner's
-   rule).
+3. At the same time, an independent reviewer (`AGENTS.md`, "Reviews")
+   that didn't write the release reads all the docs against what the
+   release ships: the READMEs, the StartOS instructions, store
+   descriptions and release notes, the AI connector's guide, `docs/`,
+   `SECURITY.md`, the app's on-screen text, and the CHANGELOG. Anything
+   out of date is fixed by pull request before step 4, so nothing goes
+   out, or to Start9, with stale docs (the owner's rule).
 4. `main` catches up with `develop`. That publishes the Docker image
    (`ghcr.io/digimonk73/btctx-mcp:vX.Y.Z`).
 5. A `release/vX.Y.Z` branch starts the release on GitHub. It:
@@ -157,7 +164,7 @@ grows too long. Details: `AGENTS.md`, "Big work".
 7. Check the **landing page** (<https://digimonk73.github.io/btctx-site/>,
    repository DigiMonk73/btctx-site). Its download buttons, release-notes
    link and Docker command follow the latest release by themselves; its
-   words and screenshots don't. Claude updates what the release made wrong
+   words and screenshots don't. The lead updates what the release made wrong
    (for example an action's new name), and the screenshots, every release:
    `make site-shots` retakes them, and the changed ones go into the
    README's `docs/images/` (then `main` is fast-forwarded, docs only, as
@@ -272,9 +279,10 @@ would undo their work. Both check it and stop if it was skipped.
 
 Anyone can find one: Claude, Grok, you, a user, Start9.
 
-1. **It's checked first.** Claude reproduces it, or confirms it from the
-   evidence, and says what was confirmed and what wasn't. A user's report
-   arrives labelled `unconfirmed` and gets an answer within a week.
+1. **It's checked first.** The lead reproduces it through the app before
+   filing or fixing it, and writes "reproduced in the app" or "read only"
+   beside each item. A user's report arrives labelled `unconfirmed` and
+   gets an answer within a week.
 2. **Once confirmed, it's a public issue.** Labels: `bug`, plus
    `tax-figures` if a number could be wrong. Users see every known
    problem: the open `bug` issues are the known-issues list, linked from
@@ -366,38 +374,33 @@ map.
   written), and any figure moved on purpose (by its plain-words
   before-and-after, never by reading code). The owner is not a
   professional developer: explain in plain words, with one recommendation.
-- **Claude Code** is the developer: code, tests, dependency updates,
-  releases, docs, and a read-only report each Monday of what needs
-  attention (`monday-report.yml`, "Bugs and security").
-- **Grok** is a second set of eyes, never the developer (its
-  roles and passes: `docs/GROK-REVIEW.md`):
-  - Grok Bot on the web brainstorms from links the owner gives it
-    ("Working through GitHub");
-  - Grok in Cursor is the finder: it reviews a pull request when the
-    owner asks, and runs the release pass and the monthly area;
-  - Grok (in Cursor or Grok Build) writes only a job the owner names,
-    outside tax figures, login and security, the database and StartOS
-    (the manual names the files), and never merges.
-
-  A Grok finding is a claim until Claude checks it, and every
-  Grok-written change gets a fresh Claude review.
-- **Antigravity (2.0.5 trial only)** (approved by the owner, 2026-12-12
-  8:52 AM Central, in the project chat; merge rule approved 2026-12-12
-  9:23 AM Central, in the Antigravity chat; until 2.0.5's close-out): for
-  the rest of 2.0.5, Antigravity is the lead and writer, including the
-  final 2026 IRS forms and the release. Claude shadows and reviews every
-  Antigravity pull request (a fresh review, and a re-check for app code).
-  Antigravity merges only after Claude's review passes and the owner's
-  "merge" is recorded on #1132: squash, pinned to the reviewed head
-  (`--match-head-commit <sha>`), then compare the merge commit's tree
-  with that head's and update the board. Every other rule and every gate
-  the owner holds stay unchanged. Antigravity signs its GitHub comments
-  with its role and date (`— Antigravity (2.0.5 lead), <date>`) and marks
-  its commits with the three `Agent-*` lines below.
+- **Antigravity** is the maintenance lead and developer (approved by the
+  owner, 2026-12-24 10:18 AM Central, in the Antigravity chat): code,
+  tests, dependency updates, StartOS packaging, VM tests, releases, and
+  docs. Antigravity signs its GitHub comments with its role and date
+  (`— Antigravity (maintenance lead), <date>`) and marks its commits
+  with the three `Agent-*` lines below.
+- **Grok Bot** is the independent second-family reviewer (approved by
+  the owner, 2026-12-24 10:18 AM Central, in the Antigravity chat;
+  standing rules, mandatory pull-request review checklist, release pass,
+  and monthly sweeps in `docs/GROK-REVIEW.md`): reviews pull requests
+  read-only with live app proofs (temp SQLite databases, real
+  routes/screens/connector tools, tests, mutation checks, repair-step
+  walkthroughs, and its own Docker or VM tests when helpful) and never
+  merges. Grok (in Cursor or Grok Build) writes only a job the owner
+  names, outside tax figures, login and security, the database and
+  StartOS (the manual names the files), and never merges. Every finding
+  is reproduced through the app by the lead before filing or fixing it.
+- **Claude Code** reviews too, beside Grok Bot, on tax figures, repair
+  steps, login and security, the database, IRS forms and release pull
+  requests, until the owner ends this (approved by the owner, 2026-12-24
+  11:25 AM Central, in the Antigravity chat), and `monday-report.yml`
+  posts the read-only Monday report ("Bugs and security").
 
 Everything goes through GitHub under the owner's account, so each AI ends
-what it posts there with its name ("— Claude", "— Claude (reviewer)",
-"— Grok", "— Grok (Cursor)", "— Grok (Build)"), and Claude's commits
+what it posts there with its name ("— Antigravity (maintenance lead),
+<date>", "— Grok (Bot), <date>", "— Grok (Cursor)", "— Grok (Build)",
+"— Claude", "— Claude (reviewer)"), and Claude's commits
 carry its `Co-Authored-By` line. A commit also says which agent made it,
 in three lines beside that one at its end, with no blank line between,
 `Agent-Harness`, `Agent-Model` and `Agent-Effort`, each value as the
@@ -518,51 +521,39 @@ to; the release workflow still creates new ones. If unsure, branch from
 
 ## Pull requests
 
-Every change, Claude's included, goes into `develop` by a pull request of
-its own ("Branches"). **The nightly
-batch** (the owner, 2026-10-22): each change is written and tested on its
-own branch during the day, and its fresh review runs there, before any
-push; at the end of the day (or a good stopping point) every finished
-branch is pushed and gets its own pull request into `develop`, all at
-once, with the review posted on it and auto-merge on (one that needs the
-owner's "merge", or the figures rule's OK on a before-and-after, gets
-auto-merge only after it). Never merge changes into
-`develop` locally: each keeps its pull request (its description, checks
-and history). Each pull request is filled
-in from `.github/pull_request_template.md`: what and why, a plain-words line
-for the owner, how it was tested, the risk. Once the review has nothing
-open, Claude turns on GitHub's auto-merge (`gh pr merge N --auto --squash
---match-head-commit <sha>`), and GitHub squashes it, one commit per change,
-when "CI passed" passes (if it already has, GitHub refuses
-`--auto`; the same command without `--auto` merges it at once). `develop`
-asks a branch to be up to date ("Branches"), and auto-merge never updates
-one by itself, so a batch's pull requests merge one at a time: once one
-has merged, the next is brought up to date (`gh pr update-branch N`,
-which merges `develop` in, or `git merge origin/develop` and a push; a
-Dependabot pull request: comment "@dependabot rebase" instead, since
-Dependabot stops maintaining a branch once anyone else commits to it, and
-it rewrites only its own branch) and merges once its checks pass again.
-After an update, check that auto-merge is still on (`gh pr view N --json
-autoMergeRequest`); if it isn't, turn it on again with the new head's
-sha. So a batch lands one pull request per full run (about 15 minutes
-each), in the order the batch planned: what's left when the session ends
-is brought up to date by the next session ("Starting a session"), never
-by waiting, and changes that belong together go in one pull request. A
-pull request moved onto `develop` (`gh pr edit N --base develop`, say a
-Dependabot one opened against `staging` before `main` carried the new
-`dependabot.yml`: "Branches") gets a new commit, or is closed and
-reopened, so the full set runs: changing the base starts no run. During
-big work, and in maintenance's lanes (`docs/MAINTENANCE-LEAD.md`),
-sessions report "ready: #N" and the lead turns on auto-merge instead
-("Big work", "The lead runs the merges"). The owner
-allowed `gh pr merge` in this project's local Claude settings for that.
-A change in tax figures or what the app computes, or the database, follows
-the figures rule ("Reviews"): auto-merge when no figure moves and every
-check is green; after the owner's OK on the before-and-after when a figure
-moves on purpose. The StartOS package, releases and anything sent to Start9
-get auto-merge only after the owner's "merge" in chat. A change in what the
+Every change goes into `develop` by a pull request of its own
+("Branches"), never merged into `develop` locally: each keeps its pull
+request (its description, checks and history). The lead writes and tests
+it on its own branch, pushes it, and opens the pull request from
+`.github/pull_request_template.md`: what and why, a plain-words line for
+the owner, how it was tested, the risk. The review runs on the pull
+request's exact head. Once every merge condition in
+`docs/MAINTENANCE-LEAD.md`'s opening is met, the lead squash-merges it
+pinned to that head (`gh pr merge N --squash --match-head-commit <sha>`),
+one commit per change. Auto-merge stays off, since it would also merge a
+later commit nobody reviewed; where older text says the lead turns on
+auto-merge, it means this merge.
+
+`develop` asks a branch to be up to date ("Branches"), and bringing one
+up to date is a new commit, which cancels its PASS. So pull requests are
+reviewed one at a time, in the order they merge: once one has merged, the
+next is brought up to date (`gh pr update-branch N`, which merges
+`develop` in, or `git merge origin/develop` and a push; a Dependabot pull
+request: comment "@dependabot rebase" instead, since Dependabot stops
+maintaining a branch once anyone else commits to it, and it rewrites only
+its own branch), then reviewed. Changes that belong together go in one
+pull request. A pull request moved onto `develop` (`gh pr edit N --base
+develop`) gets a new commit, or is closed and reopened, so the full set
+runs: changing the base starts no run.
+
+A change in tax figures or what the app computes follows the figures rule
+("Reviews"): no owner approval at merge when no figure moves and every
+check is green; the owner's approval of the before-and-after when a figure
+moves on purpose. A database change needs the owner's approval even when no
+figure moves. The StartOS package, the review rules, releases and anything
+sent to Start9 wait for the owner's "merge" in chat. A change in what the
 app does for the owner is agreed with them before it's written, not at
-merge time. Dependabot's pull requests go the same way, after Claude has
+merge time. Dependabot's pull requests go the same way, after the lead has
 read their changelogs; what else they need before merging, and what to do
 when one breaks something: `docs/MAINTENANCE.md`, "Before a Dependabot pull
 request merges" and the two sections after it.
@@ -633,11 +624,17 @@ One home for each kind of information, so nothing is kept twice:
   (`docs/temp/README.md`), deleted when done. No other notes, plan or status
   files, and no project status in an AI tool's private memory: it goes in
   an issue, where everyone sees it (private details never do, see below).
-- **Asking Grok Bot:** Claude writes the question as a comment that stands
-  on its own (what, why, links) on an issue or pull request and adds
-  `ask-grok`; the owner gives Grok Bot the link. Grok's answer comes back as
-  a comment ending "— Grok" (the owner posts it there, or pastes it into
-  their chat with Claude, who posts it), and Claude takes the label off.
+- **Asking Grok Bot:** for a pull-request review, the lead asks in one
+  line (`Review #N at <full sha> with your standing instructions.`)
+  without listing what to look for or what the answer should be (put
+  that context in the pull request itself). For a standalone question on
+  an issue, the lead writes a self-contained comment (what, why, links)
+  and adds `ask-grok`; the owner passes it to Grok Bot. The owner keeps
+  Grok Bot's standing instructions and sees each report first, then
+  pastes the raw text for the lead to post verbatim, unchanged, ending
+  `— Grok (Bot), <date>`, and the lead removes `ask-grok`. If the lead
+  and Grok Bot disagree on a blocker or should-fix, the pull request
+  waits for the owner.
 - **This repository is public, and so is everything in it:** commits, pull
   requests, issues, the CHANGELOG. Never put the owner's ledger figures,
   personal data, keys, passwords or server addresses in any of them.
@@ -671,9 +668,9 @@ and the README's "Reporting problems"; keep them.
   user, Start9.
   - Findings in the review of an open pull request are fixed in that pull
     request instead.
-  - Verify it before filing: reproduce it, or quote the evidence. Say what
-    was verified and what wasn't. A report from Grok or a user is a claim
-    to check, not a finding.
+  - Verify it before filing or fixing: reproduce it through the app, and
+    mark each item "reproduced in the app" or "read only". A report from
+    Grok or a user is a claim to check, not a finding.
   - Label it `bug`, plus `tax-figures` when a figure could be wrong.
   - The issue stands on its own: what happens, how to reproduce it, what
     it affects, who found it.

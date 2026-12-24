@@ -50,8 +50,8 @@ the rules.
    commit's CI artifacts; a blocker FAIL stops the release. First the
    start-cli that packs and installs the package is the one CI pins, and the VM runs
    the newest StartOS the release supports (its update asks for the StartOS
-   password: the owner's; `docs/STARTOS-PACKAGE.md`, "Watching Start9"). Meanwhile a
-   fresh Claude, one that didn't write the release, reads every doc
+   password: the owner's; `docs/STARTOS-PACKAGE.md`, "Watching Start9"). Meanwhile an
+   independent reviewer (`AGENTS.md`, "Reviews"), one that didn't write the release, reads every doc
    against what it ships (owner's rule, 2026-10-10): the READMEs,
    `startos/instructions.md`, the store descriptions
    (`startos/startos/manifest/i18n.ts`), the actions' text
