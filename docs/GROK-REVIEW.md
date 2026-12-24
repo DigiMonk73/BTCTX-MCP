@@ -44,8 +44,8 @@ routine. `docs/PRIVACY_AUDIT.md`'s first table, with the notes under it, is the 
   not list what to look for or what the answer should be (put that in
   the pull request). The lead posts each review from the raw text,
   unchanged, and cannot set aside a blocker or a should-fix alone: if
-  Grok Bot still disagrees with the lead's answer, the pull request
-  waits for the owner.
+  the reviewer who raised it still disagrees with the lead's answer, the
+  pull request waits for the owner.
 - **Nobody quotes the owner on GitHub**, Grok included: an approval or
   a decision is written as its date, time and place and what was
   decided, in your own words (`AGENTS.md`, "Public, and on GitHub").
@@ -293,8 +293,8 @@ names the area (the latest pass on #41 says which is next); if not, ask.
 In the chat, in plain words (or in the Pull-request review format above):
 what is wrong, exact file and line, who it hits, how serious, the live
 proof output, and what you did not check. The owner relays it to the
-lead, who posts the review verbatim on the pull request and verifies
-every finding in the code.
+lead, who posts the review verbatim on the pull request and reproduces
+every finding through the app.
 
 A confirmed bug becomes a public issue. A security problem is told to the
 owner in the chat only. The lead files a private draft advisory. Do not

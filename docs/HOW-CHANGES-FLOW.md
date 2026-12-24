@@ -93,7 +93,7 @@ workflow keeps up to date by itself. We don't touch it.)
    earlier PASS and triggers a re-check), or answers it — if the
    reviewer still disagrees, the pull request waits for the owner.
 4. GitHub runs the full tests on each pull request.
-5. Once the reviewer's latest PASS is for that exact head, CI passed on
+5. Once every needed reviewer's latest PASS is for that exact head, CI passed on
    it, and every blocker and should-fix is closed:
    - **ordinary changes**: the lead squash-merges pinned to the reviewed
      head into `develop` once the branch is up to date with `develop`;
@@ -521,51 +521,39 @@ to; the release workflow still creates new ones. If unsure, branch from
 
 ## Pull requests
 
-Every change, Claude's included, goes into `develop` by a pull request of
-its own ("Branches"). **The nightly
-batch** (the owner, 2026-10-22): each change is written and tested on its
-own branch during the day, and its fresh review runs there, before any
-push; at the end of the day (or a good stopping point) every finished
-branch is pushed and gets its own pull request into `develop`, all at
-once, with the review posted on it and auto-merge on (one that needs the
-owner's "merge", or the figures rule's OK on a before-and-after, gets
-auto-merge only after it). Never merge changes into
-`develop` locally: each keeps its pull request (its description, checks
-and history). Each pull request is filled
-in from `.github/pull_request_template.md`: what and why, a plain-words line
-for the owner, how it was tested, the risk. Once the review has nothing
-open, Claude turns on GitHub's auto-merge (`gh pr merge N --auto --squash
---match-head-commit <sha>`), and GitHub squashes it, one commit per change,
-when "CI passed" passes (if it already has, GitHub refuses
-`--auto`; the same command without `--auto` merges it at once). `develop`
-asks a branch to be up to date ("Branches"), and auto-merge never updates
-one by itself, so a batch's pull requests merge one at a time: once one
-has merged, the next is brought up to date (`gh pr update-branch N`,
-which merges `develop` in, or `git merge origin/develop` and a push; a
-Dependabot pull request: comment "@dependabot rebase" instead, since
-Dependabot stops maintaining a branch once anyone else commits to it, and
-it rewrites only its own branch) and merges once its checks pass again.
-After an update, check that auto-merge is still on (`gh pr view N --json
-autoMergeRequest`); if it isn't, turn it on again with the new head's
-sha. So a batch lands one pull request per full run (about 15 minutes
-each), in the order the batch planned: what's left when the session ends
-is brought up to date by the next session ("Starting a session"), never
-by waiting, and changes that belong together go in one pull request. A
-pull request moved onto `develop` (`gh pr edit N --base develop`, say a
-Dependabot one opened against `staging` before `main` carried the new
-`dependabot.yml`: "Branches") gets a new commit, or is closed and
-reopened, so the full set runs: changing the base starts no run. During
-big work, and in maintenance's lanes (`docs/MAINTENANCE-LEAD.md`),
-sessions report "ready: #N" and the lead turns on auto-merge instead
-("Big work", "The lead runs the merges"). The owner
-allowed `gh pr merge` in this project's local Claude settings for that.
-A change in tax figures or what the app computes, or the database, follows
-the figures rule ("Reviews"): auto-merge when no figure moves and every
-check is green; after the owner's OK on the before-and-after when a figure
-moves on purpose. The StartOS package, releases and anything sent to Start9
-get auto-merge only after the owner's "merge" in chat. A change in what the
+Every change goes into `develop` by a pull request of its own
+("Branches"), never merged into `develop` locally: each keeps its pull
+request (its description, checks and history). The lead writes and tests
+it on its own branch, pushes it, and opens the pull request from
+`.github/pull_request_template.md`: what and why, a plain-words line for
+the owner, how it was tested, the risk. The review runs on the pull
+request's exact head. Once every merge condition in
+`docs/MAINTENANCE-LEAD.md`'s opening is met, the lead squash-merges it
+pinned to that head (`gh pr merge N --squash --match-head-commit <sha>`),
+one commit per change. Auto-merge stays off, since it would also merge a
+later commit nobody reviewed; where older text says the lead turns on
+auto-merge, it means this merge.
+
+`develop` asks a branch to be up to date ("Branches"), and bringing one
+up to date is a new commit, which cancels its PASS. So pull requests are
+reviewed one at a time, in the order they merge: once one has merged, the
+next is brought up to date (`gh pr update-branch N`, which merges
+`develop` in, or `git merge origin/develop` and a push; a Dependabot pull
+request: comment "@dependabot rebase" instead, since Dependabot stops
+maintaining a branch once anyone else commits to it, and it rewrites only
+its own branch), then reviewed. Changes that belong together go in one
+pull request. A pull request moved onto `develop` (`gh pr edit N --base
+develop`) gets a new commit, or is closed and reopened, so the full set
+runs: changing the base starts no run.
+
+A change in tax figures or what the app computes follows the figures rule
+("Reviews"): no owner approval at merge when no figure moves and every
+check is green; the owner's approval of the before-and-after when a figure
+moves on purpose. A database change needs the owner's approval even when no
+figure moves. The StartOS package, the review rules, releases and anything
+sent to Start9 wait for the owner's "merge" in chat. A change in what the
 app does for the owner is agreed with them before it's written, not at
-merge time. Dependabot's pull requests go the same way, after Claude has
+merge time. Dependabot's pull requests go the same way, after the lead has
 read their changelogs; what else they need before merging, and what to do
 when one breaks something: `docs/MAINTENANCE.md`, "Before a Dependabot pull
 request merges" and the two sections after it.

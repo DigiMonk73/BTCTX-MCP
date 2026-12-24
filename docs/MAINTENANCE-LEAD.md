@@ -19,35 +19,38 @@ Code** reviews too, beside Grok Bot, on tax figures, repair steps, login
 and security, the database, IRS forms and release pull requests, until
 the owner ends this. Antigravity posts each review verbatim from the raw
 text, unchanged, on the pull request, fixes or answers every finding,
-and squash-merges pinned to the reviewed head
-(`--match-head-commit <sha>`) only when all of these are true: the
-reviewer's latest PASS is for that exact head; CI passed on it; every
-blocker and should-fix is fixed and re-checked, or the reviewer agrees
+and squash-merges pinned to the reviewed head (`--match-head-commit
+<sha>`) only when all of these are true: the latest PASS of every
+reviewer the change needs (Grok Bot, and Claude Code where it reviews
+too) is for that exact head; CI passed on it; every blocker and
+should-fix is fixed and re-checked, or the reviewer who raised it agrees
 in writing that it needs no fix; the owner's approval is recorded,
-before the merge, for anything that touches a tax figure, what the app
-does, the database, `startos/`, a release, anything sent to Start9 or
-the review rules, and for any new batch. For `startos/`, releases and
-the review rules that approval is the owner's "merge"; for a figure
-moved on purpose it is their approval of the plain-words
-before-and-after. A new commit cancels the PASS. After merging,
-Antigravity compares the merge commit's tree with that head's and
-updates the umbrella board. Antigravity signs its GitHub comments with
-role and date (`— Antigravity (maintenance lead), <date>`) and marks its
-commits with `Agent-Harness`, `Agent-Model` and `Agent-Effort`. **Who
-controls the reviewer:** the owner keeps Grok Bot's standing
-instructions and gets each of its reports first; the lead may suggest
-changes, but `docs/GROK-REVIEW.md` and `AGENTS.md`'s "Reviews" change
-only with the owner's "merge"; the lead asks for a review in one line
-(`Review #N at <full sha> with your standing instructions.`) without
-listing what to look for or what the answer should be (put that in the
-pull request); and the lead cannot set aside a blocker or a should-fix
-alone — if Grok Bot still disagrees with the lead's answer, the pull
-request waits for the owner. Every other rule in this file and every
-gate the owner holds stay unchanged. (Where older sections below still
-describe the Claude project or lane model tiers from 2.0.4, they apply
-whenever Claude Code runs a session. The rule that a tax-figures review
-runs at the highest level or waits applies to every reviewer, Grok Bot
-included.)
+before the merge, for anything that moves a tax figure, changes what the
+app does or touches the database, `startos/`, a release, anything sent
+to Start9 or the review rules, and for any new batch. For `startos/`,
+releases and the review rules that approval is the owner's "merge"; for
+a figure moved on purpose it is their approval of the plain-words
+before-and-after. A new commit cancels every PASS, a merge of `develop`
+included. Grok Bot never passes a change to the review rules: there,
+Claude Code reviews while it still has that role, and the owner's
+"merge" decides. After merging, Antigravity compares the merge commit's
+tree with that head's and updates the umbrella board. Antigravity signs
+its GitHub comments with role and date (`— Antigravity (maintenance
+lead), <date>`) and marks its commits with `Agent-Harness`,
+`Agent-Model` and `Agent-Effort`. **Who controls the reviewer:** the
+owner keeps Grok Bot's standing instructions and gets each of its
+reports first; the lead may suggest changes, but `docs/GROK-REVIEW.md`
+and `AGENTS.md`'s "Reviews" change only with the owner's "merge"; the
+lead asks for a review in one line (`Review #N at <full sha> with your
+standing instructions.`) without listing what to look for or what the
+answer should be (put that in the pull request); and the lead cannot set
+aside a blocker or a should-fix alone — if the reviewer who raised it
+still disagrees with the lead's answer, the pull request waits for the
+owner. Every other rule in this file and every gate the owner holds stay
+unchanged. (Where older sections below still describe the Claude project
+or lane model tiers from 2.0.4, they apply whenever Claude Code runs a
+session. The rule that a tax-figures review runs at the highest level or
+waits applies to every reviewer, Grok Bot included.)
 
 **Why lanes at all** (the owner, 2026-11-09, after 2.0.2 cost 15 sessions
 and about 54,000 words of plans, prompts and reviews for 173 shipped
@@ -607,6 +610,9 @@ queues nothing whose review isn't posted.
   included;
 - a figure moved on purpose: the owner approves its plain-words
   before-and-after, never the code;
+- a database change, even when no figure moves;
+- a change to the review rules (`docs/GROK-REVIEW.md`, `AGENTS.md`'s
+  "Reviews"): the owner's "merge";
 - a change in what the app does, agreed before it's written;
 - the landing page's words, seen before they go live
   (`docs/RELEASING.md`, step 5);

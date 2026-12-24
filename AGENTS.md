@@ -163,8 +163,8 @@ reviewer still disagrees, the pull request waits for the owner.
   "CI passed" has passed on a branch up to date with `develop`. A branch
   that falls behind gets `develop` merged in, never a rebase
   (Dependabot's: "@dependabot rebase"). Once the review has nothing
-  open, the lead turns on auto-merge (or squash-merges pinned to the
-  reviewed head) as "Reviews" allows; in big work or a lane, a session
+  open, the lead squash-merges it, pinned to the reviewed head, as
+  "Reviews" allows; in big work or a lane, a session
   posts "ready: #N" and only the lead merges. `staging` is retired
   (#901).
 - Never commit on `main` or a local `develop`, never force-push or

@@ -428,7 +428,9 @@ def test_grok_review_guide_systematizes_pr_checks():
         "A new commit cancels an earlier PASS.",
         "The owner keeps Grok Bot's standing rules and sees each report first; `docs/GROK-REVIEW.md` and this section change only with the owner's \"merge\", and any unresolved blocker or should-fix waits for the owner.",
         "database also 1.x backup/restore and owner approval.",
-        "The StartOS package, releases, review rules, anything sent to Start9",
+        "| App code | A review, then a re-check of the fixes |",
+        "| Tax figures or what the app computes, the database | A review and a re-check, plus `test_seed_ledger.py`, `scripts/independent_figures.py` and `scripts/equivalence_check.py`;",
+        "| The StartOS package, releases, review rules, anything sent to Start9 | A review and a re-check; then the owner's \"merge\" in chat",
         "The lead posts each review verbatim from raw text",
         "if the reviewer still disagrees, the pull request waits for the owner.",
     ):
@@ -445,7 +447,7 @@ def test_grok_review_guide_systematizes_pr_checks():
         "the owner keeps Grok Bot's standing instructions and gets each of its reports first.",
         "`docs/GROK-REVIEW.md` and `AGENTS.md`'s \"Reviews\" change only with the owner's \"merge\".",
         "`Review #N at <full sha> with your standing instructions.`",
-        "cannot set aside a blocker or a should-fix alone: if Grok Bot still disagrees with the lead's answer, the pull request waits for the owner.",
+        "cannot set aside a blocker or a should-fix alone: if the reviewer who raised it still disagrees with the lead's answer, the pull request waits for the owner.",
         "1. **Read enough to pass it.** For docs, rules and release notes, read the whole file. For code, read the whole diff, every changed function in full, and what calls it. If any of that is unread, your verdict is INCOMPLETE, never PASS.",
         "2. **Prove it in the app.** A finding is proven only when it happens through the app's real route, screen or connector tool. Calling an internal function or building an object by hand can explain a finding, but it doesn't prove it. Mark each one \"reproduced in the app\" or \"read only\".",
         "3. **Security.** If you find a security problem, in released code or not, stop and tell the owner in chat only. Never put it, or a hint of it, in a review, an issue or a pull request before its fix is out.",
@@ -471,8 +473,10 @@ def test_grok_review_guide_systematizes_pr_checks():
     lead = " ".join((ROOT / LEAD).read_text().split())
     for words in (
         "**Claude Code** reviews too, beside Grok Bot, on tax figures, repair steps, login and security, the database, IRS forms and release pull requests, until the owner ends this.",
-        "only when all of these are true: the reviewer's latest PASS is for that exact head; CI passed on it; every blocker and should-fix is fixed and re-checked, or the reviewer agrees in writing that it needs no fix; the owner's approval is recorded, before the merge, for anything that touches a tax figure, what the app does, the database, `startos/`, a release, anything sent to Start9 or the review rules, and for any new batch.",
-        "For `startos/`, releases and the review rules that approval is the owner's \"merge\"; for a figure moved on purpose it is their approval of the plain-words before-and-after. A new commit cancels the PASS.",
+        "only when all of these are true: the latest PASS of every reviewer the change needs (Grok Bot, and Claude Code where it reviews too) is for that exact head; CI passed on it; every blocker and should-fix is fixed and re-checked, or the reviewer who raised it agrees in writing that it needs no fix; the owner's approval is recorded, before the merge, for anything that moves a tax figure, changes what the app does or touches the database, `startos/`, a release, anything sent to Start9 or the review rules, and for any new batch.",
+        "For `startos/`, releases and the review rules that approval is the owner's \"merge\"; for a figure moved on purpose it is their approval of the plain-words before-and-after. A new commit cancels every PASS, a merge of `develop` included.",
+        "Grok Bot never passes a change to the review rules: there, Claude Code reviews while it still has that role, and the owner's \"merge\" decides.",
+        "- a database change, even when no figure moves;",
         "The rule that a tax-figures review runs at the highest level or waits applies to every reviewer, Grok Bot included.",
         "the owner keeps Grok Bot's standing instructions and gets each of its reports first",
         "`Review #N at <full sha> with your standing instructions.`",
@@ -487,6 +491,10 @@ def test_grok_review_guide_systematizes_pr_checks():
         '"— Grok (Bot), <date>"',
         "`Review #N at <full sha> with your standing instructions.`",
         '"reproduced in the app" or "read only"',
+        "Once every needed reviewer's latest PASS is for that exact head, CI passed on it, and every blocker and should-fix is closed:",
+        "Auto-merge stays off, since it would also merge a later commit nobody reviewed",
+        "A database change needs the owner's approval even when no figure moves.",
+        "The StartOS package, the review rules, releases and anything sent to Start9 wait for the owner's \"merge\" in chat.",
     ):
         assert words in flow, words
     assert "— Grok (reviewer)" not in flow
