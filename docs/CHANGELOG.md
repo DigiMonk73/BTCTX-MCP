@@ -532,6 +532,18 @@ says what to do; #1075), as in 2.0.4.
   with no address list from StartOS it no longer stops: it leaves
   `BTCTX_ALLOWED_HOSTS` unset, as for an empty list, and logs that the
   address check is off.
+- **Start9's build of 2.0.5:0 differs in one file** (for #1132): on
+  Start9's review, `startos/startos/allowedHosts.ts` is as they proposed
+  it, so that one address StartOS lists gives at most one name in
+  `BTCTX_ALLOWED_HOSTS`: a hostname holding a comma, also a
+  percent-encoded or look-alike one, is left out and named in the log
+  instead of becoming two names. A normal `.local`, `.onion`, IP or
+  domain name comes out as before. Under the same package version, since
+  the community registry doesn't serve it yet (Start9's `versions.md`):
+  the `btctx.s9pk` on the v2.0.5 GitHub release has the earlier file, the
+  same app and package otherwise. Two tests in
+  `test_startos_allowed_hosts.py` cover it. No app code, stored data or
+  tax figure changes.
 - **Pre-gate follow-up to the VM test-login guide and gate scripts** (for
   #924). Clarifies in `docs/AGENT-TESTS.md` that the script sign-in's
   `tax-timezone/fill` call returns `"filled":true` at the first sign-in

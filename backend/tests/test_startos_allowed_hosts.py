@@ -327,6 +327,33 @@ def test_allowed_hosts_env_says_when_startos_gave_no_list():
     assert out["warnings"] == ["BTCTX_ALLOWED_HOSTS: no address list from StartOS: the address check is off"] * 3
 
 
+def test_one_startos_row_gives_at_most_one_allowed_host():
+    """URL parsing turns "%2C" and three other comma forms into a comma,
+    which BitcoinTX reads as the end of an entry: such a name is dropped and
+    said in the log, never split into two (Start9's review of 2.0.5:0)."""
+    rows = [f"a{comma}b.example" for comma in (",", "%2C", "%2c", "\uff0c", "\ufe50", "\ufe10")]
+    out = _run_helper(
+        "return payload.map((h) => helper.allowedHostsFromHost(h, 80, 'webui'));",
+        [_host_with([row]) for row in rows] + [_host_with([*rows, "example-server.local"])],
+        capture_warns=True,
+    )
+    assert out["result"] == [""] * len(rows) + ["example-server.local"]
+    assert len(out["warnings"]) == 4  # one for each way it is shown (non-ASCII as "?")
+
+
+def test_every_allowed_host_the_package_writes_is_a_name_the_app_reads():
+    """Any character inside a row: nothing written, or one entry the app reads as that same name."""
+    rows = [f"a{chr(code)}b.example" for code in range(0x21, 0x250)]
+    rows += [f"a%{code:02x}b.example" for code in range(0x100)]
+    got = _run_helper(
+        "return payload.map((h) => helper.allowedHostsFromHost(h, 80, 'webui'));",
+        [_host_with([row]) for row in rows],
+    )
+    assert any(got)
+    for row, value in zip(rows, got):
+        assert security_headers.allowed_hosts(value) == ({value} if value else set()), (row, value)
+
+
 def test_normalize_hostname_logs_dropped_unusable_names_once():
     long_bad = "a" * 80 + ":8080"
     long_non_ascii_bad = "\u00e9" * 80 + ":8080"
