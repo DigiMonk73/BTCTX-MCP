@@ -32,10 +32,11 @@ routine. `docs/PRIVACY_AUDIT.md`'s first table, with the notes under it, is the 
   anything to Start9. A Grok finding is verified through the app by the
   lead before acting on it. Comments end `— Grok (Bot), <date>` (or
   `— Grok (Cursor)` / `— Grok (Build)`).
-- **Claude Code** reviews too, beside Grok Bot, on tax figures, repair
-  steps, login and security, the database, IRS forms and release pull
-  requests, until the owner ends this (approved by the owner, 2026-12-24
-  11:25 AM Central, in the Antigravity chat).
+- **Claude Code** is on call, never required: it reviews a change beside
+  Grok Bot, or leads a named piece of work, only when the owner asks
+  (approved by the owner, 2026-12-24 5:06 PM Central, in the project
+  chat; `docs/MAINTENANCE-LEAD.md`, "Calling in Claude Code"). Grok Bot
+  reviews what Claude Code writes as it does any other change.
 - **Who controls the reviewer:** the owner keeps Grok Bot's standing
   instructions and gets each of its reports first. The lead may suggest
   changes, but `docs/GROK-REVIEW.md` and `AGENTS.md`'s "Reviews" change
@@ -71,6 +72,22 @@ databases, clean scratch checkouts, Docker containers, `make preview`,
 or the StartOS test VM only. Never touch the owner's real Mac ledger,
 real backups, or live StartOS server. On the Mac mini the Python to
 trust is the repo's `.venv`.
+
+**Install every test tool first**, in an environment of its own (on the
+Mac mini, that `.venv`), with the same two commands GitHub's checks use:
+
+```bash
+pip install --require-hashes -r backend/requirements.txt
+pip install -r requirements-dev.txt ./mcp_server
+```
+
+With only the first, five test files and `scripts/equivalence_check.py`
+don't load. GitHub's checks run the whole test suite, but not
+`equivalence_check.py`: the lead and you each run it. It can take half an
+hour, so start it in the background and wait for it. A difference it
+prints is a finding unless the pull request names it. If you can't run it
+to its end on a change that needs it (tax figures, exchange imports, IRS
+forms, the database), the verdict is `INCOMPLETE`.
 
 Never paste real ledger figures, keys, passwords, server addresses, or the
 contents of a private advisory into any AI chat or public GitHub post.

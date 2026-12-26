@@ -97,10 +97,10 @@ pointers that still name its sections (`AGENTS.md, "Prices"`):
 - **Grok Bot** is the independent second-family reviewer
   (`docs/GROK-REVIEW.md`): read-only reviews with live proofs; never
   merges. Findings are reproduced through the app before acting.
-- **Claude Code** reviews too, beside Grok Bot, on tax figures, repair
-  steps, login and security, the database, IRS forms and release pull
-  requests, until the owner ends this (approved by the owner, 2026-12-24
-  11:25 AM Central, in the Antigravity chat).
+- **Claude Code** is on call, never required: it reviews a change, or
+  leads a named piece of work, only when the owner asks (approved by the
+  owner, 2026-12-24 5:06 PM Central, in the project chat):
+  `docs/MAINTENANCE-LEAD.md`, "Calling in Claude Code".
 
 Each AI signs GitHub posts and puts `Agent-Harness`, `Agent-Model` and
 `Agent-Effort` lines on commits (`docs/HOW-CHANGES-FLOW.md`).
@@ -108,12 +108,13 @@ Each AI signs GitHub posts and puts `Agent-Harness`, `Agent-Model` and
 ## Reviews
 
 Before a pull request merges, an independent reviewer goes through it
-(Grok Bot per `docs/GROK-REVIEW.md`, plus Claude Code on risky changes
-above): read-only, with no memory of writing it, proving claims against
-the real app. A new commit cancels an earlier PASS. The owner keeps Grok
-Bot's standing rules and sees each report first; `docs/GROK-REVIEW.md`
-and this section change only with the owner's "merge", and any
-unresolved blocker or should-fix waits for the owner. How far it goes:
+(Grok Bot per `docs/GROK-REVIEW.md`, plus Claude Code where the owner
+calls it in): read-only, with no memory of writing it, proving claims
+against the real app. A new commit cancels an earlier PASS. The owner
+keeps Grok Bot's standing rules and sees each report first;
+`docs/GROK-REVIEW.md` and this section change only with the owner's
+"merge", and any unresolved blocker or should-fix waits for the owner.
+How far it goes:
 
 | Change | Review |
 |---|---|
