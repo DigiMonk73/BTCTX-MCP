@@ -416,15 +416,16 @@ def test_grok_review_guide_systematizes_pr_checks():
     who = " ".join(section(agents_md(), "Who does what").split())
     reviews = " ".join(section(agents_md(), "Reviews").split())
 
-    # Both new roles plus Claude's risky-change review rule in AGENTS.md.
+    # Both new roles in AGENTS.md, and Claude Code only when the owner asks.
     for words in (
         "**Antigravity** is the maintenance lead and developer",
         "**Grok Bot** is the independent second-family reviewer (`docs/GROK-REVIEW.md`): read-only reviews with live proofs; never merges.",
         "Findings are reproduced through the app before acting.",
-        "**Claude Code** reviews too, beside Grok Bot, on tax figures, repair steps, login and security, the database, IRS forms and release pull requests, until the owner ends this",
+        "**Claude Code** is on call, never required: it reviews a change, or leads a named piece of work, only when the owner asks",
     ):
         assert words in who, words
     for words in (
+        "(Grok Bot per `docs/GROK-REVIEW.md`, plus Claude Code where the owner calls it in)",
         "A new commit cancels an earlier PASS.",
         "The owner keeps Grok Bot's standing rules and sees each report first; `docs/GROK-REVIEW.md` and this section change only with the owner's \"merge\", and any unresolved blocker or should-fix waits for the owner.",
         "database also 1.x backup/restore and owner approval.",
@@ -443,7 +444,10 @@ def test_grok_review_guide_systematizes_pr_checks():
     assert "already-released code" not in grok.lower()
     for words in (
         "Grok never merges, never pushes, never moves `main`, and never sends anything to Start9.",
-        "**Claude Code** reviews too, beside Grok Bot, on tax figures, repair steps, login and security, the database, IRS forms and release pull requests, until the owner ends this",
+        "**Claude Code** is on call, never required: it reviews a change beside Grok Bot, or leads a named piece of work, only when the owner asks",
+        "Grok Bot reviews what Claude Code writes as it does any other change.",
+        "pip install --require-hashes -r backend/requirements.txt pip install -r requirements-dev.txt ./mcp_server",
+        "If you can't run it to its end on a change that needs it (tax figures, exchange imports, IRS forms, the database), the verdict is `INCOMPLETE`.",
         "the owner keeps Grok Bot's standing instructions and gets each of its reports first.",
         "`docs/GROK-REVIEW.md` and `AGENTS.md`'s \"Reviews\" change only with the owner's \"merge\".",
         "`Review #N at <full sha> with your standing instructions.`",
@@ -469,13 +473,13 @@ def test_grok_review_guide_systematizes_pr_checks():
         assert words in grok, words
 
     # docs/MAINTENANCE-LEAD.md: exact merge conditions, highest-effort rule for
-    # every reviewer, Claude risky-change rule, and "Who controls the reviewer".
+    # every reviewer, Claude Code on call, and "Who controls the reviewer".
     lead = " ".join((ROOT / LEAD).read_text().split())
     for words in (
-        "**Claude Code** reviews too, beside Grok Bot, on tax figures, repair steps, login and security, the database, IRS forms and release pull requests, until the owner ends this.",
-        "only when all of these are true: the latest PASS of every reviewer the change needs (Grok Bot, and Claude Code where it reviews too) is for that exact head; CI passed on it; every blocker and should-fix is fixed and re-checked, or the reviewer who raised it agrees in writing that it needs no fix; the owner's approval is recorded, before the merge, for anything that moves a tax figure, changes what the app does or touches the database, `startos/`, a release, anything sent to Start9 or the review rules, and for any new batch.",
+        "**Claude Code** is on call, never required: it reviews a change, or leads a named piece of work, only when the owner asks (\"Calling in Claude Code\").",
+        "only when all of these are true: the latest PASS of every reviewer the change needs (Grok Bot, and Claude Code where the owner called it in to review) is for that exact head; CI passed on it; every blocker and should-fix is fixed and re-checked, or the reviewer who raised it agrees in writing that it needs no fix; the owner's approval is recorded, before the merge, for anything that moves a tax figure, changes what the app does or touches the database, `startos/`, a release, anything sent to Start9 or the review rules, and for any new batch.",
         "For `startos/`, releases and the review rules that approval is the owner's \"merge\"; for a figure moved on purpose it is their approval of the plain-words before-and-after. A new commit cancels every PASS, a merge of `develop` included.",
-        "Grok Bot never passes a change to the review rules: there, Claude Code reviews while it still has that role, and the owner's \"merge\" decides.",
+        "Grok Bot never passes a change to the review rules: there it reads and comments, its blockers and should-fixes count as always, and the owner's \"merge\" stands in for its PASS.",
         "- a database change, even when no figure moves;",
         "The rule that a tax-figures review runs at the highest level or waits applies to every reviewer, Grok Bot included.",
         "the owner keeps Grok Bot's standing instructions and gets each of its reports first",
@@ -487,7 +491,8 @@ def test_grok_review_guide_systematizes_pr_checks():
     # and app-reproduction requirement.
     flow = " ".join((ROOT / "docs/HOW-CHANGES-FLOW.md").read_text().split())
     for words in (
-        "**Claude Code** reviews too, beside Grok Bot, on tax figures, repair steps, login and security, the database, IRS forms and release pull requests, until the owner ends this",
+        "**Claude Code** is on call, never required: it reviews a change, or leads a named piece of work, only when the owner asks",
+        "Where an older line in these docs gives a maintenance step to Claude, it is the lead's.",
         '"— Grok (Bot), <date>"',
         "`Review #N at <full sha> with your standing instructions.`",
         '"reproduced in the app" or "read only"',
@@ -498,6 +503,33 @@ def test_grok_review_guide_systematizes_pr_checks():
     ):
         assert words in flow, words
     assert "— Grok (reviewer)" not in flow
+
+    # Calling in Claude Code: only the owner does, and never two leads on one piece of work.
+    called = " ".join(section((ROOT / LEAD).read_text(), "Calling in Claude Code").split())
+    for words in (
+        "**Only the owner calls it in**",
+        "nothing waits for it unless the owner has asked",
+        "**It goes on the board before the work starts.**",
+        "beside Grok Bot, never instead of it",
+        "**As the lead of a piece of work, it is the only lead there.**",
+        "Until the hand-back Antigravity changes nothing in it",
+        "**One merger at a time.**",
+        "the board says which goes first before the second one starts on it",
+        "**Nobody reviews what they wrote**, and another session of the same AI doesn't count.",
+        "**Hand-over and hand-back are each a comment on the umbrella issue**",
+        "**The owner's gates don't change**, whoever leads",
+        "**Advice, not a rule:** the final IRS forms (#949) and the first database migration after 2.0.5",
+        "Neither waits for it.",
+    ):
+        assert words in called, words
+
+    # Nowhere is Claude Code's review still required.
+    for path in ("AGENTS.md", "docs/GROK-REVIEW.md", "docs/HOW-CHANGES-FLOW.md", LEAD, "docs/TESTING.md",
+                 "docs/IRS_ANNUAL_FORM_UPDATE.md", "docs/MAINTENANCE.md", "docs/RELEASING.md"):
+        text = " ".join((ROOT / path).read_text().split())
+        for stale in ("**Claude Code** reviews too", "until the owner ends", "where it reviews too",
+                      "Claude's review", "Claude merges"):
+            assert stale not in text, f"{path}: {stale}"
 
     # No stale "2.0.5 trial" or leftover "fresh Claude" in live workflow docs.
     for path in ("AGENTS.md", "docs/GROK-REVIEW.md", "docs/HOW-CHANGES-FLOW.md", "docs/MAINTENANCE-LEAD.md"):

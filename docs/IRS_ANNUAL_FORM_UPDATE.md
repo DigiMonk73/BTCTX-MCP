@@ -86,7 +86,7 @@ How the pipeline works: [IRS_FORM_GENERATION.md](IRS_FORM_GENERATION.md).
    owner, 2026-11-14, on #972) and follow `docs/STARTOS-PACKAGE.md`,
    "Releasing a new version". Also update the [year quirks](#year-quirks-reference) table.
    The pull request follows the figures rule (AGENTS.md, "Reviews"):
-   adding a year moves no existing figure, so Claude merges it once the
+   adding a year moves no existing figure, so the lead merges it once the
    printed forms are checked (`test_printed_forms.py` and step 5's look);
    if the new forms put existing data in a different box or line, the
    owner first OKs a plain-words before-and-after. The release keeps the

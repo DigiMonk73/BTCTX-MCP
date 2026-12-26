@@ -292,14 +292,14 @@ by itself: auto-merge is turned on by hand, after the review (AGENTS.md,
 
 ### Before a Dependabot pull request merges
 
-"CI passed", the one required check, gates every merge, and Claude reads the release notes
+"CI passed", the one required check, gates every merge, and the lead reads the release notes
 first (AGENTS.md, "Pull requests"). Two cases need more than that:
 
 - **The Mac app.** Its build and launch check runs on each pull request,
   but it is not a required check, so auto-merge does not wait for it.
   An update to `backend/` or `desktop/` requirements, or to
   the GitHub Actions (the Mac job uses them too), merges only after that
-  run has passed on the pull request's head commit. Claude checks it:
+  run has passed on the pull request's head commit. The lead checks it:
   `gh pr checks <number>` (the "macOS app build + launch check" job). Turn
   on auto-merge only once it is green. "Cancelled" is not green: when
   GitHub had no Mac runner for it (#1101; `docs/TESTING.md`, "When they

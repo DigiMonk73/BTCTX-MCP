@@ -85,10 +85,10 @@ workflow keeps up to date by itself. We don't touch it.)
 3. An independent reviewer (`AGENTS.md`, "Reviews") reads the pull
    request against `origin/develop` — Grok Bot on every pull request
    (asked in one line: `Review #N at <full sha> with your standing
-   instructions.`), plus Claude Code beside Grok Bot on tax figures,
-   repair steps, login and security, the database, IRS forms, and
-   release pull requests until the owner ends that. The owner gets Grok
-   Bot's report first; the lead posts each review verbatim from the raw
+   instructions.`), plus Claude Code where the owner calls it in
+   (`docs/MAINTENANCE-LEAD.md`, "Calling in Claude Code"). The owner
+   gets Grok Bot's report first; the lead posts each review verbatim
+   from the raw
    text, fixes every blocker and should-fix (a new commit cancels an
    earlier PASS and triggers a re-check), or answers it — if the
    reviewer still disagrees, the pull request waits for the owner.
@@ -391,11 +391,13 @@ map.
   names, outside tax figures, login and security, the database and
   StartOS (the manual names the files), and never merges. Every finding
   is reproduced through the app by the lead before filing or fixing it.
-- **Claude Code** reviews too, beside Grok Bot, on tax figures, repair
-  steps, login and security, the database, IRS forms and release pull
-  requests, until the owner ends this (approved by the owner, 2026-12-24
-  11:25 AM Central, in the Antigravity chat), and `monday-report.yml`
-  posts the read-only Monday report ("Bugs and security").
+- **Claude Code** is on call, never required: it reviews a change, or
+  leads a named piece of work, only when the owner asks (approved by the
+  owner, 2026-12-24 5:06 PM Central, in the project chat;
+  `docs/MAINTENANCE-LEAD.md`, "Calling in Claude Code"). Where an older
+  line in these docs gives a maintenance step to Claude, it is the
+  lead's. `monday-report.yml` posts the read-only Monday report ("Bugs
+  and security").
 
 Everything goes through GitHub under the owner's account, so each AI ends
 what it posts there with its name ("— Antigravity (maintenance lead),

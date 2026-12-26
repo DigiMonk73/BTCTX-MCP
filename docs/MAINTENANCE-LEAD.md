@@ -15,14 +15,15 @@ releases, and docs), and **Grok Bot** is the independent second-family
 reviewer following the mandatory checklist and ten rules in
 `docs/GROK-REVIEW.md` (with live app proofs, repair-step walkthroughs,
 mutation checks, and its own Docker or VM tests when helpful). **Claude
-Code** reviews too, beside Grok Bot, on tax figures, repair steps, login
-and security, the database, IRS forms and release pull requests, until
-the owner ends this. Antigravity posts each review verbatim from the raw
-text, unchanged, on the pull request, fixes or answers every finding,
+Code** is on call, never required: it reviews a change, or leads a named
+piece of work, only when the owner asks ("Calling in Claude Code").
+Antigravity posts each review verbatim from the raw text, unchanged, on
+the pull request, fixes or answers every finding,
 and squash-merges pinned to the reviewed head (`--match-head-commit
 <sha>`) only when all of these are true: the latest PASS of every
-reviewer the change needs (Grok Bot, and Claude Code where it reviews
-too) is for that exact head; CI passed on it; every blocker and
+reviewer the change needs (Grok Bot, and Claude Code where the owner
+called it in to review) is for that exact head; CI passed on it; every
+blocker and
 should-fix is fixed and re-checked, or the reviewer who raised it agrees
 in writing that it needs no fix; the owner's approval is recorded,
 before the merge, for anything that moves a tax figure, changes what the
@@ -31,10 +32,11 @@ to Start9 or the review rules, and for any new batch. For `startos/`,
 releases and the review rules that approval is the owner's "merge"; for
 a figure moved on purpose it is their approval of the plain-words
 before-and-after. A new commit cancels every PASS, a merge of `develop`
-included. Grok Bot never passes a change to the review rules: there,
-Claude Code reviews while it still has that role, and the owner's
-"merge" decides. After merging, Antigravity compares the merge commit's
-tree with that head's and updates the umbrella board. Antigravity signs
+included. Grok Bot never passes a change to the review rules: there it
+reads and comments, its blockers and should-fixes count as always, and
+the owner's "merge" stands in for its PASS. After merging, Antigravity
+compares the merge commit's tree with that head's and updates the
+umbrella board. Antigravity signs
 its GitHub comments with role and date (`— Antigravity (maintenance
 lead), <date>`) and marks its commits with `Agent-Harness`,
 `Agent-Model` and `Agent-Effort`. **Who controls the reviewer:** the
@@ -48,9 +50,10 @@ aside a blocker or a should-fix alone — if the reviewer who raised it
 still disagrees with the lead's answer, the pull request waits for the
 owner. Every other rule in this file and every gate the owner holds stay
 unchanged. (Where older sections below still describe the Claude project
-or lane model tiers from 2.0.4, they apply whenever Claude Code runs a
-session. The rule that a tax-figures review runs at the highest level or
-waits applies to every reviewer, Grok Bot included.)
+or lane model tiers from 2.0.4, they apply to the work Claude Code is
+called in for; any other step they give Claude is the lead's. The rule
+that a tax-figures review runs at the highest level or waits applies to
+every reviewer, Grok Bot included.)
 
 **Why lanes at all** (the owner, 2026-11-09, after 2.0.2 cost 15 sessions
 and about 54,000 words of plans, prompts and reviews for 173 shipped
@@ -73,6 +76,51 @@ can look after maintenance from anywhere.
 - **The order of work:** a security problem or a `tax-figures` bug
   first, then outside reports (each answered within a week), then
   updates, then other bugs.
+
+## Calling in Claude Code
+
+(Approved by the owner, 2026-12-24 5:06 PM Central, in the project chat:
+no change needs Claude Code's review any more, and the owner can bring it
+back at any time, as a reviewer or as the lead of a piece of work.)
+
+- **Only the owner calls it in**, in any chat. Antigravity and Grok Bot
+  may suggest it to the owner, and nothing waits for it unless the owner
+  has asked.
+- **It goes on the board before the work starts.** The lead records on
+  the umbrella issue what the owner asked for, in the form of "Who talks
+  to whom": which pull requests, rows, area (tax figures, say) or
+  release; as reviewer or as lead; and until when, which is when that
+  work is done unless the owner says otherwise. The owner can end it
+  sooner.
+- **As a reviewer** it works beside Grok Bot, never instead of it. On
+  what it was asked to review, its latest PASS for that exact head is a
+  merge condition like Grok Bot's, and its reports reach GitHub the same
+  way: the owner first, then posted unchanged by the lead.
+- **As the lead of a piece of work, it is the only lead there.** Claude
+  Code plans it, writes it, answers its reviews and signs "— Claude
+  (<release> · <work>), <date>". Until the hand-back Antigravity changes
+  nothing in it: no commit, no scope, no second pull request for the
+  same thing. Everything else stays Antigravity's.
+- **One merger at a time.** Antigravity keeps the board and the queue,
+  and merges Claude Code's pull requests too, under the same conditions.
+  Only when the owner hands Claude Code a whole release, or all of the
+  maintenance, do the board, the queue, the merges and the release steps
+  go with it, and then Antigravity merges nothing until the hand-back.
+- **The same file in two pieces of work:** the board says which goes
+  first before the second one starts on it. What the two can't settle
+  goes to the owner.
+- **Nobody reviews what they wrote**, and another session of the same AI
+  doesn't count. Grok Bot reviews Claude Code's pull requests as it does
+  Antigravity's.
+- **Hand-over and hand-back are each a comment on the umbrella issue**:
+  the rows, the branches, the open pull requests with their heads, what
+  merged and what is left. After the hand-back the rows are
+  Antigravity's again.
+- **The owner's gates don't change**, whoever leads ("What always needs
+  the owner").
+- **Advice, not a rule:** the final IRS forms (#949) and the first
+  database migration after 2.0.5 are worth calling it in for: as of
+  2026-12-24 Grok Bot has reviewed neither kind. Neither waits for it.
 
 ## Where things live
 
