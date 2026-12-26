@@ -13,7 +13,7 @@ release, with no new features planned: what comes next is updates, bug
 fixes and security fixes, a release about every three months, and a
 tax-figures or security fix as soon as it's ready. The lists below are
 ideas, not promises. Each release reaches StartOS through Start9's Community Beta,
-then, when the owner asks Start9 to promote it, its Community Registry.
+then, once tested there, its Community Registry.
 BitcoinTX 1.x gets no more fixes: its last release, 1.2.10, stays
 downloadable. No dates are promised.
 
