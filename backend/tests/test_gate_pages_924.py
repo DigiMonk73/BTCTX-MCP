@@ -139,3 +139,93 @@ def _reported(failing=()):
 def test_the_run_ends_on_one_pass_or_fail_line(reported, code, ports_kept, last, capsys):
     ok, line = _last_line(_pages(), reported, code, ports_kept, capsys)
     assert line == last and ok == last.startswith("PASS")
+
+
+def _frontend_confirm(filename: str, anchor: str) -> tuple[str, str]:
+    """The (title, confirmLabel) passed to ConfirmDialog in `filename` under `anchor`."""
+    text = (ROOT / "frontend" / "src" / "components" / filename).read_text()
+    start = text.index(anchor)
+    nxt = text.find("\n  const ", start + len(anchor))
+    block = text[start:] if nxt == -1 else text[start:nxt]
+    match = re.search(r'title:\s*"([^"]+)"[\s\S]*?confirmLabel:\s*"([^"]+)"', block)
+    assert match, f"no confirm dialog spec in {filename} after {anchor!r}"
+    return match.group(1), match.group(2)
+
+
+def _js_block(source: str, anchor: str) -> str:
+    """Slice from `anchor` through the matching closing brace of its first `{...}` block."""
+    start = source.index(anchor)
+    open_brace = source.index("{", start)
+    depth = 0
+    for i in range(open_brace, len(source)):
+        if source[i] == "{":
+            depth += 1
+        elif source[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[start : i + 1]
+    raise AssertionError(f"unclosed block for {anchor!r}")
+
+
+def _strip_js_comments(source: str) -> str:
+    """Drop JS line and block comments so structural assertions cannot match commented-out code."""
+    without_block = re.sub(r"/\*[\s\S]*?\*/", "", source)
+    return re.sub(r"(^|[^:\\])//[^\n]*", r"\1", without_block)
+
+
+def _confirm_calls(block: str) -> list[tuple[str, str]]:
+    return re.findall(r'await\s+confirmStyled\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\)', block)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+def test_pages_mjs_syntax_is_valid():
+    run = subprocess.run(["node", "--check", str(GATE / "pages.mjs")], capture_output=True, text=True, timeout=30)
+    assert run.returncode == 0, run.stderr
+
+
+def test_pages_mjs_answers_styled_dialogs_matching_frontend():
+    """#1189: pages.mjs confirms BitcoinTX's styled ConfirmDialogs (#1135) with
+    the exact titles/labels from frontend/src and waits past the pointer guard."""
+    script = _strip_js_comments((GATE / "pages.mjs").read_text())
+    guard_src = (ROOT / "frontend" / "src" / "hooks" / "useDialogClickGuard.ts").read_text()
+    guard_match = re.search(r"\$\{base\}\s+([a-z0-9-]+)", guard_src)
+    assert guard_match, "could not find click-guard class name in useDialogClickGuard.ts"
+    guard_class = guard_match.group(1)
+
+    helper = _js_block(script, "async function confirmStyled(")
+    assert 'getByRole("dialog", { name: title })' in helper
+    assert 'await dialog.waitFor({ state: "visible"' in helper
+    assert 'getByRole("button", { name: buttonName, exact: true })' in helper
+    guarded_click = f'await button.and(page.locator(":not(.{guard_class})")).click()'
+    assert guarded_click in helper
+    assert 'await dialog.waitFor({ state: "hidden"' in helper
+    assert helper.index(guarded_click) < helper.index('await dialog.waitFor({ state: "hidden"')
+    assert "dialogs.length === before" in helper
+
+    logout_spec = _frontend_confirm("Header.tsx", "const handleLogout")
+    new_key_spec = _frontend_confirm("ConnectAiSetting.tsx", "const create")
+    reset_spec = _frontend_confirm("AccountSettings.tsx", "const handleCredentialUpdate")
+
+    logout_fn = _js_block(script, "async function logOut(")
+    assert _confirm_calls(logout_fn) == [logout_spec]
+    assert logout_fn.index("confirmStyled(") < logout_fn.index("await at(/\\/login$/")
+
+    bak3 = _js_block(script, 'await step("BAK-3"')
+    assert _confirm_calls(bak3) == [new_key_spec]
+    assert bak3.index('name: "New key"') < bak3.index("confirmStyled(") < bak3.index("shownKey")
+
+    sec8 = _js_block(script, 'await step("SEC-8"')
+    submit_fn = _js_block(sec8, "const submit =")
+    assert _confirm_calls(submit_fn) == [reset_spec]
+    assert submit_fn.index('name: "Update"') < submit_fn.index("confirmStyled(")
+    assert sec8.count("await submit();") == 3
+    assert "await logOut(saw);" in sec8
+
+    end2 = _js_block(script, 'await step("END-2"')
+    assert "await logOut(saw);" in end2
+
+
+def test_agent_tests_guide_has_no_stale_1189_workaround():
+    guide = GUIDE.read_text()
+    assert "#1189" not in guide
+    assert "doesn't answer 2.0.5's own dialogs" not in guide
