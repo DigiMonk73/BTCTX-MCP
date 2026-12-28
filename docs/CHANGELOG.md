@@ -5,6 +5,12 @@ All notable changes to BitcoinTX are documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- **Release-gate browser script and styled confirm dialogs (#1189):**
+  `scripts/gate/pages.mjs` confirms BitcoinTX's styled `ConfirmDialog`
+  overlays (`Log out?`, `New AI key?`, and `Reset credentials?`),
+  waiting until the 500 ms pointer-click guard clears before clicking,
+  so `BAK-3`, `SEC-8`, and `END-2` pass against 2.0.5+ images (tooling
+  only; no app or tax-figure change).
 - **StartOS internal bridge and machine-wide proxies (#1201):**
   `outbound.this_computer_or_home()` recognizes StartOS's internal
   container bridge (`startos.internal`, StartOS 0.4.3 / SDK 5) so

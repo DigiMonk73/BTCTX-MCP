@@ -71,6 +71,8 @@ const browser = await chromium.launch();
 const context = await browser.newContext({ baseURL: BASE, timezoneId: "America/New_York", locale: "en-US" });
 const page = await context.newPage();
 page.setDefaultTimeout(WAIT);
+// BitcoinTX uses styled ConfirmDialogs (#1135, confirmStyled below); this
+// listener records any unexpected browser confirm/alert into dialogs.json.
 page.on("dialog", (dialog) => {
   dialogs.push(dialog.message());
   void dialog.accept();
@@ -126,9 +128,21 @@ async function logIn(user, password, where = page) {
   await where.getByRole("button", { name: "Log in" }).click();
 }
 
+/** Confirm a styled ConfirmDialog (#1135), waiting out its pointer guard. */
+async function confirmStyled(title, buttonName) {
+  const before = dialogs.length;
+  const dialog = page.getByRole("dialog", { name: title });
+  await dialog.waitFor({ state: "visible", timeout: WAIT });
+  const button = dialog.getByRole("button", { name: buttonName, exact: true });
+  await button.and(page.locator(":not(.dialog-click-guard)")).click();
+  await dialog.waitFor({ state: "hidden", timeout: WAIT });
+  check(dialogs.length === before, `unexpected browser confirm for "${title}": ${dialogs.slice(before).join(" / ")}`);
+}
+
 /** The header's Logout (a link), confirmed. */
 async function logOut(saw) {
   await page.getByRole("link", { name: "Logout", exact: true }).click();
+  await confirmStyled("Log out?", "Log out");
   await at(/\/login$/, "the login page after Logout");
   saw.push("logged out");
 }
@@ -279,6 +293,7 @@ await step("BAK-3", "the restore: a wrong password, then the right one", async (
   const before = await rows();
   const ai = await settings("Connect an AI Assistant");
   await ai.getByRole("button", { name: "New key" }).click();
+  await confirmStyled("New AI key?", "New key");
   const shownKey = page.getByRole("group", { name: "New AI key" }).locator("textarea, input, code, pre").first();
   await shownKey.waitFor({ timeout: WAIT });
   const key = ((await shownKey.inputValue().catch(() => null)) ?? (await shownKey.innerText())).trim();
@@ -333,7 +348,10 @@ await step("SEC-8", "the password rules, and another browser's session", async (
   saw.push("a second browser logged in");
 
   const account = await settings("Account");
-  const submit = () => account.getByRole("button", { name: "Update" }).click();
+  const submit = async () => {
+    await account.getByRole("button", { name: "Update" }).click();
+    await confirmStyled("Reset credentials?", "Continue");
+  };
   await account.getByLabel("New username").fill(TESTER[0]);
   await account.getByLabel("New password").fill("elevenchars");
   await account.getByLabel("Current password").fill(ADMIN);
