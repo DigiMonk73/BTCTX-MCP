@@ -864,14 +864,20 @@ def own_node_client(timeout: float | None = None) -> BoundedClient:
                    machine_proxy=not this_computer_or_home(made.mempool_url))
 
 
+# Host names that stay local to this computer or StartOS's internal container
+# bridge (StartOS 0.4.3 / SDK 5, #1201): never routed through a machine-wide
+# proxy, and kept separate from mempool_trust's home-network TLS pinning rules.
+LOCAL_HOSTS = ("localhost", "startos.internal")
+
+
 def this_computer_or_home(url: str | None) -> bool:
     """
-    Whether an address is this computer (localhost, 127.x, ::1) or the home
-    network, as "Trust this server" judges it (mempool_trust.home_host: a
-    .local or .lan name, a one-word name, 10.x, 172.16–31.x, 192.168.x), on
-    the host httpx connects to. A proxy set for the whole machine never
-    carries a request there (#474): it usually can't reach it, and would
-    learn it.
+    Whether an address is this computer (localhost, 127.x, ::1), StartOS's
+    internal container bridge (startos.internal, #1201), or the home network,
+    as "Trust this server" judges it (mempool_trust.home_host: a .local or
+    .lan name, a one-word name, 10.x, 172.16–31.x, 192.168.x), on the host
+    httpx connects to. A proxy set for the whole machine never carries a
+    request there (#474): it usually can't reach it, and would learn it.
     """
     from backend.services import mempool_trust  # it imports this module
 
@@ -880,8 +886,8 @@ def this_computer_or_home(url: str | None) -> bool:
         return False
     if host.endswith("."):  # a name to the resolver, never an address: "umbrel.local." is umbrel.local
         name = host[:-1]
-        return name == "localhost" or name.endswith(".localhost") or mempool_trust.home_name(name)
-    return host == "localhost" or host.endswith(".localhost") or mempool_trust.home_host(host, this_computer=True)
+        return name in LOCAL_HOSTS or name.endswith(".localhost") or mempool_trust.home_name(name)
+    return host in LOCAL_HOSTS or host.endswith(".localhost") or mempool_trust.home_host(host, this_computer=True)
 
 
 def _own_node_as(made: NetworkSettings, url: str) -> bool:

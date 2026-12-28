@@ -483,6 +483,43 @@ def test_startos_internal_domain_bridge_addresses_are_accepted(auth_client, serv
     assert seen == [mempool + "/api/blocks/tip/height"]
 
 
+def test_startos_internal_bridge_bypasses_machine_proxy_on_blockheight_route(
+    auth_client, server_env, real_network_code, monkeypatch
+):
+    """#1201: with a machine-wide proxy set in the container, GET /api/bitcoin/blockheight
+    talking to Mempool at http://startos.internal:<port> builds a direct client."""
+    from backend.tests.test_machine_proxy_474 import CORP, route, set_machine
+
+    mempool = "http://startos.internal:32768"
+    tor = "socks5h://startos.internal:9050"
+    set_machine(monkeypatch, {"HTTP_PROXY": CORP, "HTTPS_PROXY": CORP, "ALL_PROXY": CORP}, None)
+    server_env(BTCTX_PRICE_SOURCE="mempool", BTCTX_MEMPOOL_URL=mempool, BTCTX_PROXY_URL=tor)
+
+    routes_built = []
+    real_own_node_client = outbound.own_node_client
+
+    def fake_bridge(request: httpx.Request) -> httpx.Response:
+        if str(request.url) == mempool + "/api/blocks/tip/height":
+            return httpx.Response(200, text="912345")
+        return httpx.Response(503)
+
+    def inspect_then_stub(timeout=None):
+        monkeypatch.setattr(outbound, "_transport", None)
+        real_client = real_own_node_client(timeout)
+        routes_built.append(route(real_client, mempool + "/api/blocks/tip/height"))
+        monkeypatch.setattr(outbound, "_transport", httpx.MockTransport(fake_bridge))
+        return real_own_node_client(timeout)
+
+    monkeypatch.setattr(outbound, "own_node_client", inspect_then_stub)
+    assert auth_client.get("/api/bitcoin/blockheight").json() == {"height": 912345}
+    assert routes_built == ["direct"]
+
+    # Confirm through the real settings route that https://startos.internal is not offered for cert pinning.
+    server_env(BTCTX_PRICE_SOURCE="mempool", BTCTX_MEMPOOL_URL="https://startos.internal:32768")
+    shown = auth_client.get("/api/settings/network").json()
+    assert shown["mempool_trustable"] is False
+
+
 def test_servers_tor_accepts_startos_internal_domain_bridge(auth_client, test_engine, monkeypatch):
     """start-sdk 5.0.0 / StartOS 0.4.3: BTCTX_TOR_PROXY_URL carries startos.internal:<port>."""
     tor = "socks5h://startos.internal:9050"
