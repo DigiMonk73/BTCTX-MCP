@@ -67,12 +67,14 @@ async def test_btc_deposit_without_source_is_refused_before_any_call(seen, tool,
     # Preview/execute is never called on BitcoinTX
     assert paths(seen, "POST") == []
 
-    # Once accounts are cached, a second refusal makes zero HTTP calls of any kind
+    # A second refusal refreshes accounts (for same-name currency changes, #1200)
+    # and still makes zero preview/execute POST calls
     seen.seen.clear()
     again = await call(seen.mcp, tool, {"transactions": [row]}, expect_error=True)
     for part in EXPECTED_REFUSAL_PARTS:
         assert part in again, f"missing {part!r} in {again!r}"
-    assert seen.seen == []
+    assert paths(seen) == ["/api/accounts/"]
+    assert paths(seen, "POST") == []
     assert (await call(seen.mcp, "list_transactions"))["total_matching"] == 0
 
 
