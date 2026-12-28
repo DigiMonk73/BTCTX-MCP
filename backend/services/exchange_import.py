@@ -437,7 +437,7 @@ def _unfinished(row: Cells, mapping: Mapping) -> str | None:
     for piece in row.pieces:
         status = piece.get(names)
         said = status.lower()
-        if (mapping.done and said not in mapping.done) or any(word in said for word in mapping.not_done):
+        if mapping.done and said not in mapping.done:
             return status or "no status"
     return None
 

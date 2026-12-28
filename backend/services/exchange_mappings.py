@@ -108,8 +108,8 @@ class Mapping:
     out with a warning. `after_fee` names the kinds whose dollars include
     the fee (a buy's total paid, a sell's net received); `send_fee_included`
     says a send's bitcoin amount includes its network fee. Times without a
-    zone are in `zone`. A row whose status is in `not_done` (in part), or
-    outside `done` when it's given, is left out; `optional` names the roles
+    zone are in `zone`. A row whose status is outside `done` when it's given
+    is left out; `optional` names the roles
     some versions of the file lack. With `merge_same_id`, rows sharing an id
     are one event (Strike's pieces of one order). `notes` names a column
     whose text says a convert's assets, so a convert into bitcoin, its row
@@ -132,7 +132,6 @@ class Mapping:
     day_first: bool | None = False
     btc_assets: frozenset[str] = frozenset({"btc"})
     done: frozenset[str] = frozenset()
-    not_done: tuple[str, ...] = ()
     optional: frozenset[str] = frozenset()
     leave_out: tuple[LeaveOut, ...] = ()
     merge_same_id: bool = False
@@ -256,7 +255,7 @@ CASH_APP = Mapping(
     kinds={"bitcoin buy": BUY, "bitcoin recurring buy": BUY, "bitcoin sale": SELL, "bitcoin sell": SELL,
            "bitcoin withdrawal": SEND, "bitcoin lightning withdrawal": SEND, "bitcoin deposit": RECEIVE,
            "bitcoin lightning deposit": RECEIVE, "bitcoin boost": "rebate"},
-    not_done=("fail", "revers", "cancel", "pending", "refund", "declin"), optional=frozenset({"status"}),
+    done=frozenset({"complete", "completed"}), optional=frozenset({"status"}),
     leave_out=(LeaveOut("Currency", "", NOT_DOLLARS, other_than="usd"),), signs=frozenset({"usd"}),
     checked=False,
     help="Cash App → Profile → Documents → Bitcoin → each year's Transactions CSV; or, instead of them, "
