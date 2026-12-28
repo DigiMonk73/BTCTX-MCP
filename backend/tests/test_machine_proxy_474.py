@@ -152,6 +152,11 @@ CLIENTS = [
      "http://localhost:8999/api/v1/prices", "direct"),
     ("your Mempool at [::1]", mempool("http://[::1]:8999"), outbound.own_node_client,
      "http://[::1]:8999/api/v1/prices", "direct"),
+    ("your Mempool at StartOS's bridge (startos.internal)", mempool("http://startos.internal:32768"),
+     outbound.own_node_client, "http://startos.internal:32768/api/v1/prices", "direct"),
+    ("your Mempool at StartOS's bridge, Tor set",
+     mempool("http://startos.internal:32768", "socks5h://startos.internal:9050"), outbound.own_node_client,
+     "http://startos.internal:32768/api/v1/prices", "direct"),
     ("your Mempool at an internet address", mempool("https://mempool.example.com"), outbound.own_node_client,
      "https://mempool.example.com/api/v1/prices", "machine"),
     ("public sites, no proxy in BitcoinTX", PUBLIC, outbound.async_client, KRAKEN, "machine"),
@@ -220,6 +225,35 @@ HOME = {
 def test_this_computer_and_the_home_network(url):
     assert outbound.this_computer_or_home(url) is HOME[url]
     assert connector.this_computer_or_home(url) is HOME[url]
+
+
+# StartOS SDK 5's container bridge (#1201): local to BitcoinTX's own server, so
+# outbound.own_node_client bypasses any machine-wide proxy; exact host only
+# (never arbitrary subdomains or suffix spoofs), and never widens "Trust this
+# server" (mempool_trust.private_address) or the workstation AI connector.
+STARTOS_BRIDGE = {
+    "http://startos.internal:32768": True,
+    "http://startos.internal": True,
+    "https://startos.internal:32768": True,
+    "http://STARTOS.INTERNAL:32768": True,
+    "http://startos.internal.:32768": True,
+    "http://startos\u3002internal:32768": True,
+    "http://startos.internal..:32768": False,
+    "http://sub.startos.internal:32768": False,
+    "http://evil-startos.internal:32768": False,
+    "https://startos.internal.example.com": False,
+    "http://other.internal:32768": False,
+}
+
+
+@pytest.mark.parametrize("url", STARTOS_BRIDGE)
+def test_startos_internal_bridge_is_local_to_outbound(url):
+    assert outbound.this_computer_or_home(url) is STARTOS_BRIDGE[url]
+
+
+def test_startos_internal_does_not_widen_trust_this_server():
+    assert mempool_trust.private_address("https://startos.internal:32768") is False
+    assert mempool_trust.private_address("https://startos.internal") is False
 
 
 @pytest.mark.parametrize("url, offered", [

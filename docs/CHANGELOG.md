@@ -4,6 +4,16 @@ All notable changes to BitcoinTX are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- **StartOS internal bridge and machine-wide proxies (#1201):**
+  `outbound.this_computer_or_home()` recognizes StartOS's internal
+  container bridge (`startos.internal`, StartOS 0.4.3 / SDK 5) so
+  Mempool requests to `http://startos.internal:<port>` always bypass
+  any machine-wide proxy (`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`).
+  No effect on stock StartOS containers (which set none of those
+  variables), no change to "Trust this server" certificate pinning,
+  and no tax-figure change.
+
 ## [v2.0.5] - 2026-12-23 - A maintenance update: exchange-import fixes, StartOS 0.4.3, and styled dialogs
 
 **In short.** 2.0.5 is the fifth maintenance update of 2.0, shipped ahead
