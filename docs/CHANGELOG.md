@@ -5,6 +5,14 @@ All notable changes to BitcoinTX are documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- **Exchange and River preview with year `0001` or `9999` dates overflowing
+  the tax timezone (#1173):** `past_years.years_dated_before` now skips
+  moments that raise `DateOutOfRange` when converted to the ledger's tax
+  timezone (matching the other past-year checks), so a file containing a
+  year `0001` or `9999` UTC timestamp beside valid rows still previews
+  cleanly instead of failing the whole preview with HTTP 422. Import
+  execution still refuses those dates cleanly and now zero-pads four-digit
+  years in `_csv_row` on Linux too. No tax figures or saved ledgers change.
 - **River import preview warnings for negative payouts/fees and Cash App
   status allowlist (#1202):** River import preview now skips payout rows
   (`Interest`, `Income`, `Mining`) with a non-positive BTC amount and

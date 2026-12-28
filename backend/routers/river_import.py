@@ -9,6 +9,7 @@ database), this flow is designed for ongoing incremental imports.
 from __future__ import annotations
 
 import logging
+from datetime import datetime
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
@@ -309,12 +310,18 @@ def _validated_rows(rows: list[RiverExecuteRow], book: AccountBook) -> list[dict
     return tx_datas
 
 
+def _iso_seconds(ts: datetime) -> str:
+    """Whole-second ISO timestamp with a zero-padded four-digit year (Linux's
+    strftime %Y omits leading zeros for years before 1000, #1173)."""
+    base = f"{ts.year:04d}-{ts.month:02d}-{ts.day:02d}T{ts.hour:02d}:{ts.minute:02d}:{ts.second:02d}"
+    return f"{base}{ts.strftime('%z')}" if ts.tzinfo else f"{base}Z"
+
+
 def _csv_row(row: RiverExecuteRow, book: AccountBook) -> dict[str, str]:
     """A row as the CSV import reads it: text, River's own amounts but a
     Transfer's, which is BitcoinTX's (_ledger_amount)."""
-    ts = row.date
     return {
-        "date": ts.strftime("%Y-%m-%dT%H:%M:%S%z") if ts.tzinfo else ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "date": _iso_seconds(row.date),
         "type": row.type,
         "amount": number_text(_ledger_amount(row, book)),
         "from_account": row.from_account,

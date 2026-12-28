@@ -13,7 +13,8 @@ All rows are synthetic.
 
 import io
 import json
-from datetime import timezone
+import re
+from datetime import datetime, timezone
 
 import pytest
 
@@ -66,53 +67,56 @@ def _preview(client, csv_text: str, mapping: dict) -> dict:
     ("9999-12-31 23:59-06:00", "UTC", False),
 ])
 def test_year_boundary_utc_overflow_raises_row_error(text, zone, day_first):
-    with pytest.raises(RowError, match="isn't a date and time BitcoinTX can read") as exc_info:
+    expected = re.escape(f"Date '{text}' isn't a date and time BitcoinTX can read.")
+    with pytest.raises(RowError, match=f"^{expected}$") as exc_info:
         read_moment(text, zone, day_first=day_first)
     assert exc_info.value.column == "Date"
 
 
-@pytest.mark.parametrize("text, zone, expected_year", [
-    ("0001-01-01 00:00", "UTC", 1),
-    ("9999-12-31 23:59", "UTC", 9999),
-    ("0001-01-01 00:00", "America/Chicago", 1),
-    ("9999-12-31 23:59", "Europe/Berlin", 9999),
+@pytest.mark.parametrize("text, zone, expected", [
+    ("0001-01-01 00:00", "UTC", datetime(1, 1, 1, 0, 0, tzinfo=UTC)),
+    ("9999-12-31 23:59", "UTC", datetime(9999, 12, 31, 23, 59, tzinfo=UTC)),
+    ("0001-01-01 00:00", "America/Chicago", datetime(1, 1, 1, 5, 50, 36, tzinfo=UTC)),
+    ("9999-12-31 23:59", "Europe/Berlin", datetime(9999, 12, 31, 22, 59, tzinfo=UTC)),
 ])
-def test_non_overflowing_year_boundaries_still_read(text, zone, expected_year):
+def test_non_overflowing_year_boundaries_still_read(text, zone, expected):
     moment = read_moment(text, zone)
     assert moment.tzinfo == UTC
-    assert moment.year == expected_year
+    assert moment == expected
 
 
-@pytest.mark.parametrize("bad_date, zone, expected_valid_utc", [
-    ("0001-01-01 00:00", "Europe/Berlin", "2025-04-01T08:00:00Z"),
-    ("9999-12-31 23:59", "America/Chicago", "2025-04-01T15:00:00Z"),
+@pytest.mark.parametrize("bad_date, zone, expected_before_utc, expected_after_utc", [
+    ("0001-01-01 00:00", "Europe/Berlin", "2025-03-31T08:00:00Z", "2025-04-01T08:00:00Z"),
+    ("9999-12-31 23:59", "America/Chicago", "2025-03-31T15:00:00Z", "2025-04-01T15:00:00Z"),
 ])
 @pytest.mark.parametrize("day_first", [False, True])
 def test_preview_reports_row_error_for_year_boundary_overflow_and_previews_other_rows(
-    emptied_ledger, bad_date, zone, expected_valid_utc, day_first,
+    emptied_ledger, bad_date, zone, expected_before_utc, expected_after_utc, day_first,
 ):
     csv_text = (
         "When,Type,Coins,Dollars\n"
+        "2025-03-31 10:00,Bought,0.01000000,1000.00\n"
         f"{bad_date},Bought,0.01000000,1000.00\n"
         "2025-04-01 10:00,Bought,0.01000000,1000.00\n"
     )
     assert _columns(emptied_ledger, csv_text)["date_orders"] == {}
     body = _preview(emptied_ledger, csv_text, {**BASE_MAPPING, "zone": zone, "day_first": day_first})
     assert len(body["errors"]) == 1
-    assert body["errors"][0]["row_number"] == 2
-    assert body["errors"][0]["column"] == "When"
-    assert f"When '{bad_date}' isn't a date and time BitcoinTX can read." == body["errors"][0]["message"]
-    assert len(body["proposals"]) == 1
-    assert body["proposals"][0]["row_number"] == 3
-    assert body["proposals"][0]["date"] == expected_valid_utc
+    err = body["errors"][0]
+    assert err["row_number"] == 3
+    assert err["column"] == "When"
+    assert err["severity"] == "error"
+    assert err["message"] == f"When '{bad_date}' isn't a date and time BitcoinTX can read."
+    assert [p["row_number"] for p in body["proposals"]] == [2, 4]
+    assert [p["date"] for p in body["proposals"]] == [expected_before_utc, expected_after_utc]
 
 
-@pytest.mark.parametrize("bad_day, bad_clock, zone, expected_valid_utc", [
-    ("0001-01-01", "00:00", "Europe/Berlin", "2025-04-01T08:00:00Z"),
-    ("9999-12-31", "23:59", "America/Chicago", "2025-04-01T15:00:00Z"),
+@pytest.mark.parametrize("bad_day, bad_clock, zone, expected_before_utc, expected_after_utc", [
+    ("0001-01-01", "00:00", "Europe/Berlin", "2025-03-31T08:00:00Z", "2025-04-01T08:00:00Z"),
+    ("9999-12-31", "23:59", "America/Chicago", "2025-03-31T15:00:00Z", "2025-04-01T15:00:00Z"),
 ])
 def test_separate_date_and_time_columns_report_row_error_and_preview_other_rows(
-    emptied_ledger, bad_day, bad_clock, zone, expected_valid_utc,
+    emptied_ledger, bad_day, bad_clock, zone, expected_before_utc, expected_after_utc,
 ):
     split_mapping = {
         **BASE_MAPPING,
@@ -122,14 +126,16 @@ def test_separate_date_and_time_columns_report_row_error_and_preview_other_rows(
     }
     csv_text = (
         "Day,Clock,Type,Coins,Dollars\n"
+        "2025-03-31,10:00,Bought,0.01000000,1000.00\n"
         f"{bad_day},{bad_clock},Bought,0.01000000,1000.00\n"
         "2025-04-01,10:00,Bought,0.01000000,1000.00\n"
     )
     body = _preview(emptied_ledger, csv_text, split_mapping)
     assert len(body["errors"]) == 1
-    assert body["errors"][0]["row_number"] == 2
-    assert body["errors"][0]["column"] == "Day"
-    assert f"Day '{bad_day} {bad_clock}' isn't a date and time BitcoinTX can read." == body["errors"][0]["message"]
-    assert len(body["proposals"]) == 1
-    assert body["proposals"][0]["row_number"] == 3
-    assert body["proposals"][0]["date"] == expected_valid_utc
+    err = body["errors"][0]
+    assert err["row_number"] == 3
+    assert err["column"] == "Day"
+    assert err["severity"] == "error"
+    assert err["message"] == f"Day '{bad_day} {bad_clock}' isn't a date and time BitcoinTX can read."
+    assert [p["row_number"] for p in body["proposals"]] == [2, 4]
+    assert [p["date"] for p in body["proposals"]] == [expected_before_utc, expected_after_utc]
