@@ -5,6 +5,18 @@ All notable changes to BitcoinTX are documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- **AI connector BTC-deposit source on updates, account cache refresh,
+  and non-negative value bounds (#1200):** `update_transaction` now
+  enforces an explicit `source` on any edit that turns a transaction into
+  a BTC deposit (or edits a legacy blank-source BTC deposit) before
+  calling BitcoinTX, matching `preview_transactions` and
+  `add_transactions` while keeping existing sourced BTC deposits working;
+  sourceless Deposit rows refresh the connector's cached account list
+  before checking `to_account`; and negative optional USD/fee fields and
+  non-positive `update_transaction.amount` values are rejected at the
+  connector boundary before any HTTP call (zero stays allowed on optional
+  USD and fee fields). AI connector only; BitcoinTX's web API, saved
+  ledgers, and tax figures are unchanged.
 - **Release-gate browser script and styled confirm dialogs (#1189):**
   `scripts/gate/pages.mjs` confirms BitcoinTX's styled `ConfirmDialog`
   overlays (`Log out?`, `New AI key?`, and `Reset credentials?`),

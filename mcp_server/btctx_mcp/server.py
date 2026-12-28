@@ -55,11 +55,13 @@ WithdrawalPurpose = Literal["Spent", "Gift", "Donation", "Lost"]
 
 # The largest values BitcoinTX takes (backend/schemas/transaction.py, what
 # its database holds): 10 digits before the point for an amount or a fee,
-# 16 for a USD value. One over them is refused here, before any request.
+# 16 for a USD value. Negative values and ones over those limits are refused
+# here, before any request (#1200); amounts must also be more than 0.
 AMOUNT_LIMIT = Decimal(10) ** 10
 USD_LIMIT = Decimal(10) ** 16
-AmountValue = Annotated[Decimal, Field(lt=AMOUNT_LIMIT)]
-UsdValue = Annotated[Decimal, Field(lt=USD_LIMIT)]
+AmountValue = Annotated[Decimal, Field(ge=0, lt=AMOUNT_LIMIT)]
+PositiveAmountValue = Annotated[Decimal, Field(gt=0, lt=AMOUNT_LIMIT)]
+UsdValue = Annotated[Decimal, Field(ge=0, lt=USD_LIMIT)]
 
 # The fingerprint of a past-year warning the user said yes to (2.0 spec 5.8)
 Confirm = Annotated[str | None, Field(
@@ -106,7 +108,7 @@ class ChosenCoinInput(BaseModel):
     """Coins the user chose from one purchase or deposit (#711)."""
     acquired_txn_id: int = Field(gt=0, description="The Buy or Deposit that acquired them: its transaction id "
                                                    "(list_transactions).")
-    btc: AmountValue = Field(gt=0, description="How much of them, BTC (max 8 decimals).")
+    btc: PositiveAmountValue = Field(description="How much of them, BTC (max 8 decimals).")
 
 
 CHOSEN_COINS = ("Only for a Transfer to another account, or a BTC Withdrawal, from one of the user's wallets, and "
@@ -120,8 +122,7 @@ class TransactionInput(BaseModel):
     """One transaction to preview or add. See the ledger guide for which fields each type needs."""
     date: str = Field(description="ISO 8601, e.g. 2024-03-05T14:30:00Z, or 2024-03-05 if the time is unknown.")
     type: TxTypeName
-    amount: AmountValue = Field(
-        gt=0,
+    amount: PositiveAmountValue = Field(
         description="BTC amount (max 8 decimals), or USD for dollars (a bank or an exchange's USD account). "
                     "BTC Transfer: total that left the source INCLUDING the network fee (a wallet to itself, "
                     "a consolidation: only the fee is recorded). "
@@ -297,16 +298,22 @@ def _asks(warning: dict[str, Any], tool: str) -> dict[str, Any]:
             "to_confirm": TO_CONFIRM.format(tool=tool) + show_too}
 
 
-def _check_btc_deposit_source(rows: list[dict[str, Any]], was_btc: list[bool], names: AccountNames) -> None:
-    """A Deposit into a BTC account needs `source` (#1155): refused here
-    before any preview or save call so an AI must choose the source (or N/A
-    on purpose) rather than sending a blank one."""
-    for index, (row, saw_btc) in enumerate(zip(rows, was_btc), 1):
+def _require_btc_deposit_source(
+    tx_type: str | None, to_account_id: int | None, source: str | None, names: AccountNames, prefix: str = ""
+) -> None:
+    """A Deposit into a BTC account needs `source` (#1155, #1200): refused
+    here before any preview, add or update call so an AI must choose the
+    source (or N/A on purpose) rather than sending a blank one."""
+    if tx_type == "Deposit" and to_account_id is not None and names.is_btc(to_account_id) and not (source or "").strip():
+        raise ToolError(f"{prefix}{BTC_DEPOSIT_NEEDS_SOURCE}")
+
+
+def _check_btc_deposit_source(rows: list[dict[str, Any]], names: AccountNames) -> None:
+    """Refuse any row in `rows` that is a BTC deposit without `source`."""
+    for index, row in enumerate(rows, 1):
         found = names.find(row["to_account"])
-        is_btc = names.is_btc(found[0]) if found is not None else saw_btc
-        if row["type"] == "Deposit" and is_btc and not row.get("source"):
-            prefix = f"Row {index}: " if len(rows) > 1 else ""
-            raise ToolError(f"{prefix}{BTC_DEPOSIT_NEEDS_SOURCE}")
+        prefix = f"Row {index}: " if len(rows) > 1 else ""
+        _require_btc_deposit_source(row["type"], found[0] if found else None, row.get("source"), names, prefix)
 
 
 async def _rows(transactions: list[TransactionInput]) -> list[dict[str, Any]]:
@@ -316,12 +323,14 @@ async def _rows(transactions: list[TransactionInput]) -> list[dict[str, Any]]:
     if not transactions:
         raise ToolError("Provide at least one transaction.")
     rows = [t.model_dump(mode="json", exclude_none=True) for t in transactions]
-    was_btc: list[bool] = []
+    # Refresh once when any Deposit omits `source`, so an account deleted and
+    # recreated under the same name with another currency can't slip past (#1200)
+    if any(row["type"] == "Deposit" and not row.get("source") for row in rows):
+        await _account_names(fresh=True)
     for row in rows:
         row["from_account"] = (await _account(row["from_account"]))[1]
-        to_id, row["to_account"] = await _account(row["to_account"])
-        was_btc.append((await _account_names()).is_btc(to_id))
-    _check_btc_deposit_source(rows, was_btc, await _account_names())
+        row["to_account"] = (await _account(row["to_account"]))[1]
+    _check_btc_deposit_source(rows, await _account_names())
     if any(row.get("chosen_coins") for row in rows):  # [] is oldest first, as 1.x does too
         await _refused_before_2_0(CHOICE_NEEDS_2_0)
     return rows
@@ -736,7 +745,7 @@ async def update_transaction(
     transaction_id: int,
     date: str | None = None,
     type: TxTypeName | None = None,
-    amount: AmountValue | None = None,
+    amount: PositiveAmountValue | None = None,
     from_account: AccountName | None = None,
     to_account: AccountName | None = None,
     cost_basis_usd: UsdValue | None = None,
@@ -831,8 +840,12 @@ async def update_transaction(
     if not changes:
         raise ToolError("No changes given.")
 
-    await _complete_for_server_rules(transaction_id, changes, proceeds_given=proceeds_usd is not None)
-    names = await _account_names()  # before the write: a failure after it would report a saved edit as failed
+    names = await _complete_for_server_rules(
+        transaction_id,
+        changes,
+        proceeds_given=proceeds_usd is not None,
+        accounts_fresh=from_account is not None or to_account is not None,
+    )
     try:
         updated, asked = await _write("PUT", f"/api/transactions/{transaction_id}", confirm, json=changes)
     except ChooseAgain as again:
@@ -886,22 +899,47 @@ async def _date_from(date: str) -> str:
     return parsed[0].date().isoformat() if parsed[1] else await _timestamp_from(date, "acquired_at", days_apart=True)
 
 
-async def _complete_for_server_rules(transaction_id: int, changes: dict[str, Any], proceeds_given: bool) -> None:
+async def _complete_for_server_rules(
+    transaction_id: int,
+    changes: dict[str, Any],
+    proceeds_given: bool,
+    accounts_fresh: bool = False,
+) -> AccountNames:
     """
     The server checks the type rules on the type and both accounts together:
     the ones not changed come from the transaction. A Sell keeps its gross
-    proceeds, so recalculation doesn't subtract the USD fee again.
+    proceeds, so recalculation doesn't subtract the USD fee again. A BTC
+    deposit without a source is refused here too (#1200). Returns the
+    account names read before the write.
     """
     type_fields = ("type", "from_account_id", "to_account_id")
     changes_type = any(k in changes for k in type_fields)
-    if not (proceeds_given or changes_type):
-        return
+    needs_source_check = "source" not in changes
+    if not (proceeds_given or changes_type or needs_source_check):
+        return await _account_names()
     current = await _call("GET", f"/api/transactions/{transaction_id}")
     if changes_type:
         for key in type_fields:
             changes.setdefault(key, current[key])
     if proceeds_given and changes.get("type", current["type"]) == "Sell":
         changes["gross_proceeds_usd"] = changes["proceeds_usd"]
+    effective_type = changes.get("type", current["type"])
+    names = await _account_names(fresh=not accounts_fresh and needs_source_check and effective_type == "Deposit")
+    if needs_source_check:
+        _check_update_btc_deposit_source(current, changes, names)
+    return names
+
+
+def _check_update_btc_deposit_source(current: dict[str, Any], changes: dict[str, Any], names: AccountNames) -> None:
+    """Refuse an update that leaves a BTC deposit without an explicit source.
+    An existing BTC deposit keeps its stored source; converting a non-BTC
+    deposit or other type into a BTC deposit requires `source` in `changes`."""
+    effective_type = changes.get("type", current["type"])
+    effective_to = changes.get("to_account_id", current.get("to_account_id"))
+    current_to = current.get("to_account_id")
+    was_btc_deposit = current.get("type") == "Deposit" and current_to is not None and names.is_btc(current_to)
+    effective_source = current.get("source") if was_btc_deposit else None
+    _require_btc_deposit_source(effective_type, effective_to, effective_source, names)
 
 
 @mcp.tool(annotations=READ_ONLY)
