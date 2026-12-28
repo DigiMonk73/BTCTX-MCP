@@ -17,7 +17,7 @@ Our changes go **out**:
 this computer ──push──▶ short branch ──pull request, full tests──▶ develop
 develop ──main catches up──▶ main ──release──▶ GitHub release + mirror
 mirror ──pull request──▶ Start9's copy ──Start9 publishes──▶ Community Beta
-Community Beta ──owner asks Start9──▶ main store
+Community Beta ──Start9 promotes (or owner asks if it stalls)──▶ main store
 ```
 
 Start9's changes come **back**:
@@ -243,15 +243,15 @@ goes into `2.0` (AGENTS.md, "Releasing").
    their copy, so a pull request is the only way in.
 3. Start9 reviews and merges it, then publishes it to **Community Beta**
    (`https://community-beta-registry.start9.com`).
-4. The owner tests the beta on their own server, using a checklist
-   Claude writes for that release on the issue that plans its promotion
-   (1.2.9's: #143, section 5). BitcoinTX's Community Beta builds are
-   signed only by that registry's build key, **Github Actions**.
-   Turning it on for **Packages** under **System → Trusted Keys**
-   installs them without a warning.
-5. When satisfied, the owner asks Start9, in an issue on their copy, to
-   **promote** it to the main store (`https://community-registry.start9.com`).
-   Claude drafts that request. Promotion is the owner's call.
+4. The owner tests the beta on their own server. BitcoinTX's Community
+   Beta builds are signed only by that registry's build key, **Github
+   Actions**. Turning it on for **Packages** under **System → Trusted
+   Keys** installs them without a warning.
+5. Wait for Start9 to **promote** it to the main store
+   (`https://community-registry.start9.com`) on its own schedule. Open
+   a promotion issue on their copy only if it stalls, and only on the
+   owner's word (the lead drafts that request first; urgent security
+   fixes are the exception — see "Bugs and security" below).
 
 **Docs-only changes to `startos/` between releases** don't wait: `main`
 catches up, the mirror is synced right away, and that too needs a pull

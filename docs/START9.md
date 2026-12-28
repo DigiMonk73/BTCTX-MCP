@@ -43,8 +43,11 @@ The whole flow, in plain steps for the owner and every session:
   built and published; how a change reaches it is under "Releasing".
 - Each merge there publishes to Community Beta
   (`https://community-beta-registry.start9.com`). The owner tests it on
-  their server, then asks Start9 in an issue on the fork to promote it to
-  `https://community-registry.start9.com`. Promotion is the owner's call.
+  their server, and we wait for Start9 to promote it to
+  `https://community-registry.start9.com` on its own schedule; open a
+  promotion issue on the fork only if it stalls, and only on the owner's
+  word (approved by the owner, 2026-12-26 11:21 AM Central, in the
+  project chat).
 - Start9 sends changes too (template updates about monthly, SDK bumps),
   which `scripts/start9-pull.sh` brings back.
 - **Never leave a backlink on an outside repository's issue or pull

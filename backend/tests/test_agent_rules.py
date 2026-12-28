@@ -543,3 +543,31 @@ def test_grok_review_guide_systematizes_pr_checks():
         text = (ROOT / path).read_text()
         assert "fresh Claude" not in text, path
         assert 'independent reviewer (`AGENTS.md`, "Reviews")' in " ".join(text.split()), path
+
+
+def test_docs_wait_for_start9_promotion_before_asking():
+    """Owner rule (2026-12-26): Start9 normally promotes releases from
+    Community Beta to the Community Registry on its own schedule; open a
+    promotion issue on Start9's fork only if it stalls, and only on the
+    owner's word (urgent security fixes are the exception)."""
+    start9 = " ".join(section((ROOT / "docs/START9.md").read_text(), "Start9").split())
+    for words in (
+        "wait for Start9 to promote it to `https://community-registry.start9.com` on its own schedule",
+        "open a promotion issue on the fork only if it stalls, and only on the owner's word",
+    ):
+        assert words in start9, words
+    assert "then asks Start9 in an issue on the fork to promote it" not in start9
+
+    flow_raw = (ROOT / "docs/HOW-CHANGES-FLOW.md").read_text()
+    flow_send = " ".join(section(flow_raw, "3. Sending a release to Start9").split())
+    for words in (
+        "Wait for Start9 to **promote** it to the main store (`https://community-registry.start9.com`) on its own schedule.",
+        "Open a promotion issue on their copy only if it stalls, and only on the owner's word",
+        "urgent security fixes are the exception",
+    ):
+        assert words in flow_send, words
+    assert "When satisfied, the owner asks Start9" not in flow_raw
+    assert "Community Beta ──owner asks Start9──▶ main store" not in flow_raw
+
+    roadmap = " ".join((ROOT / "docs/ROADMAP.md").read_text().split())
+    assert "when the owner asks Start9 to promote it" not in roadmap
