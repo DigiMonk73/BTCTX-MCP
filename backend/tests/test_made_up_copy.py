@@ -139,7 +139,7 @@ def test_the_words_the_ready_made_mappings_read_are_kept():
     read = set()
     for mapping in vars(exchange_mappings).values():
         if isinstance(mapping, exchange_mappings.Mapping):
-            for words in (mapping.kinds, mapping.done, mapping.not_done, mapping.btc_assets, mapping.signs):
+            for words in (mapping.kinds, mapping.done, mapping.btc_assets, mapping.signs):
                 read.update(words)
     assert read
     unknown = sorted(word for word in read if kind_of(word, Copy()) != KEPT)

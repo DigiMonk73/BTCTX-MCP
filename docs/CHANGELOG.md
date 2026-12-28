@@ -5,6 +5,17 @@ All notable changes to BitcoinTX are documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- **River import preview warnings for negative payouts/fees and Cash App
+  status allowlist (#1202):** River import preview now skips payout rows
+  (`Interest`, `Income`, `Mining`) with a non-positive BTC amount and
+  `Buy`, `Sell`, and `Send` rows with a negative `Fee Amount` with clear
+  warnings (matching what import execution already rejected with HTTP 400
+  and preventing skipped rows from skewing `Sell` gross proceeds or
+  funding defaults). Cash App's hidden ready-made mapping
+  (`checked=False`, until `#1112`) now uses an explicit completed-status
+  allowlist (`COMPLETE` / `COMPLETED`) instead of a denylist, so
+  unexpected non-completed statuses such as `EXPIRED` or `VOIDED` are
+  left out with a warning. No tax figures or saved ledgers change.
 - **AI connector BTC-deposit source on updates, account cache refresh,
   and non-negative value bounds (#1200):** `update_transaction` now
   enforces an explicit `source` on any edit that turns a transaction into

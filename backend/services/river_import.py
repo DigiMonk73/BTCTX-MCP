@@ -457,7 +457,12 @@ def _recurring_outlays(rows: list[RiverRow]) -> dict[Decimal, int]:
     """Count identical buy outlays across the file (the heuristic's signal)."""
     counts: dict[Decimal, int] = {}
     for row in rows:
-        if row.tag == "Buy":
+        if (
+            row.tag == "Buy"
+            and row.sent and row.sent > 0
+            and row.received and row.received > 0
+            and (row.fee is None or row.fee >= 0)
+        ):
             outlay = _buy_outlay(row)
             counts[outlay] = counts.get(outlay, 0) + 1
     return counts
@@ -495,10 +500,13 @@ def _river_file_row(row: RiverRow) -> FileRow | None:
         # River's Received Amount is what landed after River's fee (receipt:
         # subtotal - fee = received). BitcoinTX's proceeds_usd is the gross
         # before fees, and the ledger subtracts the USD fee from it, so the
-        # gross is received + fee.
+        # gross is received + fee (only for non-negative fees; negative fees
+        # are skipped with a warning in _Adapter.sell, #1202).
         received = row.received
-        return event(SELL, row.sent, received + _usd_fee(row) if received and received > 0 else received)
-    if tag in RIVER_PAYOUTS and row.received_currency == "BTC" and row.received:
+        fee = _usd_fee(row)
+        gross = received + fee if received and received > 0 and fee >= 0 else received
+        return event(SELL, row.sent, gross)
+    if tag in RIVER_PAYOUTS and row.received_currency == "BTC" and row.received is not None:
         return event(RIVER_PAYOUTS[tag], row.received)
     if row.sent_currency == "BTC" and row.received is None:
         return event(SEND, row.sent)
@@ -579,6 +587,14 @@ class _Adapter:
                 f"it was read as {row.fee} {expected}. Check the fee before importing."
             ), column="Fee Currency")
 
+    def _has_negative_fee(self, row: FileRow, label: str) -> bool:
+        """Skip a row with a negative fee so preview matches execute and never
+        distorts a sale's gross proceeds or the exchange's running cash (#1202)."""
+        if row.fee is not None and row.fee < 0:
+            self.warn(row, f"{label} row has a negative fee — skipped.", column="Fee Amount")
+            return True
+        return False
+
     def proposal(self, row: FileRow, **fields) -> RiverProposal:
         return RiverProposal(row_number=row.row_number, timestamp=row.timestamp, river_tag=row.tag,
                              book=self.accounts.book, **fields)
@@ -586,6 +602,8 @@ class _Adapter:
     def buy(self, row: FileRow) -> RiverProposal | None:
         if not row.btc or row.btc <= 0 or not row.usd or row.usd <= 0:
             self.warn(row, "Buy row missing its bitcoin or dollar amount — skipped.")
+            return None
+        if self._has_negative_fee(row, "Buy"):
             return None
         self.check_fee_currency(row, "USD")
         return self.proposal(
@@ -620,7 +638,7 @@ class _Adapter:
         the file leaves them, never fall below zero."""
         dollars, covered = Decimal(0), set()
         for row in sorted(rows, key=lambda r: r.timestamp):
-            usable = row.btc and row.btc > 0 and row.usd and row.usd > 0
+            usable = row.btc and row.btc > 0 and row.usd and row.usd > 0 and (row.fee is None or row.fee >= 0)
             if row.kind == SELL and usable:
                 dollars += row.usd - _recorded_fee(row)
             elif row.kind == BUY and usable and not self.from_a_bank(row) and dollars >= row.usd + _recorded_fee(row):
@@ -632,6 +650,8 @@ class _Adapter:
         if not row.btc or row.btc <= 0 or not row.usd or row.usd <= 0:
             self.warn(row, "Sell row missing its bitcoin or dollar amount — skipped.")
             return None
+        if self._has_negative_fee(row, "Sell"):
+            return None
         self.check_fee_currency(row, "USD")
         return self.proposal(
             row, type="Sell", from_account_id=self.accounts.exchange_btc, to_account_id=self.accounts.exchange_usd,
@@ -642,9 +662,12 @@ class _Adapter:
         # BTC the exchange paid (River's interest on the cash balance too,
         # which River pays in BTC). Its basis, the value at receipt, is the
         # file's when it gives one, else filled from the hour's price by the
-        # router; editable. River's reader never gives one without its coins.
-        if not row.btc:
-            self.warn(row, "Payout row missing its bitcoin amount — skipped.")
+        # router; editable.
+        if not row.btc or row.btc <= 0:
+            message = ("Payout row has a negative bitcoin amount — skipped."
+                       if row.btc is not None and row.btc < 0
+                       else "Payout row missing its bitcoin amount — skipped.")
+            self.warn(row, message)
             return None
         return self.proposal(
             row, type="Deposit", from_account_id=ACCOUNT_EXTERNAL, to_account_id=self.accounts.exchange_btc,
@@ -663,6 +686,8 @@ class _Adapter:
         """
         if not row.btc or row.btc <= 0:
             self.warn(row, "BTC send row missing amount — skipped.")
+            return None
+        if self._has_negative_fee(row, "BTC send"):
             return None
         self.check_fee_currency(row, "BTC")
         return self.proposal(

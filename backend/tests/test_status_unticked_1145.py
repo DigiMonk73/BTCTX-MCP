@@ -155,8 +155,11 @@ def test_the_stored_mappings_are_read_without_the_rule():
     assert (last_id, list(mappings), mappings["own-1"].done) == (1, ["own-1"], [])
 
 
-def test_a_ready_made_mapping_with_no_completed_word_is_not_refused():
-    # Cash App's knows the statuses that aren't a completed row's instead: the rule is for the owner's mappings
+def test_every_ready_made_mapping_with_a_status_column_uses_a_completed_allowlist():
+    # Ready-made mappings with a Status column list completed statuses explicitly (#1202)
     cash_app = exchange_mappings.READY_MADE["cash-app"]
-    assert not cash_app.done and cash_app.not_done
+    assert cash_app.done == frozenset({"complete", "completed"})
+    for mapping in exchange_mappings.READY_MADE.values():
+        if mapping.columns and mapping.columns.status:
+            assert mapping.done, f"{mapping.id} lacks done allowlist"
     assert exchange_mappings.mapping_by_id(None, "cash-app") is cash_app
