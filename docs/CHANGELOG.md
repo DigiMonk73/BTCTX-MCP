@@ -51,6 +51,21 @@ All notable changes to BitcoinTX are documented in this file.
   variables), no change to "Trust this server" certificate pinning,
   and no tax-figure change.
 
+### Security
+- **Frontend `axios` 1.23.0 and dev-only `minimatch` 11.0.27 (for #1205):**
+  Updated `axios` from `1.21.1` to `1.23.0` in `frontend/` (clearing
+  `CVE-2026-144616` / `GHSA-26pv-57r2-4g6r`, medium, and dropping the
+  now-unused `proxy-from-env` dependency; BitcoinTX sets `baseURL` to
+  `/api` rather than bare `/`, so it was not directly exposed). In the
+  same lockfile update, moved developer-only `minimatch` from `11.0.9`
+  to `11.0.27` (with `brace-expansion` `5.1.6` and
+  `@isaacs/nonrecursive-glob-match` `1.1.13`, used only by ESLint and
+  never bundled in `frontend/dist`), clearing `CVE-2026-141514` /
+  `GHSA-3924-r96c-gp9w` (low) and `CVE-2026-162207` /
+  `GHSA-p9q2-3w37-w9wr` (medium). `npm audit` in `frontend/` now reports
+  0 vulnerabilities. No tax figures, backend code, or database tables
+  change.
+
 ## [v2.0.5] - 2026-12-23 - A maintenance update: exchange-import fixes, StartOS 0.4.3, and styled dialogs
 
 **In short.** 2.0.5 is the fifth maintenance update of 2.0, shipped ahead
