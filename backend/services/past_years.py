@@ -326,10 +326,19 @@ def warning(write: PastYearWrite, db: Session, by_ai: bool) -> dict | None:
 
 def years_dated_before(db: Session, moments) -> list[int]:
     """The tax years before this one (tax timezone) that these moments are
-    in: a write dated there can change those years' figures."""
+    in: a write dated there can change those years' figures. A moment outside
+    Python's years in the tax timezone is skipped: the save refuses it (#1173)."""
     tz = tax_time.get_tax_timezone(db)
     this_year = tax_time.current_tax_year(tz)
-    return sorted({year for year in (tax_time.local_date(when, tz).year for when in moments) if year < this_year})
+    years: set[int] = set()
+    for when in moments:
+        try:
+            year = tax_time.local_date(when, tz).year
+        except tax_time.DateOutOfRange:
+            continue
+        if year < this_year:
+            years.add(year)
+    return sorted(years)
 
 
 def _saves_at_once(write: PastYearWrite, db: Session, by_ai: bool, tz, this_year: int) -> bool:
