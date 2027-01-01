@@ -186,7 +186,7 @@ isn't ready for this walk.
 |---|---|
 | Release candidate | the `develop` commit that bumps `VERSION` to the new version (call it `X.Y.Z`, the commit `$SHA`) |
 | `btctx_x86_64.s9pk` | that commit's CI run, artifact `btctx-s9pk-x86_64` (`gh run download <run id> -n btctx-s9pk-x86_64`) |
-| Previous release's `btctx.s9pk` | the latest release on https://github.com/DigiMonk73/BTCTX-MCP/releases (Track B; if Start9 published a newer package revision on its registries between releases, such as `2.0.4:1`, install that revision from Start9's registry instead) |
+| Previous release's `btctx.s9pk` | the latest release on https://github.com/DigiMonk73/BTCTX-MCP/releases (Track B; if Start9 published a newer package revision on Start9's Community Registry, `https://community-registry.start9.com`, between releases, such as `2.0.4:1`, install that revision from Start9's Community Registry instead) |
 | Mac app | the same CI run, artifact `BitcoinTX-macOS` (Track C); for a pre-release `BitcoinTX-Preview-macOS`, holding `BitcoinTX Preview.app` |
 | MCP connector | not on PyPI until the release, so run it from the commit: `uvx --from "git+https://github.com/DigiMonk73/BTCTX-MCP@$SHA#subdirectory=mcp_server" btctx-mcp` |
 | The last 1.x release (2.0 and its pre-releases: Track B, AI-15, AI-16, MAC-UPG, WAY; a 2.0.x release's pass from 1.x, below) | v1.2.10 (or a later 1.x, if one comes out first; the steps name 1.2.10) on https://github.com/DigiMonk73/BTCTX-MCP/releases: its `btctx.s9pk` and `BitcoinTX-macOS.zip`; its Docker image `ghcr.io/digimonk73/btctx-mcp:v1.2.10`; its connector `uvx btctx-mcp==1.2.10` |
@@ -203,7 +203,7 @@ GitHub marks "Latest" is still a 1.x while 2.0 is in pre-releases, and is
 **A 2.0.x maintenance release** (2.0.1 on; the maintenance lead,
 2026-11-06) runs Tracks A, B, C and REF. Its Track B starts from the
 previous 2.0 release (GitHub's "Latest", or a newer package revision Start9
-published on its registries in between, such as `2.0.4:1`). Since a 1.x
+published on Start9's Community Registry in between, such as `2.0.4:1`). Since a 1.x
 install updates
 straight to the new version, a second pass then starts from the last 1.x
 (1.2.10): UPG-1 (with a tab left logged in on Transactions, for UPG-2b;
@@ -341,7 +341,9 @@ tool again with (`update_transaction` also takes it as `confirm_move`). PYW chec
 dialog's own rules.
 
 From 2.0.5 every other yes/no question is BitcoinTX's own dialog too, never the
-browser's (#1135). "The confirm" below is that dialog: a title (**Log out?**,
+browser's (#1135), with one exception browsers control themselves: the browser's
+own prompt on a reload, closed tab, or navigating away with unsaved changes. "The
+confirm" below is that dialog: a title (**Log out?**,
 **Delete transaction?**, **Import transactions?**, **Reset credentials?**,
 **New AI key?**, **Revoke AI key?**, **Reset AI key?**, **Apply hourly
 prices?**, **Delete mapping?**), **Cancel** focused, and one button that does
@@ -1930,7 +1932,10 @@ severity: blocker (wrong tax figure, data loss, security), major, or minor.
 
 Start from the `clean` snapshot.
 
-- **UPG-1** Sideload the previous release's `btctx.s9pk`. Do its tasks,
+- **UPG-1** Sideload the previous release's `btctx.s9pk` (or, when Start9
+  has published a newer package revision such as `2.0.4:1`, install that
+  revision from Start9's Community Registry,
+  `https://community-registry.start9.com`). Do its tasks,
   choose **Public price sites** in its Price Source & Privacy action, and
   start it. Run `golden_loader.py` with its credentials. Create an AI key
   and turn AI access on. Record Schedule D 2024 and 2025, the Dashboard

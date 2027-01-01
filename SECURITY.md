@@ -40,7 +40,7 @@ install, never on someone else's.
 Only the latest release gets security fixes. On StartOS, that's the newest
 BitcoinTX package Start9 publishes (each release goes to Start9's Community
 Beta registry first). Updating is the fix for every older version. From
-2.0.5 the package needs StartOS 0.4.3 or later (2.0.3–2.0.4 needed 0.4.2;
+2.0.5 the package needs StartOS 0.4.3 or later (2.0.3–2.0.4:0 needed 0.4.2;
 2.0.2 needed 0.4.1), so on an older StartOS that means updating StartOS
 first.
 
