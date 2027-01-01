@@ -1,7 +1,7 @@
 // A field-by-field refusal (FastAPI's 422, its `detail` a list) is said in
 // its words (#448): River's preview crashed to "Something went wrong" and
 // lost every edit; the transaction form said "[object Object]".
-import { test, expect, answerConfirm, createTx, listTx, openAddForm, seedFunds, openSection } from "./fixtures";
+import { test, expect, answerConfirm, createTx, listTx, openAddForm, seedFunds, openSection, SAVE_ANYWAY } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 const RIVER_CSV = [
@@ -49,7 +49,13 @@ test("River: a refused cost basis is said in words, and the preview keeps every 
   await riverRow(page, 2).getByLabel("Cost basis (USD)").fill("1200");
   await r.getByRole("button", { name: "Import 2 Transaction(s)" }).click();
   await answerConfirm(page, "Import transactions?", "Import", "Import 2 transaction(s) from River into your ledger?");
-  await expect(page.getByText(/Imported 2/i)).toBeVisible();
+  // Once these rows' year is a past tax year (from 1 January 2027), the import asks first
+  // (2.0 spec 5.8, #353): its dialog is confirmed, so the test doesn't change on its own each year
+  const saveAnyway = page.getByRole("button", { name: SAVE_ANYWAY });
+  const imported = page.getByText(/Imported 2/i);
+  await expect.poll(async () => (await saveAnyway.isVisible()) || (await imported.isVisible())).toBe(true);
+  if (await saveAnyway.isVisible()) await saveAnyway.click();
+  await expect(imported).toBeVisible();
   const all = await listTx(page.request);
   expect(all).toHaveLength(before + 2);
   expect(Number(all.find((t) => t.source === "Interest")!.cost_basis_usd)).toBe(1200);
