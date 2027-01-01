@@ -187,7 +187,8 @@ of 2024, for a tax professional to compare with yours.
   each wallet's and each exchange's bitcoin, what it cost and, with a
   price, its unrealized gain or loss. Lines start
   closed, and the ones you open stay open in that browser. Then **Total
-  BTC**, **Avg. Cost per BTC** and **Unrealized Gains/Losses** (what the
+  BTC**, **BTC Value (USD)** (your total bitcoin at the current price),
+  **Avg. Cost per BTC** and **Unrealized Gains/Losses** (what the
   bitcoin you hold would gain or lose at the current price: what each
   account's bitcoin is worth less what it cost, added up, so the opened
   lines add up to it).
