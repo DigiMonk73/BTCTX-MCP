@@ -162,7 +162,7 @@ jobs:
         id: python
         with:
           python-version: "3.13"  # the Mac app's, on purpose and tested (#284): the newest in ci.yml's matrix
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - name: Build the app (BitcoinTX, or BitcoinTX Preview for a pre-release)
@@ -193,7 +193,7 @@ jobs:
       START_CLI_SHA256: 289c76f8d6c6917774d7835befc2d1d6d10b7ca455b0fbc26f6467d4bda086f6
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # npm ci builds diskusage (bitcoin-core-startos, via mempool-startos)
           # from source: a Node whose headers can't build it fails here (#32)
@@ -205,7 +205,7 @@ jobs:
       # takes the image with `docker image save --platform`, and from 2.4
       # makes the SquashFS image itself: no squashfs-tools
       - name: Docker (current release, containerd image store for multi-arch)
-        uses: docker/setup-docker-action@3f1ab1ab0e29231562e4db4ca600c1a49653bac6 # v5.7.0
+        uses: docker/setup-docker-action@73d4724fbf5a35e09681793722cf06186c27f833 # v5.8.0
         with:
           daemon-config: '{"features":{"containerd-snapshotter":true}}'
       - name: start-cli
