@@ -9,7 +9,6 @@ database), this flow is designed for ongoing incremental imports.
 from __future__ import annotations
 
 import logging
-from datetime import datetime
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
@@ -27,7 +26,7 @@ from backend.schemas.river_import import (
 )
 from backend.schemas.csv_import import CSVParseError
 from backend.services.account import AccountBook, account_book
-from backend.services import hourly_prices, past_years
+from backend.services import hourly_prices, past_years, tax_time
 from backend.services.past_year_writes import Rows
 from backend.schemas.transaction import BTC_PLACES
 from backend.services.csv_import import (
@@ -75,11 +74,12 @@ def _autofill_fmv_basis(
                 # The time (a transaction's) only in the DEBUG log
                 logger.warning("FMV lookup failed (%s)", type(exc).__name__)
                 logger.debug("FMV lookup failed for %s: %s", proposal.timestamp, exc)
+                hour_label = tax_time.iso_seconds(proposal.timestamp)[:13].replace("T", " ")
                 warnings.append(CSVParseError(
                     row_number=proposal.row_number, column="cost_basis_usd",
                     severity="warning",
                     message=(
-                        f"Could not fetch the BTC price for {proposal.timestamp:%Y-%m-%d %H:00} UTC; "
+                        f"Could not fetch the BTC price for {hour_label}:00 UTC; "
                         "enter the USD value of this deposit manually."
                     ),
                 ))
@@ -310,18 +310,11 @@ def _validated_rows(rows: list[RiverExecuteRow], book: AccountBook) -> list[dict
     return tx_datas
 
 
-def _iso_seconds(ts: datetime) -> str:
-    """Whole-second ISO timestamp with a zero-padded four-digit year (Linux's
-    strftime %Y omits leading zeros for years before 1000, #1173)."""
-    base = f"{ts.year:04d}-{ts.month:02d}-{ts.day:02d}T{ts.hour:02d}:{ts.minute:02d}:{ts.second:02d}"
-    return f"{base}{ts.strftime('%z')}" if ts.tzinfo else f"{base}Z"
-
-
 def _csv_row(row: RiverExecuteRow, book: AccountBook) -> dict[str, str]:
     """A row as the CSV import reads it: text, River's own amounts but a
     Transfer's, which is BitcoinTX's (_ledger_amount)."""
     return {
-        "date": _iso_seconds(row.date),
+        "date": tax_time.iso_seconds(row.date, keep_offset=True),
         "type": row.type,
         "amount": number_text(_ledger_amount(row, book)),
         "from_account": row.from_account,

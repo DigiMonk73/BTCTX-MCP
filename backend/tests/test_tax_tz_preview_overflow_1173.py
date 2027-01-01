@@ -21,10 +21,11 @@ import json
 
 import pytest
 
-from backend.routers.river_import import _csv_row
+from backend.routers.river_import import _autofill_fmv_basis, _csv_row
 from backend.schemas.river_import import RiverExecuteRow
-from backend.services import past_years, tax_time
+from backend.services import entry_import, hourly_prices, past_years, tax_time
 from backend.services.account import FIXED_BOOK
+from backend.services.river_import import RiverProposal
 from backend.tests.conftest import stub_daily_prices
 
 UTC = timezone.utc
@@ -60,7 +61,8 @@ def tax_tz(emptied_ledger, monkeypatch):
         assert r.status_code == 200, r.text
 
     yield _configure
-    emptied_ledger.put("/api/settings/tax-timezone", json={"timezone": "UTC"})
+    r = emptied_ledger.put("/api/settings/tax-timezone", json={"timezone": "UTC"})
+    assert r.status_code == 200, r.text
 
 
 def _preview_exchange(client, csv_text: str, **form_data) -> dict:
@@ -253,6 +255,9 @@ class _LinuxYearDatetime(datetime):
     def strftime(self, fmt: str) -> str:
         return super().strftime(fmt.replace("%Y", str(self.year)))
 
+    def __format__(self, fmt: str) -> str:
+        return self.strftime(fmt) if fmt else str(self)
+
 
 @pytest.mark.parametrize("ts, expected", [
     (_LinuxYearDatetime(1, 1, 1, 0, 0, 0, tzinfo=UTC), "0001-01-01T00:00:00+0000"),
@@ -273,6 +278,54 @@ def test_csv_row_zero_pads_four_digit_year(ts, expected):
         cost_basis_usd=Decimal("100.00"),
     )
     assert _csv_row(row, FIXED_BOOK)["date"] == expected
+
+
+def test_autofill_fmv_warning_zero_pads_four_digit_year(test_db, monkeypatch):
+    """#1217 item 1: River payout price-lookup warning pads years before 1000 on Linux."""
+    monkeypatch.setattr(hourly_prices, "price_at", lambda _db, _ts: (_ for _ in ()).throw(RuntimeError("offline")))
+    proposal = RiverProposal(
+        row_number=2,
+        timestamp=_LinuxYearDatetime(1, 1, 1, 0, 30, 0, tzinfo=UTC),
+        river_tag="Interest",
+        type="Deposit",
+        from_account_id=99,
+        to_account_id=4,
+        amount=Decimal("0.00002000"),
+        source="Interest",
+    )
+    warnings = []
+    _autofill_fmv_basis([proposal], warnings, test_db)
+    assert len(warnings) == 1
+    assert "0001-01-01 00:00 UTC" in warnings[0].message
+    assert " 1-01-01 " not in warnings[0].message
+
+
+@pytest.mark.parametrize("raw, expected", [
+    ("0001-01-01T00:00:00Z", "0001-01-01T00:00:00Z"),
+    ("0099-05-06T07:08:09+02:00", "0099-05-06T05:08:09Z"),
+    ("2025-04-01T10:30:45-05:00", "2025-04-01T15:30:45Z"),
+])
+def test_entry_import_normalize_date_zero_pads_four_digit_year(monkeypatch, raw, expected):
+    """#1217 item 1: entry_import._normalize_date pads years before 1000 on Linux."""
+    monkeypatch.setattr(entry_import, "datetime", _LinuxYearDatetime)
+    assert entry_import._normalize_date(raw, UTC) == expected
+
+
+@pytest.mark.parametrize("ts, expected", [
+    (_LinuxYearDatetime(1, 1, 1, 0, 0, 0, tzinfo=UTC), "0001-01-01T00:00:00Z"),
+    (_LinuxYearDatetime(99, 5, 6, 7, 8, 9, tzinfo=timezone(timedelta(hours=2))), "0099-05-06T05:08:09Z"),
+    (datetime(2025, 4, 1, 10, 30, 45, tzinfo=timezone(timedelta(hours=-5))), "2025-04-01T15:30:45Z"),
+])
+def test_entry_import_normalized_view_zero_pads_four_digit_year(ts, expected):
+    """#1217 item 1: entry_import.normalized_view pads years before 1000 on Linux."""
+    tx_data = {
+        "timestamp": ts,
+        "type": "Buy",
+        "amount": Decimal("0.001"),
+        "from_account_id": 1,
+        "to_account_id": 4,
+    }
+    assert entry_import.normalized_view(tx_data, FIXED_BOOK)["date"] == expected
 
 
 @pytest.mark.parametrize("zone_name, bad_date, expected_fragment", [

@@ -206,8 +206,8 @@ def test_skipped_negative_fee_buys_do_not_trigger_recurring_buy_heuristic(auth_c
 
 
 def test_skipped_non_positive_amount_buys_do_not_trigger_recurring_buy_heuristic(auth_client):
-    """Skipped Buys with zero or negative BTC amounts must not count toward
-    RECURRING_BUY_THRESHOLD either."""
+    """Skipped Buys with zero or negative BTC or USD amounts must not count
+    toward RECURRING_BUY_THRESHOLD either."""
     data = _preview_river(auth_client, [
         "2026-02-01 12:00:00,0.01000000,BTC,500.00,USD,5.00,USD,Sell",
         "2026-02-02 12:00:00,100.00,USD,0,BTC,,,Buy",
@@ -219,6 +219,57 @@ def test_skipped_non_positive_amount_buys_do_not_trigger_recurring_buy_heuristic
     assert len(buys) == 1 and buys[0]["row_number"] == 6
     assert buys[0]["from_account"] == "Exchange USD"
     assert [w["row_number"] for w in data["warnings"]] == [3, 4, 5]
+
+    # Non-positive Sent Amount (USD) rows whose sent + fee == $100 must not count either (#1217 item 5).
+    data_usd = _preview_river(auth_client, [
+        "2026-02-01 12:00:00,0.01000000,BTC,500.00,USD,5.00,USD,Sell",
+        "2026-02-02 12:00:00,-5.00,USD,0.00100000,BTC,105.00,USD,Buy",
+        "2026-02-03 12:00:00,0,USD,0.00100000,BTC,100.00,USD,Buy",
+        "2026-02-04 12:00:00,-5.00,USD,0.00100000,BTC,105.00,USD,Buy",
+        "2026-02-05 12:00:00,100.00,USD,0.00100000,BTC,,,Buy",
+    ])
+    buys_usd = [p for p in data_usd["proposals"] if p["type"] == "Buy"]
+    assert len(buys_usd) == 1 and buys_usd[0]["row_number"] == 6
+    assert buys_usd[0]["from_account"] == "Exchange USD"
+    assert [w["row_number"] for w in data_usd["warnings"]] == [3, 4, 5]
+
+
+@pytest.mark.parametrize("sent_ccy, recv_ccy", [
+    ("EUR", "BTC"),
+    ("USD", "ETH"),
+])
+def test_skipped_unrecognized_buys_do_not_trigger_recurring_buy_heuristic(auth_client, sent_ccy, recv_ccy):
+    """#1217 item 4: rows tagged Buy that are skipped as Unrecognized (non-USD/BTC
+    currencies) must not count toward RECURRING_BUY_THRESHOLD and force a covered
+    valid Buy onto Bank."""
+    data = _preview_river(auth_client, [
+        "2026-02-01 12:00:00,0.01000000,BTC,500.00,USD,5.00,USD,Sell",
+        f"2026-02-02 12:00:00,100.00,{sent_ccy},0.00100000,{recv_ccy},,,Buy",
+        f"2026-02-03 12:00:00,100.00,{sent_ccy},0.00100000,{recv_ccy},,,Buy",
+        f"2026-02-04 12:00:00,100.00,{sent_ccy},0.00100000,{recv_ccy},,,Buy",
+        "2026-02-05 12:00:00,100.00,USD,0.00100000,BTC,,,Buy",
+    ])
+    buys = [p for p in data["proposals"] if p["type"] == "Buy"]
+    assert len(buys) == 1 and buys[0]["row_number"] == 6
+    assert buys[0]["from_account"] == "Exchange USD"
+    assert [w["row_number"] for w in data["warnings"]] == [3, 4, 5]
+    assert all("Unrecognized row pattern" in w["message"] for w in data["warnings"])
+
+
+def test_recurring_buys_with_explicit_zero_fee_still_default_to_bank(auth_client):
+    """#1217 item 5: valid recurring buys with an explicit 0.00 Fee Amount
+    (not blank) still count toward RECURRING_BUY_THRESHOLD and default to Bank."""
+    data = _preview_river(auth_client, [
+        "2026-02-01 12:00:00,0.01000000,BTC,500.00,USD,5.00,USD,Sell",
+        "2026-02-02 12:00:00,100.00,USD,0.00100000,BTC,0.00,USD,Buy",
+        "2026-02-03 12:00:00,100.00,USD,0.00100000,BTC,0.00,USD,Buy",
+        "2026-02-04 12:00:00,100.00,USD,0.00100000,BTC,0.00,USD,Buy",
+        "2026-02-05 12:00:00,100.00,USD,0.00100000,BTC,0.00,USD,Buy",
+    ])
+    buys = [p for p in data["proposals"] if p["type"] == "Buy"]
+    assert len(buys) == 4
+    assert [b["from_account"] for b in buys] == ["Bank", "Bank", "Bank", "Bank"]
+    assert data["warnings"] == []
 
 
 def test_mixed_river_file_with_bad_rows_imports_remaining_valid_rows_cleanly(auth_client):

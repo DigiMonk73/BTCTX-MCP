@@ -240,6 +240,7 @@ STARTOS_BRIDGE = {
     "http://startos\u3002internal:32768": True,
     "http://startos.internal..:32768": False,
     "http://sub.startos.internal:32768": False,
+    "http://sub.startos.internal.:32768": False,
     "http://evil-startos.internal:32768": False,
     "https://startos.internal.example.com": False,
     "http://other.internal:32768": False,

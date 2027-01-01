@@ -448,19 +448,19 @@ def _recorded_fee(row: RiverRow | FileRow) -> Decimal:
     return row.fee or Decimal("0")
 
 
-def _buy_outlay(row: RiverRow) -> Decimal:
-    """Total USD that left for a buy: sent + USD fee."""
-    return (row.sent or Decimal("0")) + _usd_fee(row)
+def _buy_outlay(row: FileRow) -> Decimal:
+    """Total USD that left for a buy: USD cost + USD fee."""
+    return (row.usd or Decimal("0")) + _usd_fee(row)
 
 
-def _recurring_outlays(rows: list[RiverRow]) -> dict[Decimal, int]:
-    """Count identical buy outlays across the file (the heuristic's signal)."""
+def _recurring_outlays(rows: list[FileRow]) -> dict[Decimal, int]:
+    """Count identical recognized buy outlays across the file (the heuristic's signal)."""
     counts: dict[Decimal, int] = {}
     for row in rows:
         if (
-            row.tag == "Buy"
-            and row.sent and row.sent > 0
-            and row.received and row.received > 0
+            row.kind == BUY
+            and row.usd and row.usd > 0
+            and row.btc and row.btc > 0
             and (row.fee is None or row.fee >= 0)
         ):
             outlay = _buy_outlay(row)
@@ -527,7 +527,7 @@ def adapt_river_rows(
     recurring no-fee buy from a bank always (River's rule).
     """
     file_rows, skipped = river_file_rows(rows)
-    proposals, errors, warnings = adapt_rows(file_rows, accounts, _recurring_outlays(rows))
+    proposals, errors, warnings = adapt_rows(file_rows, accounts, _recurring_outlays(file_rows))
     return proposals, errors, sorted([*skipped, *warnings], key=lambda w: w.row_number)
 
 

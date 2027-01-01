@@ -47,7 +47,7 @@ from backend.services.account import FIXED_BOOK, AccountBook, account_book
 from backend.services import hourly_prices, price_history
 from backend.services.past_year_writes import Rows
 from backend.services.chosen_coins import HELD_HOOK, Held
-from backend.services.tax_time import DateOutOfRange, as_utc, get_tax_timezone, local_date, local_noon_utc
+from backend.services.tax_time import DateOutOfRange, as_utc, get_tax_timezone, iso_seconds, local_date, local_noon_utc
 from backend.services.calculation import get_all_account_balances
 from backend.schemas.transaction import USD_PLACES
 from backend.services.csv_import import (
@@ -146,7 +146,7 @@ def _normalize_date(raw: str, tz) -> str:
         elif dt.tzinfo is None:
             dt = local_noon_utc(dt.date(), tz) if _date_only(raw) else dt.replace(tzinfo=tz)
         # None or out of range (#211): _validate_row reports it, as the CSV import does
-        return as_utc(dt).strftime("%Y-%m-%dT%H:%M:%SZ") if dt else raw
+        return iso_seconds(dt) if dt else raw
     except DateOutOfRange:
         return raw
 
@@ -214,7 +214,7 @@ def normalized_view(tx_data: dict[str, Any], book: AccountBook) -> dict[str, str
     names now (5.11)."""
     ts: datetime = tx_data["timestamp"]
     view = {
-        "date": ts.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "date": iso_seconds(ts),
         "type": tx_data["type"],
         "amount": _dec_str(tx_data["amount"]),
         "from_account": book.name(tx_data["from_account_id"]),
