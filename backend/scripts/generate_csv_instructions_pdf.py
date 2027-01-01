@@ -256,7 +256,7 @@ class _Guide:
              "Upload your CSV file and click \"Preview\". The system validates all rows and "
              "shows you any errors or warnings. Fix any issues before proceeding."),
             ("Step 4: Execute the Import",
-             "If the preview shows no errors, click \"Import\" to create all transactions. "
+             "If the preview shows no errors, click \"Import N Transactions\" to create all transactions. "
              "The import is atomic – if anything fails, no transactions are created."),
         ]
         story = [Paragraph("Quick Start Guide", self.heading1)]
@@ -335,7 +335,7 @@ class _Guide:
             Spacer(1, 10),
             Paragraph(
                 "<b>Tip:</b> Use the Preview feature to validate your CSV before importing. "
-                "Fix all errors shown in red before clicking Import.",
+                "Fix all errors shown in red before clicking \"Import N Transactions\".",
                 self.warning
             ),
             Spacer(1, 12),

@@ -174,6 +174,33 @@ map.
   auto-withdrawal, to the address the owner set: a Transfer to the
   wallet chosen for the file (a guess, its side marked by `guessed`) like
   any other send (#397). A `Mining` payout is a Reward deposit (#399).
+- **Exchange file reading** (#1130, #1141, #1142, #1145, #1147, #1148):
+  River's 21-column Account activity CSV (`river_import.ACCOUNT_ACTIVITY_COLUMNS`,
+  `is_account_activity`) is refused before any row is read by River's import,
+  the column matcher (`exchange_import._is_rivers_account_activity`), and
+  every exchange mapping because it puts buys and sells in `Transaction Type`
+  rather than `Tag` (#1130). A date written year-first with slashes
+  (`YYYY/MM/DD`) is always read as year-month-day even under a `day_first=True`
+  mapping (`exchange_cells._days_for`, #1141). On a saved custom mapping,
+  `OwnMapping.decimal_comma` and `OwnMapping.day_first` stay `None` when a
+  file does not settle them; `exchange_import._resolve_formats` infers an
+  unset format from the file's cells (skipping repeated headers and over-wide
+  rows, `_format_rows`) and refuses (`422`) rather than guessing when the
+  file leaves it unclear (#1142). When a mapping matches a `Status` column,
+  completed statuses (`done`) must be explicitly chosen — the server refuses
+  (`422`, `exchange_mappings.refuse_status_unasked`, `STATUS_NOT_ASKED`)
+  previewing, saving, or updating a custom mapping with a `Status` column and
+  no `done` status (#1145), and every ready-made mapping with a status column
+  uses an explicit `done` allowlist (`#1202`), so pending, failed, or canceled
+  rows are never read silently. Exchange date parsing
+  (`exchange_cells.read_moment`) requires ASCII digits (matching exchange
+  numbers), refuses spaces beside `/` or `-` or after `T` (keeping spaces
+  before trailing UTC offsets and normalizing whitespace such as NBSP),
+  refuses out-of-range numeric UTC offsets (`±24:00` or more, or `60+`
+  minutes) and year `0001`/`9999` UTC-conversion overflows with a `RowError`
+  instead of shifting or raising a 500, and `exchange_cells.date_order`
+  validates slashed dates through `read_moment` so broken dates cannot settle
+  month-first or day-first silently (#1147, #1148).
 - **Import duplicates** (#253, the owner's rule): the AI connector's and the
   River import's check (`river_import.annotate_duplicates`; every
   exchange's file is read into River's rows and checked as River's, B5b)

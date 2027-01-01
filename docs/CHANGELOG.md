@@ -74,6 +74,21 @@ All notable changes to BitcoinTX are documented in this file.
   variables), no change to "Trust this server" certificate pinning,
   and no tax-figure change.
 
+### Documentation
+- **2.0.5 docs read and `#1188` polish (for #1199):** Updated the CSV import
+  instructions PDF (`backend/assets/csv_import_instructions.pdf`) so Step 4
+  and the Troubleshooting tip match the screen's `"Import N Transactions"`
+  button label; documented the `#1130`, `#1141`, `#1142`, `#1145`, and
+  `#1147`/`#1148` exchange file-reading rules in `docs/TAX-INVARIANTS.md`;
+  refined `docs/AGENT-TESTS.md` (naming Start9's Community Registry in
+  `Inputs` and `UPG-1`, and noting the browser's own unsaved-changes
+  reload/close-tab prompt exception), `SECURITY.md` (`2.0.3–2.0.4:0`),
+  `docs/MAINTENANCE.md` (`pypdf` `Deferred to` version entry and `the lead
+  runs` for monthly indirect lock refreshes), and two minor `v2.0.5`
+  changelog wording/wrapping polish items (`#1199` item 6 under `startos/`
+  waits for a separate go). Docs and PDF guide only; no app behavior,
+  database, or tax figure changes.
+
 ### Security
 - **Frontend `axios` 1.23.0 and dev-only `minimatch` 11.0.27 (for #1205):**
   Updated `axios` from `1.21.1` to `1.23.0` in `frontend/` (clearing
@@ -545,10 +560,11 @@ says what to do; #1075), as in 2.0.4.
   withdrawal's purpose, a transfer's bitcoin fee and the account a buy
   was paid from. Anything else you had changed by hand is changed again
   on the transaction, after the import: a buy's cost or fee, a sale's
-  proceeds or fee, a bitcoin fee's dollar value, the value of a gift, a
-  donation or lost coins, a date originally acquired, a broker form, or
-  the coins you had chosen for a row that moves bitcoin out of your
-  wallet. Don't import the file again before its rows are deleted: a
+  proceeds or fee, a spent withdrawal's proceeds, a withdrawal's bitcoin
+  fee, a bitcoin fee's dollar value, the value of a gift, a donation or
+  lost coins, a date originally acquired, a broker form, or the coins
+  you had chosen for a row that moves bitcoin out of your wallet. Don't
+  import the file again before its rows are deleted: a
   swapped row isn't known as the file's row (a row is known by its kind,
   amount and minute), and would be added a second time. If your file
   really does write its dates year/day/month, its rows were read right:
@@ -576,10 +592,10 @@ says what to do; #1075), as in 2.0.4.
   advisories (`GHSA-vxwm-8m4v-3m2w` / `CVE-2026-150312` and its eight
   siblings, fixed across 7.2.0–7.4.2; no route takes a PDF upload, and
   `pypdf` stays on `7.1.1` for 2.0.5 because 7.2.0–7.4.2 merge adjacent
-  lines in our report check tools). Documents both in `docs/MAINTENANCE.md`
-  ("Audit scope") and pins the exact versions, importers and ignore
-  lists in `backend/tests/test_audit_scope_1069.py`. Neither changes
-  BitcoinTX or any tax figure.
+  lines in our report check tools). Documents both in
+  `docs/MAINTENANCE.md` ("Audit scope") and pins the exact versions,
+  importers and ignore lists in `backend/tests/test_audit_scope_1069.py`.
+  Neither changes BitcoinTX or any tax figure.
 - **Start9's 2026-12-17 fork revision (`2.0.4:1`) taken back into
   `develop`** (#1192, #1193). Records Start9's `1ea2c2ea` commit in
   `scripts/start9-taken` and takes its 26 `startos/package-lock.json`

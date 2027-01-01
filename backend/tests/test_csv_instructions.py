@@ -97,3 +97,15 @@ def test_a_deposit_or_withdrawal_isnt_bitcoin_only_anywhere():
     # A dollar withdrawal keeps no bitcoin purpose (#449)
     assert ("From a bank or an exchange's USD: any short text on one line, or blank; Spent, Gift, Donation or "
             "Lost isn't kept there") in guide
+
+
+def test_the_guide_names_the_csv_import_button_as_shown_in_the_ui():
+    """#1199 item 1: Step 4 and the Troubleshooting tip match CsvImportPreview's
+    button label ('Import N Transactions'), not bare 'Import'."""
+    guide = text(SHIPPED)
+    assert 'click "Import N Transactions" to create all transactions.' in guide
+    assert 'Fix all errors shown in red before clicking "Import N Transactions".' in guide
+    assert 'click "Import"' not in guide
+    assert "before clicking Import." not in guide
+    preview_tsx = (BACKEND.parent / "frontend" / "src" / "components" / "CsvImportPreview.tsx").read_text()
+    assert "`Import ${preview.valid_rows} Transactions`" in preview_tsx
