@@ -41,6 +41,7 @@ from backend.constants import ACCOUNT_EXTERNAL
 from backend.models.transaction import Transaction
 from backend.schemas.csv_import import CSVParseError
 from backend.schemas.transaction import BTC_PLACES
+from backend.services import transaction
 from backend.services.account import FIXED_BOOK, AccountBook, account_book
 from backend.services.calculation import btc_text
 from backend.services.csv_import import (
@@ -453,16 +454,20 @@ def _buy_outlay(row: FileRow) -> Decimal:
     return (row.usd or Decimal("0")) + _usd_fee(row)
 
 
+def _valid_trade_amounts(row: FileRow) -> bool:
+    """Whether a Buy or Sell row has positive amounts and a non-negative fee."""
+    return bool(
+        row.usd and row.usd > 0
+        and row.btc and row.btc > 0
+        and (row.fee is None or row.fee >= 0)
+    )
+
+
 def _recurring_outlays(rows: list[FileRow]) -> dict[Decimal, int]:
-    """Count identical recognized buy outlays across the file (the heuristic's signal)."""
+    """Count identical usable buy outlays across the file (the heuristic's signal)."""
     counts: dict[Decimal, int] = {}
     for row in rows:
-        if (
-            row.kind == BUY
-            and row.usd and row.usd > 0
-            and row.btc and row.btc > 0
-            and (row.fee is None or row.fee >= 0)
-        ):
+        if row.kind == BUY and _valid_trade_amounts(row) and transaction.timestamp_problem(row.timestamp) is None:
             outlay = _buy_outlay(row)
             counts[outlay] = counts.get(outlay, 0) + 1
     return counts
@@ -560,9 +565,16 @@ class _Adapter:
         self.outlays = outlays
         self.from_bank = from_bank
         self.warnings: list[CSVParseError] = []
+        self.date_problems = {id(row): transaction.timestamp_problem(row.timestamp) for row in rows}
         self.covered = self.covered_buys(rows)
 
     def adapt(self, row: FileRow) -> RiverProposal | None:
+        # Skip dates execute refuses (before Bitcoin or in the future) so preview
+        # warns up front and leaves their years out of past_years_dated (#1217).
+        problem = self.date_problems[id(row)]
+        if problem is not None:
+            self.warn(row, f"{problem.rstrip('.')} — skipped.", column="Date")
+            return None
         if row.kind == BUY:
             return self.buy(row)
         if row.kind == SELL:
@@ -638,7 +650,7 @@ class _Adapter:
         the file leaves them, never fall below zero."""
         dollars, covered = Decimal(0), set()
         for row in sorted(rows, key=lambda r: r.timestamp):
-            usable = row.btc and row.btc > 0 and row.usd and row.usd > 0 and (row.fee is None or row.fee >= 0)
+            usable = _valid_trade_amounts(row) and self.date_problems[id(row)] is None
             if row.kind == SELL and usable:
                 dollars += row.usd - _recorded_fee(row)
             elif row.kind == BUY and usable and not self.from_a_bank(row) and dollars >= row.usd + _recorded_fee(row):

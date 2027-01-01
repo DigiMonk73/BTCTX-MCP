@@ -130,12 +130,12 @@ def test_years_dated_before_still_uses_tax_timezone_for_normal_year_boundaries(t
 
 # 2. Live preview tests across own mapping, River, and ready-made exchange readers
 
-@pytest.mark.parametrize("zone_name, bad_date", [
-    ("America/Chicago", "0001-01-01 00:00"),
-    ("Europe/Berlin", "9999-12-31 23:59"),
+@pytest.mark.parametrize("zone_name, bad_date, expected_fragment", [
+    ("America/Chicago", "0001-01-01 00:00", "before Bitcoin existed"),
+    ("Europe/Berlin", "9999-12-31 23:59", "future"),
 ])
 def test_own_mapping_preview_succeeds_when_edge_date_overflows_tax_timezone(
-    emptied_ledger, tax_tz, zone_name, bad_date,
+    emptied_ledger, tax_tz, zone_name, bad_date, expected_fragment,
 ):
     tax_tz(zone_name)
     csv_text = (
@@ -146,17 +146,20 @@ def test_own_mapping_preview_succeeds_when_edge_date_overflows_tax_timezone(
     )
     body = _preview_exchange(emptied_ledger, csv_text, mapping=json.dumps(OWN_MAPPING))
     assert body["success"] is True
-    assert [p["row_number"] for p in body["proposals"]] == [2, 3, 4]
+    assert [p["row_number"] for p in body["proposals"]] == [2, 4]
+    assert len(body["warnings"]) == 1
+    assert body["warnings"][0]["row_number"] == 3
+    assert expected_fragment in body["warnings"][0]["message"]
     assert body["past_years_dated"] == [2024, 2025]
 
 
 @pytest.mark.parametrize("via_exchange", [False, True])
-@pytest.mark.parametrize("zone_name, bad_date", [
-    ("America/Chicago", "0001-01-01 00:00:00"),
-    ("Europe/Berlin", "9999-12-31 23:59:00"),
+@pytest.mark.parametrize("zone_name, bad_date, expected_fragment", [
+    ("America/Chicago", "0001-01-01 00:00:00", "before Bitcoin existed"),
+    ("Europe/Berlin", "9999-12-31 23:59:00", "future"),
 ])
 def test_river_preview_succeeds_when_edge_date_overflows_tax_timezone(
-    emptied_ledger, tax_tz, zone_name, bad_date, via_exchange,
+    emptied_ledger, tax_tz, zone_name, bad_date, expected_fragment, via_exchange,
 ):
     tax_tz(zone_name)
     body = _preview_river(
@@ -169,18 +172,21 @@ def test_river_preview_succeeds_when_edge_date_overflows_tax_timezone(
         via_exchange=via_exchange,
     )
     assert body["success"] is True
-    assert [p["row_number"] for p in body["proposals"]] == [2, 3, 4]
+    assert [p["row_number"] for p in body["proposals"]] == [2, 4]
+    assert len(body["warnings"]) == 1
+    assert body["warnings"][0]["row_number"] == 3
+    assert expected_fragment in body["warnings"][0]["message"]
     assert body["past_years_dated"] == [2024, 2025]
 
 
-@pytest.mark.parametrize("zone_name, bad_date", [
-    ("America/Chicago", "0001-01-01 00:00:00"),
-    ("Europe/Berlin", "9999-12-31 23:59:00"),
+@pytest.mark.parametrize("zone_name, bad_date, expected_fragment", [
+    ("America/Chicago", "0001-01-01 00:00:00", "before Bitcoin existed"),
+    ("Europe/Berlin", "9999-12-31 23:59:00", "future"),
 ])
 def test_river_payout_preview_succeeds_when_edge_date_overflows_tax_timezone(
-    emptied_ledger, tax_tz, zone_name, bad_date,
+    emptied_ledger, tax_tz, zone_name, bad_date, expected_fragment,
 ):
-    """Payout rows also pass through _autofill_fmv_basis (hour_of + price_at)."""
+    """Impossible-date payouts are skipped before _autofill_fmv_basis (#1217)."""
     tax_tz(zone_name)
     body = _preview_river(
         emptied_ledger,
@@ -190,7 +196,10 @@ def test_river_payout_preview_succeeds_when_edge_date_overflows_tax_timezone(
         ],
     )
     assert body["success"] is True
-    assert [p["row_number"] for p in body["proposals"]] == [2, 3]
+    assert [p["row_number"] for p in body["proposals"]] == [3]
+    assert len(body["warnings"]) == 1
+    assert body["warnings"][0]["row_number"] == 2
+    assert expected_fragment in body["warnings"][0]["message"]
     assert body["past_years_dated"] == [2025]
 
 
@@ -232,18 +241,20 @@ READY_MADE_EDGE_FILES = [
 
 
 @pytest.mark.parametrize("mapping_id, template", READY_MADE_EDGE_FILES, ids=[m for m, _ in READY_MADE_EDGE_FILES])
-@pytest.mark.parametrize("zone_name, bad_date", [
-    ("America/Chicago", "0001-01-01 00:00:00"),
-    ("Europe/Berlin", "9999-12-31 23:59:00"),
+@pytest.mark.parametrize("zone_name, bad_date, expected_fragment", [
+    ("America/Chicago", "0001-01-01 00:00:00", "before Bitcoin existed"),
+    ("Europe/Berlin", "9999-12-31 23:59:00", "future"),
 ])
 def test_ready_made_exchange_previews_succeed_when_edge_date_overflows_tax_timezone(
-    emptied_ledger, tax_tz, mapping_id, template, zone_name, bad_date,
+    emptied_ledger, tax_tz, mapping_id, template, zone_name, bad_date, expected_fragment,
 ):
     tax_tz(zone_name)
     bad = bad_date.replace(" ", "T") if mapping_id == "coinbase" else bad_date
     body = _preview_exchange(emptied_ledger, template.format(bad=bad), mapping_id=mapping_id)
     assert body["success"] is True
-    assert len(body["proposals"]) == 2
+    assert len(body["proposals"]) == 1
+    assert len(body["warnings"]) == 1
+    assert expected_fragment in body["warnings"][0]["message"]
     assert body["past_years_dated"] == [2025]
 
 
@@ -328,12 +339,12 @@ def test_entry_import_normalized_view_zero_pads_four_digit_year(ts, expected):
     assert entry_import.normalized_view(tx_data, FIXED_BOOK)["date"] == expected
 
 
-@pytest.mark.parametrize("zone_name, bad_date, expected_fragment", [
-    ("America/Chicago", "0001-01-01 00:00:00", "before Bitcoin existed"),
-    ("Europe/Berlin", "9999-12-31 23:59:00", "future"),
+@pytest.mark.parametrize("zone_name, bad_date, bad_iso, expected_fragment", [
+    ("America/Chicago", "0001-01-01 00:00:00", "0001-01-01T00:00:00Z", "before Bitcoin existed"),
+    ("Europe/Berlin", "9999-12-31 23:59:00", "9999-12-31T23:59:00Z", "future"),
 ])
 def test_execute_still_refuses_year_0001_and_9999_rows_cleanly(
-    emptied_ledger, tax_tz, zone_name, bad_date, expected_fragment,
+    emptied_ledger, tax_tz, zone_name, bad_date, bad_iso, expected_fragment,
 ):
     tax_tz(zone_name)
     body = _preview_river(
@@ -343,24 +354,33 @@ def test_execute_still_refuses_year_0001_and_9999_rows_cleanly(
             "2025-04-01 10:00:00,100.00,USD,0.00100000,BTC,,,Buy",
         ],
     )
-    rows = [{k: p[k] for k in EXECUTE_KEYS} for p in body["proposals"]]
+    valid_rows = [{k: p[k] for k in EXECUTE_KEYS} for p in body["proposals"]]
+    assert len(valid_rows) == 1
+    bad_row = {
+        "row_number": 2,
+        "date": bad_iso,
+        "type": "Buy",
+        "amount": "0.00100000",
+        "from_account": "Bank",
+        "to_account": "Exchange BTC",
+        "cost_basis_usd": "100.00",
+    }
 
-    # Keeping the out-of-range row refuses the whole batch cleanly.
-    r = emptied_ledger.post("/api/import/river/execute", json={"rows": rows})
+    # Sending the out-of-range row directly to execute refuses the whole batch cleanly.
+    r = emptied_ledger.post("/api/import/river/execute", json={"rows": [bad_row, *valid_rows]})
     assert r.status_code == 400
     assert expected_fragment in r.json()["detail"]
     assert "Invalid date" not in r.json()["detail"]
     assert emptied_ledger.get("/api/transactions").json() == []
 
-    # Leaving out the bad row lets the valid 2025 row proceed through the past-year confirmation.
-    rows[0]["left_out"] = True
-    r2 = emptied_ledger.post("/api/import/river/execute", json={"rows": rows})
+    # Executing the preview's own proposals proceeds through the past-year confirmation.
+    r2 = emptied_ledger.post("/api/import/river/execute", json={"rows": valid_rows})
     assert r2.status_code == 409, r2.text
     assert r2.json()["years"] == [2025]
     r3 = emptied_ledger.post(
         "/api/import/river/execute",
         params={"confirm": r2.json()["confirm"]},
-        json={"rows": rows},
+        json={"rows": valid_rows},
     )
     assert r3.status_code == 200, r3.text
     assert r3.json()["imported_count"] == 1
