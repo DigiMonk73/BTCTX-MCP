@@ -193,13 +193,29 @@ def test_the_window_is_measured_in_utc_across_a_clock_change():
     assert low <= buy and high - low == 2 * river_import.SIMILAR_WINDOW
 
 
-@pytest.mark.parametrize("date", ["0001-01-01 00:00:00", "9999-12-31 23:59:59"])
-def test_a_river_row_at_the_ends_of_the_calendar_is_previewed(auth_client, date):
+@pytest.mark.parametrize("date, moment, expected_fragment", [
+    ("0001-01-01 00:00:00", datetime(1, 1, 1, 0, 0, 0, tzinfo=timezone.utc), "before Bitcoin existed"),
+    ("9999-12-31 23:59:59", datetime(9999, 12, 31, 23, 59, 59, tzinfo=timezone.utc), "future"),
+])
+def test_a_river_row_at_the_ends_of_the_calendar_is_previewed(auth_client, test_db, date, moment, expected_fragment):
     """#391's review: the window around a row dated in year 1 or 9999 ran
-    past Python's dates, and the whole preview failed (500). Such a row is
-    previewed as new; the import refuses it by name."""
+    past Python's dates, and the whole preview failed (500). Preview skips
+    impossible dates with a warning (#1217), and _window / annotate_duplicates
+    still clamp calendar-edge moments without overflow."""
     river = ("Date,Sent Amount,Sent Currency,Received Amount,Received Currency,Fee Amount,Fee Currency,Tag\n"
              f"{date},25.00,USD,0.00030000,BTC,,,Buy\n")
     r = auth_client.post("/api/import/river/preview", files={"file": ("river.csv", river.encode(), "text/csv")})
     assert r.status_code == 200, r.text
-    assert [p["status"] for p in r.json()["proposals"]] == [river_import.STATUS_NEW]
+    body = r.json()
+    assert body["proposals"] == []
+    assert len(body["warnings"]) == 1
+    assert expected_fragment in body["warnings"][0]["message"]
+
+    low, high = river_import._window(moment)
+    assert low <= moment <= high
+    proposal = RiverProposal(
+        row_number=2, timestamp=moment, river_tag="Buy", type="Buy",
+        from_account_id=1, to_account_id=4, amount=Decimal("0.00030000"), cost_basis_usd=Decimal("25.00"),
+    )
+    annotate_duplicates([proposal], test_db)
+    assert proposal.status == river_import.STATUS_NEW

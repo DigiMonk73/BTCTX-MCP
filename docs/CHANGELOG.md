@@ -5,6 +5,14 @@ All notable changes to BitcoinTX are documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- **Exchange and River import preview warnings for impossible dates (#1217):**
+  Import preview now warns on rows dated before Bitcoin existed (3 January
+  2009) or more than a day in the future and skips them (matching `#1202`'s
+  warnings), so they do not appear as importable rows, do not show impossible
+  years (such as year `1` or `2008`) in the past-years note, do not trigger
+  payout price lookups, and do not skew River's suggested funding accounts.
+  Import execution still refuses impossible dates unchanged. No tax figures
+  or saved ledgers change.
 - **Import preview and date-formatting follow-ups from the first 2.0.6 batch
   (for #1217):** River's recurring-buy funding heuristic now counts only
   recognized Buy rows (not rows tagged `Buy` that were skipped as
