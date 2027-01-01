@@ -230,6 +230,18 @@ def as_utc(ts: datetime) -> datetime:
     return ts.replace(tzinfo=timezone.utc) if ts.tzinfo is None else moved(ts, timezone.utc)
 
 
+def iso_seconds(ts: datetime, *, keep_offset: bool = False) -> str:
+    """Whole-second ISO-8601 timestamp with a zero-padded four-digit year
+    (Linux glibc strftime %Y omits leading zeros before year 1000, #1173/#1217).
+    Converts to UTC with trailing 'Z' by default; with keep_offset=True keeps
+    an aware timestamp's own offset (%z) and uses 'Z' when naive."""
+    if not keep_offset:
+        ts = as_utc(ts)
+        return f"{ts.year:04d}-{ts.month:02d}-{ts.day:02d}T{ts.hour:02d}:{ts.minute:02d}:{ts.second:02d}Z"
+    base = f"{ts.year:04d}-{ts.month:02d}-{ts.day:02d}T{ts.hour:02d}:{ts.minute:02d}:{ts.second:02d}"
+    return f"{base}{ts.strftime('%z')}" if ts.tzinfo else f"{base}Z"
+
+
 def local_date(ts: datetime, tz: ZoneInfo) -> date:
     return moved(as_utc(ts), tz).date()
 
@@ -272,5 +284,5 @@ __all__ = [
     "get_tax_timezone_name", "get_tax_timezone", "set_tax_timezone", "fill_tax_timezone",
     "never_chosen_with_transactions",
     "DATE_OUT_OF_RANGE", "date_out_of_range", "DateOutOfRange", "moved",
-    "as_utc", "local_date", "format_tax_date", "tax_year_bounds", "current_tax_year", "local_noon_utc",
+    "as_utc", "iso_seconds", "local_date", "format_tax_date", "tax_year_bounds", "current_tax_year", "local_noon_utc",
 ]

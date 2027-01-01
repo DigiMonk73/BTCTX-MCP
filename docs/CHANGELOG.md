@@ -5,6 +5,15 @@ All notable changes to BitcoinTX are documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- **Import preview and date-formatting follow-ups from the first 2.0.6 batch
+  (for #1217):** River's recurring-buy funding heuristic now counts only
+  recognized Buy rows (not rows tagged `Buy` that were skipped as
+  `"Unrecognized"`), so skipped rows no longer alter a valid Buy's suggested
+  funding account. Shared four-digit year ISO formatting (`tax_time.iso_seconds`)
+  now also pads years before `1000` on Linux in River's payout price-lookup
+  warning and `entry_import`'s date normalization and normalized view. Added
+  the deferred regression test cases from `#1212`, `#1214`, `#1215`, and
+  `#1216`. No tax figures or saved ledgers change.
 - **Independent figures checker on tax years ending with 0 BTC held (#1208):**
   `scripts/independent_figures.py` now starts the year-end holding cost sum
   at `Decimal("0.00")` (and quantity at `Fraction(0)`), so an empty year-end

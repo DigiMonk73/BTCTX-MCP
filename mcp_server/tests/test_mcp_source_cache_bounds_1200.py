@@ -122,6 +122,12 @@ async def test_update_buy_transfer_sell_or_withdrawal_into_btc_deposit_without_s
     created = (await call(seen.mcp, "add_transactions", {"transactions": rows}))["created"]
     buy_id, transfer_id, sell_id, withdrawal_id = [row["id"] for row in created]
 
+    # Give the Buy a leftover stored source to verify conversions still check
+    # the original type rather than blindly keeping any stored source (#1217 item 7).
+    with sessionmaker(bind=backend_db)() as db:
+        db.get(Transaction, buy_id).source = "Income"
+        db.commit()
+
     cases = [
         # Buy & Transfer already have a BTC to_account, so omitting to_account still targets BTC
         (buy_id, {"type": "Deposit", "from_account": "External"}),
@@ -331,6 +337,32 @@ async def test_stale_usd_account_replaced_by_btc_account_with_same_name_is_refus
         expect_error=True,
     )
     _assert_refused_as_sourceless_btc_deposit(text)
+    assert paths(seen, "POST") == []
+    assert "/api/accounts/" in paths(seen, "GET")
+    assert (await call(seen.mcp, "list_transactions"))["total_matching"] == 0
+
+    # Also when the sourceless deposit is row 2 after an earlier valid row (#1217 item 7):
+    # re-warm with a fresh USD bank replaced by a BTC wallet so cache is stale again.
+    [old_stash2] = add(backend_db, "bank", "StashTwo")
+    await call(seen.mcp, "preview_transactions", {"transactions": [{**USD_DEPOSIT_NO_SOURCE, "to_account": "StashTwo"}]})
+    with sessionmaker(bind=backend_db)() as db:
+        account_service.delete_account(db, old_stash2)
+    add(backend_db, "wallet", "StashTwo")
+
+    seen.seen.clear()
+    text_batch = await call(
+        seen.mcp,
+        tool,
+        {
+            "transactions": [
+                {**BUY, "fee_amount": "0"},
+                {**BTC_DEPOSIT_NO_SOURCE, "date": "2024-02-01T12:00:00Z", "to_account": "StashTwo"},
+            ],
+        },
+        expect_error=True,
+    )
+    assert "Row 2:" in text_batch
+    _assert_refused_as_sourceless_btc_deposit(text_batch)
     assert paths(seen, "POST") == []
     assert "/api/accounts/" in paths(seen, "GET")
     assert (await call(seen.mcp, "list_transactions"))["total_matching"] == 0
