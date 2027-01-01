@@ -35,6 +35,7 @@ def test_dollar_transfers_between_any_dollar_accounts_make_no_figure():
     assert ledger.rows == [] and ledger.lots == {2: [], 4: [], 9: []}
     figures = independent.year_figures(ledger, 2024)
     assert figures["form_8949"] == [] and figures["end_of_year_holdings"] == []
+    assert figures["end_of_year_total"] == {"quantity": "0.00000000", "cost": "0.00"}
 
 
 @pytest.mark.parametrize("kind, source, destination, message", [

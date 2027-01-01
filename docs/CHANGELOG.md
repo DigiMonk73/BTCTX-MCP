@@ -5,6 +5,12 @@ All notable changes to BitcoinTX are documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- **Independent figures checker on tax years ending with 0 BTC held (#1208):**
+  `scripts/independent_figures.py` now starts the year-end holding cost sum
+  at `Decimal("0.00")` (and quantity at `Fraction(0)`), so an empty year-end
+  holdings list formats as `"0.00"` rather than `"0"` and agrees with the
+  app's report total instead of raising a false mismatch (tooling only; no
+  app or tax-figure change).
 - **Exchange and River preview with year `0001` or `9999` dates overflowing
   the tax timezone (#1173):** `past_years.years_dated_before` now skips
   moments that raise `DateOutOfRange` when converted to the ledger's tax

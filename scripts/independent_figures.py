@@ -397,8 +397,8 @@ def year_figures(ledger: Ledger, year: int) -> dict:
             for when, kind, amount, fmv, terms in ledger.gifts if ledger.tax_year(when) == year],
         "start_of_year_holdings": opening,
         "end_of_year_holdings": holdings,
-        "end_of_year_total": {"quantity": _btc(sum(Fraction(lot["quantity"]) for lot in holdings)),
-                              "cost": str(sum(Decimal(lot["cost"]) for lot in holdings))},
+        "end_of_year_total": {"quantity": _btc(sum((Fraction(lot["quantity"]) for lot in holdings), Fraction(0))),
+                              "cost": str(sum((Decimal(lot["cost"]) for lot in holdings), Decimal("0.00")))},
     }
 
 
