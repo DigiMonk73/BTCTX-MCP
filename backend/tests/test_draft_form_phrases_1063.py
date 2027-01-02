@@ -415,6 +415,18 @@ def test_position_joined_tj_streams_detected_by_is_draft(tmp_path, tj_line, expe
     assert _irs_new_year().is_draft(pdf) is True
 
 
+def test_is_draft_keeps_page_boundary_between_pages(tmp_path):
+    """Page 1 ending OVER and page 2 starting DRAFT (no trailing newline) must
+    not glue into OVERDRAFT and miss the draft mark (#1235)."""
+    pdf = _write_raw_tj_pdf(tmp_path / "page-boundary.pdf", (b"[(OVER)]",), (b"[(DRAFT)]",))
+    reader = PdfReader(str(pdf))
+    page1 = reader.pages[0].extract_text() or ""
+    page2 = reader.pages[1].extract_text() or ""
+    assert page1.endswith("OVER") and not page1.endswith("\n")
+    assert page2.startswith("DRAFT")
+    assert _irs_new_year().is_draft(pdf) is True
+
+
 def test_bundled_final_and_shipped_draft_templates_unchanged():
     script = _irs_new_year()
     for year in BUNDLED:
