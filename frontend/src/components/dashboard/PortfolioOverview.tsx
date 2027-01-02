@@ -15,6 +15,14 @@ interface PortfolioOverviewProps {
   price: LivePrice;
 }
 
+/** Current USD value of all BTC held at today's live price, or the same
+ * loading/no-price words Unrealized Gains/Losses shows (#1196). */
+function btcValue(price: LivePrice, totalBtc: number): string {
+  if (price.loading) return "Loading...";
+  if (price.value === null) return noPriceWords(price);
+  return formatUsd(totalBtc * price.value);
+}
+
 /** What the BTC held would gain or lose if sold at today's price: the
  * accounts' own gains added up (#770), never the rounded average's. */
 function unrealizedGains(price: LivePrice, balances: AccountBalance[]): React.ReactNode {
@@ -44,8 +52,8 @@ function averageCost(averageCostBasis: number | null, failed: boolean): string {
 /** Each kind's balance, with a caret listing its accounts where there's
  * something to list (#674: more than one, or a hidden one still holding
  * something; a bitcoin account's with its own cost and gain, #709), then
- * the BTC held in all of them, what it cost on average and what it would
- * gain. */
+ * the BTC held in all of them, its current USD value (#1196), what it cost
+ * on average and what it would gain. */
 const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({ balances, averageCostBasis, averageCostFailed = false, price }) => {
   const [open, toggle] = useOpenLines();
   const totals = accountTotals(balances);
@@ -61,6 +69,9 @@ const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({ balances, average
       <hr />
 
       <FigureRow label="Total BTC">{formatBtc(totals.totalBtc)}</FigureRow>
+      <FigureRow label="BTC Value (USD)">
+        {btcValue(price, totals.totalBtc)}
+      </FigureRow>
       <FigureRow label="Avg. Cost per BTC">
         {averageCost(averageCostBasis, averageCostFailed)}
       </FigureRow>

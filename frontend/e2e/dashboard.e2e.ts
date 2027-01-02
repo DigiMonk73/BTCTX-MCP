@@ -20,6 +20,7 @@ test("empty ledger shows zeros", async ({ authedPage: page }) => {
   expect(await figure(page, "Exchange (BTC)")).toBe(0);
   expect(await figure(page, "Wallet (BTC)")).toBe(0);
   expect(await figure(page, "Total BTC")).toBe(0);
+  expect(await figure(page, "BTC Value (USD)")).toBe(0);
   expect(await figure(page, "Total Net Capital Gains")).toBe(0);
 });
 
@@ -34,6 +35,10 @@ test("balances, basis, gains and income after a known ledger", async ({ authedPa
   // One account of each kind: Portfolio Overview is 1.x's card, with no caret (#674)
   await expect(page.locator(".portfolio-overview").getByRole("button")).toHaveCount(0);
   expect(await figure(page, "Total BTC")).toBe(0.6599);
+  expect(await figure(page, "BTC Value (USD)")).toBeCloseTo(0.6599 * 60000, 2);
+  expect(await page.locator(".portfolio-overview > hr ~ p strong").allTextContents()).toEqual([
+    "Total BTC", "BTC Value (USD)", "Avg. Cost per BTC", "Unrealized Gains/Losses",
+  ]);
   expect(await figure(page, "Avg. Cost per BTC")).toBeCloseTo(13498 / 0.6599, 1);
   expect(await figure(page, "Unrealized Gains/Losses")).toBeCloseTo(26096, 0);
 
@@ -70,8 +75,10 @@ test("current price and block height", async ({ authedPage: page }) => {
   expect(CURRENT_PRICE).toBe(60000);
 });
 
-test("with prices off, unrealized gains say so instead of loading forever", async ({ authedPage: page }) => {
+test("with prices off, BTC Value and unrealized gains say so instead of loading forever", async ({ authedPage: page }) => {
   await choosePriceSource(page, { price_source: "off" }); // in place, no page load (#231)
+  const btcValueRow = page.getByRole("paragraph").filter({ hasText: /^\s*BTC Value \(USD\)/ });
+  await expect(btcValueRow).toContainText("Offline");
   const row = page.getByRole("paragraph").filter({ hasText: /^\s*Unrealized Gains\/Losses/ });
   await expect(row).toContainText("Offline");
   await expect(page.locator(".btc-price-value")).toHaveText("Offline");

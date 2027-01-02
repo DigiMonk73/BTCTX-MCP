@@ -30,9 +30,9 @@ test("an opened Wallet (BTC) line shows each wallet's cost basis, the server's",
   expect(cost.get(2)).toBeGreaterThan(0);
   expect(cost.get(100)).toBeGreaterThan(0);
   expect(cost.get(1)).toBeNull(); // the bank's dollars have none
-  // The card's totals once loaded, the price's gain too
+  // The card's totals once loaded, BTC Value (USD) and the price's gain too
   const totalLines = overview(page).locator("hr ~ p");
-  await expect(totalLines).toHaveCount(3);
+  await expect(totalLines).toHaveCount(4);
   await expect(totalLines.last()).not.toContainText("Loading");
   const totals = await totalLines.allTextContents();
 

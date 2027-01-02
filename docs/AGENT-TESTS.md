@@ -384,6 +384,7 @@ it's long-term. #14's fee is its own disposal.
 | Where | Expected |
 |---|---|
 | Dashboard > Portfolio Overview | Bank (USD) $45,000.00 · Exchange (USD) $37,990.00 · Exchange (BTC) 0.15000000 BTC · Wallet (BTC) 0.39970000 BTC · Total BTC 0.54970000 BTC · Avg. Cost per BTC $44,993.81 (with one account of each kind, no line has a caret; with more, the totals stay these) |
+| … BTC Value (USD) (needs a price) | current price × 0.5497 |
 | … Unrealized Gains/Losses (needs a price) | current price × 0.5497 − 24,733.10, within $0.01 (each account's value to the cent less its cost, #770) |
 | Dashboard > Realized Gains/Losses | Short-Term Gains +$9,365.40 · Short-Term Losses −$1,000.00 · Net Short-Term +$8,365.40 · Long-Term Gains +$11,067.70 · Long-Term Losses $0.00 · Net Long-Term +$11,067.70 · Total Net Capital Gains +$19,433.10 |
 | Dashboard > Income & Fees | Income (earned) $1,000.00 (0.02000000 BTC) · Interest (earned) $0.00 (0.00000000 BTC) · Rewards (earned) $0.00 (0.00000000 BTC) · Total Income $1,000.00 · Gifts (received) $0.00 (0.00000000 BTC) · Rebates (received) $0.00 (0.00000000 BTC) · Fees (USD) $10.00 · Fees (BTC) 0.00030000 BTC · Total Fees in USD (approx) = 10 + 0.0003 × price |
@@ -576,8 +577,9 @@ Start from the `clean` snapshot.
   "11:30 PM · Spent", "Gain +$170.00 · +73.91% · Short-term".
 - **GLD-3** Dashboard. Expect: the Portfolio, Realized and Income & Fees
   figures above. Current Bitcoin Price reads "Offline", with "You chose
-  Nobody: no live price." under it; Unrealized Gains/Losses reads
-  "Offline"; the sidebar reads "BTC Price: offline" with **Type a price**.
+  Nobody: no live price." under it; BTC Value (USD) and Unrealized
+  Gains/Losses read "Offline"; the sidebar reads "BTC Price: offline" with
+  **Type a price**.
   Total Fees reads "N/A" (label "Total Fees in USD").
 - **GLD-4** Without prices, try to add each of these, all dated 2025-07-01
   12:00. Expect each to be refused, with the transaction count still 14:
@@ -1052,8 +1054,8 @@ attach btctx -n btctx -- sh -c 'ls -t /data/backups | head -1'`.
     Save button. Its status line reads "Newer prices from public price sites.
     Last price …" once the Dashboard has shown a price.
   - Dashboard: a price above $0 and "Block Height: N" with N > 900,000.
-    Unrealized Gains/Losses and Total Fees (approx) match the formulas in
-    the expected-figures table.
+    BTC Value (USD), Unrealized Gains/Losses and Total Fees (approx) match
+    the formulas in the expected-figures table.
   - The service log has a line "BTC price history from public site …: N
     days".
   - The hourly price history downloads in the background after the choice

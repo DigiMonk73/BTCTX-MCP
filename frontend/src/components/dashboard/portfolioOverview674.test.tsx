@@ -59,12 +59,12 @@ beforeEach(() => window.localStorage.clear());
 afterEach(() => window.localStorage.clear());
 
 describe("Portfolio Overview with one account of each kind", () => {
-  it("is 1.2.10's card: the four kinds, a divider, then Total BTC, average cost and unrealized gains; no caret", () => {
+  it("is 1.2.10's card plus BTC Value (USD): the four kinds, a divider, then Total BTC, BTC value, average cost and unrealized gains; no caret", () => {
     const { container } = mount(ONE_OF_EACH);
     const card = container.querySelector(".portfolio-overview")!;
     expect([...card.querySelectorAll("p")].map((p) => p.textContent)).toEqual([
       "Bank (USD)$1,500.25", "Exchange (USD)$20.00", "Exchange (BTC)0.25000000 BTC", "Wallet (BTC)0.50000000 BTC",
-      "Total BTC0.75000000 BTC", "Avg. Cost per BTC$20,000.00", "Unrealized Gains/Losses+$30,000.00",
+      "Total BTC0.75000000 BTC", "BTC Value (USD)$45,000.00", "Avg. Cost per BTC$20,000.00", "Unrealized Gains/Losses+$30,000.00",
     ]);
     expect(card.querySelectorAll("p:nth-of-type(4) + hr")).toHaveLength(1);
     expect(screen.queryAllByRole("button")).toHaveLength(0);

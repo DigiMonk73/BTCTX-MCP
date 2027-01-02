@@ -4,6 +4,14 @@ All notable changes to BitcoinTX are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Dashboard: current USD value of BTC holdings (#1196):** Portfolio
+  Overview now shows a **BTC Value (USD)** row directly under **Total BTC**
+  displaying total BTC times the live price. While loading or without a
+  live price, it displays the same status wording as **Unrealized
+  Gains/Losses** (including when Total BTC is zero). Display only; no
+  backend, database, or tax-figure changes.
+
 ### Fixed
 - **Exchange and River import preview warnings for impossible dates (#1217):**
   Import preview now warns on rows dated before Bitcoin existed (3 January
