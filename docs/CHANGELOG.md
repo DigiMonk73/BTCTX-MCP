@@ -13,6 +13,18 @@ All notable changes to BitcoinTX are documented in this file.
   backend, database, or tax-figure changes.
 
 ### Fixed
+- **Start9 watch & backlink tooling follow-ups (#1183):** Aligned
+  `scripts/start9-watch.sh` and `scripts/monday-report.sh` on an explicit
+  control- and invisible-character strip class
+  (`\u0000-\u001f\u007f-\u009f`, backtick, `\u061c`, and zero-width/bidi
+  marks) so C `jq` and `gh`'s built-in `gojq` match on C1 controls;
+  sanitized failed Start9 workflow names and release tag names in issue
+  titles, bodies, and release URLs while keeping normal numeric release
+  titles deduplication-compatible; isolated global/system git config in
+  `test_start9_watch.py`'s fixture and added full invisible-character range
+  and sanitization pins; and added a concise no-outside-backlink pointer
+  under `AGENTS.md`'s `"Public, and on GitHub"`. Tooling, tests, and docs
+  only; no app code, database, `startos/`, or tax-figure changes.
 - **Release-gate script URL validation and `AGENT-TESTS.md` follow-ups
   (#1185):** `scripts/gate/pages.py` and `scripts/gate/pages.mjs` now
   append `; for the test VM see docs/AGENT-TESTS.md` to non-local refusal

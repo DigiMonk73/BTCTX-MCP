@@ -59,7 +59,7 @@ FAILED=0    # repositories that couldn't be read
 # through redirect.github.com, as Dependabot's do, so the report leaves no
 # "mentioned this" event on the issues it lists, Start9's included.
 DEFS='
-def safe: gsub("[[:cntrl:]`\u200b-\u200f\u2028-\u202e\u2060\u2066-\u2069\ufeff]"; " ") | .[0:100];
+def safe: gsub("[\u0000-\u001f\u007f-\u009f`\u061c\u200b-\u200f\u2028-\u202e\u2060\u2066-\u2069\ufeff]"; " ") | .[0:100];
 def link: sub("^https://github\\.com/"; "https://redirect.github.com/");
 def seconds: $now - (.createdAt | fromdateiso8601);
 def days: (seconds / 86400 | floor) as $d | if $d == 0 then "today" elif $d == 1 then "1 day" else "\($d) days" end;

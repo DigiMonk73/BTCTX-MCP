@@ -47,8 +47,9 @@ fi
 # exists: open or closed, or ($3 = open) only an open one. A failed search
 # stops the run rather than open a second one.
 open_once() {
-  local title="$1" body="$2" state="${3:-all}" titles
-  titles="$(gh issue list -R "$REPO" --state "$state" --limit 20 --search "in:title \"$title\"" \
+  local title="$1" body="$2" state="${3:-all}" q titles
+  q="${title//\"/ }"
+  titles="$(gh issue list -R "$REPO" --state "$state" --limit 20 --search "in:title \"$q\"" \
     --json title --jq '.[].title')"
   if grep -Fxq -- "$title" <<<"$titles"; then
     echo "already tracked: $title"
@@ -61,16 +62,35 @@ $SIGNED"
   fi
 }
 
+# Control characters (C0, DEL, C1 — spelled out because gh's built-in gojq
+# omits C1 from [[:cntrl:]]), backticks, and invisible/bidi format characters
+# stripped from outside strings before placing them in code spans or titles
+# (same character class as scripts/monday-report.sh; #1177, #1183).
+SAFE_DEF='def safe: gsub("[\u0000-\u001f\u007f-\u009f`\u061c\u200b-\u200f\u2028-\u202e\u2060\u2066-\u2069\ufeff]"; " ");'
+
+# Keep normal numeric release tags bare in issue titles so open_once still
+# matches existing closed issues (e.g. "StartOS 0.4.3 is out: ..."); wrap
+# anything else (including GH-N, #N, @handles, spaces, or URLs) in a code span.
+title_version() {
+  local v="$1"
+  if [[ "$v" =~ ^[0-9][0-9A-Za-z._+-]*$ ]] && ! [[ "$v" =~ [Gg][Hh]-[0-9] ]]; then
+    printf '%s' "$v"
+  else
+    printf '`%s`' "$v"
+  fi
+}
+
 # Whether version $2 is newer than $1 (leading v ignored)
 newer() {
   local a="${1#v}" b="${2#v}"
   [ -n "$b" ] && [ "$a" != "$b" ] && [ "$(printf '%s\n%s\n' "$a" "$b" | sort -V | tail -1)" = "$b" ]
 }
 
-# The newest non-draft, non-prerelease release of one of Start9's projects
+# The newest non-draft, non-prerelease release of one of Start9's projects:
+# "<sanitized tag>\t<URI-encoded raw tag>" (or empty when none).
 latest() {
   gh release list -R "$ST" --limit 100 --exclude-drafts --exclude-pre-releases \
-    --json tagName --jq "[.[].tagName | select(startswith(\"$1/\"))][0] // \"\" | ltrimstr(\"$1/\")"
+    --json tagName --jq "$SAFE_DEF"' ([.[].tagName | select(startswith("'"$1"'/"))][0] // "" | ltrimstr("'"$1"'/")) | if . == "" then "" else "\(safe | .[0:100])\t\(@uri)" end'
 }
 
 # Start of the window for "what changed": when the last issue titled $1 was
@@ -104,48 +124,54 @@ EOF
 }
 
 check_start_cli() {
-  local pinned latest_cli
+  local pinned raw_cli cli_url latest_cli title_cli
   pinned="$(git -C "$ROOT" show "$REF:.github/workflows/ci.yml" | sed -n 's/^ *START_CLI_VERSION: *//p' | head -1)"
-  latest_cli="$(latest start-cli)"
-  latest_cli="${latest_cli#v}"
+  IFS=$'\t' read -r raw_cli cli_url <<<"$(latest start-cli)"
+  latest_cli="${raw_cli#v}"
   pinned="${pinned#v}"
   [ -n "$pinned" ] || { echo "can't read develop's START_CLI_VERSION" >&2; exit 1; }
   echo "start-cli: develop's CI pins $pinned, Start9 released $latest_cli"
+  [ -n "${latest_cli// /}" ] || return 0
   newer "$pinned" "$latest_cli" || return 0
+  title_cli="$(title_version "$latest_cli")"
   read -r -d '' body <<EOF || true
-Start9 released start-cli $latest_cli; \`develop\`'s CI and release pack \`btctx.s9pk\` with $pinned (\`START_CLI_VERSION\` in \`.github/workflows/ci.yml\` and \`release.yml\`). Start9's own builds pack with the newest.
+Start9 released start-cli \`$latest_cli\`; \`develop\`'s CI and release pack \`btctx.s9pk\` with \`$pinned\` (\`START_CLI_VERSION\` in \`.github/workflows/ci.yml\` and \`release.yml\`). Start9's own builds pack with the newest.
 
-Read its release notes ($NOTES/start-cli/v$latest_cli), check that a package it packs installs on the oldest StartOS the package supports, then bump \`START_CLI_VERSION\` and \`START_CLI_SHA256\` (\`start-cli_x86_64-linux\`) in both (docs/STARTOS-PACKAGE.md, "Bumping the SDK", step 3). Tell Silas if the lab's own start-cli needs it (a Mac mini setup change).
+Read its release notes ($NOTES/start-cli/$cli_url), check that a package it packs installs on the oldest StartOS the package supports, then bump \`START_CLI_VERSION\` and \`START_CLI_SHA256\` (\`start-cli_x86_64-linux\`) in both (docs/STARTOS-PACKAGE.md, "Bumping the SDK", step 3). Tell Silas if the lab's own start-cli needs it (a Mac mini setup change).
 EOF
-  open_once "start-cli $latest_cli is available" "$body"
+  open_once "start-cli $title_cli is available" "$body"
 }
 
 check_startos() {
-  local v
-  v="$(latest start-os)"
+  local v v_url ver title_ver
+  IFS=$'\t' read -r v v_url <<<"$(latest start-os)"
   echo "StartOS: latest release $v"
-  [ -n "$v" ] || return 0
+  [ -n "${v// /}" ] || return 0
+  ver="${v#v}"
+  title_ver="$(title_version "$ver")"
   read -r -d '' body <<EOF || true
-Start9 released StartOS ${v#v} ($NOTES/start-os/$v). Users update to it, so BitcoinTX's package must work there:
+Start9 released StartOS \`$ver\` ($NOTES/start-os/$v_url). Users update to it, so BitcoinTX's package must work there:
 
 - Read the release notes for anything that touches services: install and update, tasks and actions, backups, interfaces and networking, health checks.
-- Update the lab VM (\`~/code/btctx-vm-lab\`: \`./vm.sh cli server update https://registry.start9.com --to '=${v#v}'\`; it returns at once, so wait until \`serverInfo.statusInfo.updateProgress\` is null, then shut it down and start it cold: \`docs/AGENT-TESTS.md\`, "The machine"), then install the released package fresh and update to it from the previous release (\`docs/AGENT-TESTS.md\`, INS and UPG-1 to UPG-3), and record the result here.
+- Update the lab VM (\`~/code/btctx-vm-lab\`: \`./vm.sh cli server update https://registry.start9.com --to '=$ver'\`; it returns at once, so wait until \`serverInfo.statusInfo.updateProgress\` is null, then shut it down and start it cold: \`docs/AGENT-TESTS.md\`, "The machine"), then install the released package fresh and update to it from the previous release (\`docs/AGENT-TESTS.md\`, INS and UPG-1 to UPG-3), and record the result here.
 - If it raises the minimum StartOS the SDK targets, the next package follows it (docs/STARTOS-PACKAGE.md).
 EOF
-  open_once "StartOS ${v#v} is out: test BitcoinTX on it" "$body"
+  open_once "StartOS $title_ver is out: test BitcoinTX on it" "$body"
 }
 
 check_registry() {
-  local v
-  v="$(latest start-registry)"
+  local v v_url ver title_ver
+  IFS=$'\t' read -r v v_url <<<"$(latest start-registry)"
   echo "start-registry: latest release $v"
-  [ -n "$v" ] || return 0
+  [ -n "${v// /}" ] || return 0
+  ver="${v#v}"
+  title_ver="$(title_version "$ver")"
   read -r -d '' body <<EOF || true
-Start9 released start-registry ${v#v} ($NOTES/start-registry/$v), which serves the community registries. Start9's notes for 1.2.0 say older start-clis keep working, but on our lab (2026-10-23) start-cli 2.4.1 and 2.4.2 failed on \`registry package install\` against it ("expected a valid base64 data url": icons as blake3 references) while \`registry package get\` worked.
+Start9 released start-registry \`$ver\` ($NOTES/start-registry/$v_url), which serves the community registries. Start9's notes for 1.2.0 say older start-clis keep working, but on our lab (2026-10-23) start-cli 2.4.1 and 2.4.2 failed on \`registry package install\` against it ("expected a valid base64 data url": icons as blake3 references) while \`registry package get\` worked.
 
 Check: \`start-cli -r https://community-registry.start9.com registry package get btctx short\` and the same for \`https://community-beta-registry.start9.com\`, with the lab's start-cli and with \`develop\`'s pinned one.
 EOF
-  open_once "start-registry ${v#v} is out: check that we can still read the community registries" "$body"
+  open_once "start-registry $title_ver is out: check that we can still read the community registries" "$body"
 }
 
 # Format each commit line with a redirect.github.com link and the first line
@@ -153,7 +179,7 @@ EOF
 # scripts/monday-report.sh), so #N, owner/repo#N, GH-N, @mentions and URLs in
 # Start9's commit subjects never create "mentioned this" backlinks on Start9's
 # threads or wrong #N links in our repo (#1177).
-COMMIT_JQ='.[] | (((.commit.message // "") | split("\n")[0] // "") | gsub("[[:cntrl:]`\u200b-\u200f\u2028-\u202e\u2060\u2066-\u2069\ufeff]"; " ") | .[0:200]) as $m | "- [`\(.sha[0:8])`](\(.html_url | sub("^https://github\\.com/"; "https://redirect.github.com/"))) \(.commit.committer.date[0:10])" + (if ($m | test("[^ ]")) then " `\($m)`" else "" end)'
+COMMIT_JQ="$SAFE_DEF"' .[] | (((.commit.message // "") | split("\n")[0] // "") | safe | .[0:200]) as $m | "- [`\(.sha[0:8])`](\(.html_url | sub("^https://github\\.com/"; "https://redirect.github.com/"))) \(.commit.committer.date[0:10])" + (if ($m | test("[^ ]")) then " `\($m)`" else "" end)'
 
 # Commits on Start9's repository at $1 (branch) under the paths $3...,
 # since the last issue titled "$2 …", listed in one issue for today
@@ -185,10 +211,11 @@ EOF
 check_builds() {
   local repo="$1" runs
   runs="$(gh run list -R "$repo" --limit 30 --json databaseId,workflowName,status,conclusion,url,createdAt \
-    --jq 'map(select(.status == "completed")) | group_by(.workflowName) | map(max_by(.createdAt))
-          | .[] | "\(.workflowName)\t\(.conclusion)\t\(.url)"')"
+    --jq "$SAFE_DEF"' map(select(.status == "completed")) | group_by(.workflowName) | map(max_by(.createdAt))
+          | .[] | "\((.workflowName // "") | safe | .[0:200])\t\(.conclusion)\t\(.url)"')"
   while IFS=$'\t' read -r name conclusion url; do
-    [ -n "$name" ] || continue
+    [ -n "$conclusion" ] || continue
+    [ -n "${name// /}" ] || name="(unnamed)"
     echo "$repo: $name: $conclusion"
     case "$conclusion" in failure | timed_out | startup_failure) ;; *) continue ;; esac
     read -r -d '' body <<EOF || true
@@ -196,7 +223,7 @@ The latest \`$name\` run on \`$repo\` ended "$conclusion": $url
 
 On the mirror it builds and releases the package from Start9's shared workflows (\`$ST\`, \`.github/workflows/*.yml@master\`); on Start9's fork it publishes to their registries. Read the failed step: if it is Start9's shared workflow (as on 2026-10-23, \`qemu-user-static\` on Ubuntu 26.04), tell them on our open pull request to their fork, and the mirror's release can be published by hand (\`scripts/mirror-startos-release.sh\`); if it is ours, fix it here. Close this once it builds again.
 EOF
-    open_once "Start9 build failing: $repo, $name" "$body" open
+    open_once "Start9 build failing: $repo, \`$name\`" "$body" open
   done <<<"$runs"
 }
 

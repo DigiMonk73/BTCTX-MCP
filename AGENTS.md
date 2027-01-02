@@ -48,13 +48,9 @@ AI-assisted entry. Its parts, data model and key files:
 - **Models / schema**: write an Alembic migration (`docs/MAINTENANCE.md`,
   "Database migrations"). Never call `create_all()` in app code; the
   `test_models_and_migrations_agree` test fails if models and migrations differ.
-  On `2.0`, 2.0's migrations take ids from 0100 and come after 1.x's.
-  Until the first 2.0 pre-release (v2.0.0-alpha.1, 2026-10-24), each
-  `develop` merge re-pointed the first one's `down_revision` to 1.x's
-  head; since then their ids and parents are fixed, and a later 1.x
-  migration comes into `2.0` by an Alembic merge revision, never by
-  re-pointing (#251, decision 3). On `develop`, 1.x numbers its
-  migrations on from its own head as always.
+  2.0 migrations take fixed ids from 0100 with fixed parents; a later 1.x
+  migration merges via an Alembic merge revision, never by re-pointing
+  (#251, decision 3).
 - **Dependencies**: read `docs/MAINTENANCE.md`. Pins live in the
   `requirements.in` files; after an edit, `make lock` recompiles the locks.
 - **Desktop app**: read `docs/MACOS_DESKTOP_APP.md`. New backend modules need
@@ -191,6 +187,8 @@ reviewer still disagrees, the pull request waits for the owner.
   (or where it was given), then one line, in your own words, on exactly
   what was approved (`docs/HOW-CHANGES-FLOW.md`, "Working through
   GitHub").
+- Never leave a backlink or `@`-mention on an outside repository: use
+  plain words, a code span or `redirect.github.com` (`docs/START9.md`).
 - Never put "close", "fix" or "resolve" (any form) right before an issue
   reference unless that commit finishes it: GitHub closes the issue when
   the commit reaches `main`. Write "for #N".

@@ -172,9 +172,9 @@ def test_nothing_needs_attention_when_nothing_is_open(tmp_path):
 
 @needs_jq
 def test_an_issue_title_cant_link_mention_or_refer(tmp_path):
-    # Text direction marks, zero-width and line separator characters, built here
-    # so that no invisible character sits in this file
-    invisible = "".join(chr(code) for code in (0x202E, 0x200B, 0x200F, 0x2028, 0x2029, 0xFEFF))
+    # Text direction marks, zero-width, line separator, C1 control and Arabic
+    # letter mark characters, built here so none sits literally in this file
+    invisible = "".join(chr(code) for code in (0x0080, 0x0085, 0x009B, 0x061C, 0x202E, 0x200B, 0x200F, 0x2028, 0x2029, 0xFEFF))
     hostile = f"`x` [click](https://evil.example) @someone #12 <img src=x> {invisible} www.evil.example\nfake: **bold**"
     data = fixtures()
     data[ISSUES.format(FORK)] = [issue(7, hostile, 8)]

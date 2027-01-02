@@ -392,9 +392,17 @@ def test_agent_tests_has_no_stale_924_open_question_or_vm_ban():
 
 
 def test_docs_state_the_no_outside_backlink_rule():
-    # #1177: the rule against leaving GitHub "mentioned this" backlinks on
-    # outside repositories' issues and pull requests lives in the docs every
-    # session reads, not only in #41.
+    # #1177 / #1183: the rule against leaving GitHub "mentioned this" backlinks
+    # on outside repositories' issues and pull requests lives in AGENTS.md and
+    # the docs every session reads, not only in #41.
+    public_gh = " ".join(section(agents_md(), "Public, and on GitHub").split())
+    for words in (
+        "Never leave a backlink or `@`-mention on an outside repository",
+        "plain words, a code span or `redirect.github.com`",
+        "`docs/START9.md`",
+    ):
+        assert words in public_gh, words
+
     start9 = " ".join(section((ROOT / "docs/START9.md").read_text(), "Start9").split())
     for words in (
         "Never leave a backlink on an outside repository's issue or pull request",
