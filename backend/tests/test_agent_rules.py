@@ -248,38 +248,52 @@ def test_the_check_leaves_a_citation_in_our_words_alone(fine):
     assert not QUOTES_THE_OWNER.search(as_one_line(fine)), fine
 
 
-# The owner's 2026-12-04 decision on #924's open question: throwaway test
-# logins and test AI keys may go to the StartOS test VM (test values only),
-# while real passwords, the VM's StartOS password, real ledgers and the VM's
-# name/address on GitHub stay off-limits, and a session's own safety rules
-# still apply.
+# The owner's 2026-12-04 decision (#924) and 2026-12-22 decision (#1203):
+# throwaway BitcoinTX test logins/AI keys on the StartOS test VM and, on the
+# Mac mini, a throwaway StartOS password managed by the agent running the VM
+# tests for the local StartOS test VMs on the Mac mini (kept in a locked local
+# folder outside every repository; never changing what review agents do) are
+# allowed; the owner's own StartOS server, any VM with real data, real
+# passwords (Mac app, live StartOS node, GitHub, exchanges), real ledgers,
+# real backups, storing VM passwords in a repository, and posting any VM
+# name, address, password or key on GitHub remain strictly forbidden, and a
+# session's own safety rules still apply.
 def test_agent_tests_records_the_vm_test_login_rule():
     guide = (ROOT / "docs/AGENT-TESTS.md").read_text()
     by_hand = " ".join(section(guide, "What stays by hand").split())
-    block = by_hand.split("**Test logins and AI keys on the test VM** (#924).", 1)[1]
+    block = by_hand.split("**Test logins and AI keys on the test VM** (#924; local test-VM StartOS passwords: #1203).", 1)[1]
     header, rest = block.split("- **Allowed:**", 1)
-    allowed, rest = rest.split("- **Not allowed, as before:**", 1)
+    allowed, rest = rest.split("- **Still strictly forbidden:**", 1)
     refused, own_rules = rest.split("- **A session's own safety rules still apply.**", 1)
 
-    assert "Approved by the owner, 2026-12-04 6:23 AM Central, in chat with 2.0.4's lead:" in header
+    assert "Approved by the owner, 2026-12-04 6:23 AM Central, in chat with 2.0.4's lead" in header
+    assert "approved by the owner, 2026-12-22 8:42 PM Central, in the project chat" in header
     for words in (
         "a session may send BitcoinTX's own test login",
         "the AI key that install generates to the StartOS test VM, by script or on BitcoinTX's own pages there",
+        "the agent running the VM tests on the Mac mini may set, keep and read its own throwaway StartOS password for the local StartOS test VMs on the Mac mini, stored only in a locked local folder outside every repository",
+        "run StartOS backup and restore there with `start-cli`",
+        "This permission is only for the agent running the VM tests on the Mac mini: it does not change what review agents do.",
         "Test values only",
-        "never repeated in an issue, a pull request, chat or the report",
+        "never repeated in an issue, a pull request, chat, a commit or the report",
         "the report says a value was shown, never the value itself",
         "the script route's session cookie counts as a test value too",
     ):
         assert words in allowed, words
-    assert "StartOS password" not in allowed
     assert not re.search(r"\breal\b", allowed.lower())
+    assert "live StartOS" not in allowed
+    assert "maintenance and review agents" not in allowed
     assert "—" not in by_hand
 
     for words in (
+        "it never covers the owner's own StartOS server or any VM with real data",
         "the owner's real passwords, anywhere",
-        "the VM's StartOS password, which the person who set up the VM types on StartOS's own page",
-        "a real ledger on the VM",
-        "the VM's name or address on GitHub.",
+        "live StartOS node",
+        "GitHub, exchanges",
+        "any real ledger or real backup on a test VM",
+        "storing any VM password inside a repository",
+        "posting any VM name, address, password or key on GitHub, in a commit or in a report",
+        "Outside the local StartOS test VMs on the Mac mini, whoever set up the VM still types its StartOS password by hand.",
     ):
         assert words in refused and words not in allowed, words
 
@@ -287,10 +301,10 @@ def test_agent_tests_records_the_vm_test_login_rule():
         "sends the test login by script instead",
         "setting the tax timezone after INS-5",
         "runs that step on `127.0.0.1` as 2.0.4 did, and says which in the report",
+        "if its rules stop it from reading or using a test-VM StartOS password, whoever set up the VM types it by hand or the step is recorded BLOCKED.",
         "Whatever the session did not see through StartOS's proxy is recorded BLOCKED on the VM (rules 2 and 3), never PASS.",
     ):
         assert words in own_rules, words
-    assert "StartOS password" not in own_rules
 
     sec = " ".join(guide.split("\n### SEC: the live install from outside\n", 1)[1].split("\n- **SEC-1**", 1)[0].split())
     for words in (
@@ -330,14 +344,13 @@ def test_agent_tests_vm_signin_and_timezone_step():
         "`curl --cacert ca.crt -s -b jar -X POST $API/settings/tax-timezone/fill -H 'Content-Type: application/json' -d '{\"timezone\":\"America/New_York\"}'`",
         'expecting `"filled":true` (at this first sign-in only; sent again later it answers `"filled":false` and changes nothing)',
         'Settings, **Account** reads "Current: America/New_York" before GLD-1',
-        "never the VM's StartOS password",
-        "the owner's real passwords",
-        "a real ledger on the VM",
-        "the VM's name or address on GitHub",
+        "throwaway test-VM passwords only (for the agent running the VM tests on the local StartOS test VMs on the Mac mini, kept in a locked local folder outside every repository, #1203; this does not change what review agents do)",
+        "never the owner's own StartOS server, any VM with real data, the owner's real passwords (Mac app, live StartOS node, GitHub or exchanges)",
+        "a real ledger or real backup on a test VM",
+        "any VM name, address, password or key on GitHub",
     ):
         assert words in signin, words
     assert "127.0.0.1" not in signin
-    assert signin.count("StartOS password") == 1
 
     auth3 = " ".join(guide.split("\n- **AUTH-3**", 1)[1].split("\n- **", 1)[0].split())
     assert "On the VM: the check in The golden ledger's sign-in paragraph stands in for this, recorded under AUTH-3." in auth3
@@ -357,8 +370,22 @@ def test_agent_tests_has_no_stale_924_open_question_or_vm_ban():
         "own computer, never the vm's",
         "until it is, ask the lead which way a run goes",
         "left out on the vm, blocked",
+        "an agent never stores it",
+        "never startos's own sign-in",
+        "never the vm's startos password",
+        "once the owner has run `start-cli -h $url auth login`",
+        "maintenance and review agents",
     ):
         assert stale not in guide, stale
+
+    machine = " ".join(
+        (ROOT / "docs/AGENT-TESTS.md").read_text()
+        .split("\n### The machine\n", 1)[1]
+        .split("\n### ", 1)[0]
+        .split()
+    )
+    assert "the agent running the VM tests may read its own throwaway test password from a locked local folder outside every repository (#1203; this does not change what review agents do)" in machine
+    assert "the agent running the VM tests on the Mac mini using its own throwaway StartOS password kept in a locked local folder outside every repository, #1203" in machine
 
 
 def test_docs_state_the_no_outside_backlink_rule():
