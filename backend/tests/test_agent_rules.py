@@ -342,7 +342,7 @@ def test_agent_tests_vm_signin_and_timezone_step():
         "a session whose browser can't take the cookie says so before the run (rule 8), and those VM browser steps are recorded BLOCKED (rule 3), never left waiting.",
         "After INS-5, only the login page's submit sets the tax timezone on an empty ledger",
         "`curl --cacert ca.crt -s -b jar -X POST $API/settings/tax-timezone/fill -H 'Content-Type: application/json' -d '{\"timezone\":\"America/New_York\"}'`",
-        'expecting `"filled":true` (at this first sign-in only; sent again later it answers `"filled":false` and changes nothing)',
+        'expecting `"filled":true` (at this first sign-in only; sent again later on this install it answers `"filled":false` and changes nothing)',
         'Settings, **Account** reads "Current: America/New_York" before GLD-1',
         "throwaway test-VM passwords only (for the agent running the VM tests on the local StartOS test VMs on the Mac mini, kept in a locked local folder outside every repository, #1203; this does not change what review agents do)",
         "never the owner's own StartOS server, any VM with real data, the owner's real passwords (Mac app, live StartOS node, GitHub or exchanges)",
@@ -353,7 +353,10 @@ def test_agent_tests_vm_signin_and_timezone_step():
     assert "127.0.0.1" not in signin
 
     auth3 = " ".join(guide.split("\n- **AUTH-3**", 1)[1].split("\n- **", 1)[0].split())
-    assert "On the VM: the check in The golden ledger's sign-in paragraph stands in for this, recorded under AUTH-3." in auth3
+    assert (
+        'On the VM: the check in [The golden ledger](#the-golden-ledger), "To sign the VM\'s browser in", '
+        "stands in for this, recorded under AUTH-3, beside the script's result."
+    ) in auth3
 
     for step_id in ("INS-3", "LCK-2"):
         tail = guide.split(f"\n- **{step_id}**", 1)[1]
