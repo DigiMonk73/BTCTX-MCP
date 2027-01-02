@@ -187,8 +187,14 @@ def test_the_by_hand_table_lists_only_what_needs_a_person():
         by_hand[by_hand.index("No longer a person's:"):by_hand.index("No longer BLOCKED on the VM:")].split()
     )
     assert "Signing the VM's browser in to BitcoinTX" in no_longer_person
-    assert "never StartOS's own sign-in" in no_longer_person
+    assert "Using a local StartOS test VM's throwaway StartOS password on the Mac mini" in no_longer_person
+    assert "never a live StartOS node" in no_longer_person
+    assert "never StartOS's own sign-in" not in no_longer_person
     assert "No longer BLOCKED on the VM:" in by_hand
-    # The StartOS password only when the script says the backup path changed
+    # The StartOS password only when the script says the backup path changed,
+    # and on the Mac mini's local StartOS test VMs an agent may use the
+    # throwaway password kept in a locked local folder outside every repo (#1203).
     assert "BAK-5 and UPG-5b only when" in rows[0] and "backup_path_changed.py" in rows[0]
+    assert "locked local folder outside every repository" in rows[0]
+    assert "an agent never stores it" not in rows[0]
     assert "scripts/gate/backup_path_changed.py" in by_hand and "NOT NEEDED" in by_hand
