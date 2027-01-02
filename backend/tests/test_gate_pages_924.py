@@ -40,6 +40,13 @@ ELSEWHERE = [
     "http://example.com/127.0.0.1",
     "http://[::1]:9553",
     "file:///tmp/index.html",
+    "ftp://127.0.0.1:9553",
+    "http://0.0.0.0:9553",
+    "http://user:pw@127.0.0.1:9553",
+    "http://127.0.0.1:99999",
+    "http://127.0.0.1:abc",
+    "http://[127.0.0.1]:9553",
+    "http://[127.0.0.1:9553",
 ]
 HERE = ["http://127.0.0.1:9553", "http://localhost:9553", "https://127.0.0.1:9553/"]
 
@@ -52,6 +59,7 @@ def test_a_host_other_than_this_computer_is_refused(url):
     assert f"refused: {url}" in message
     assert "this script runs only against a page on this computer" in message
     assert "127.0.0.1" in message
+    assert "; for the test VM see docs/AGENT-TESTS.md" in message
 
 
 @pytest.mark.parametrize("url", HERE)
@@ -71,16 +79,20 @@ def test_the_browser_script_refuses_another_host_itself(url, tmp_path):
     assert f"refused: {url}" in run.stderr
     assert "this script runs only against a page on this computer" in run.stderr
     assert "127.0.0.1" in run.stderr
+    assert "; for the test VM see docs/AGENT-TESTS.md" in run.stderr
     assert not out.exists()
 
 
 def test_gate_scripts_keep_local_lock_without_stale_vm_ban_wording():
-    # #924: scripts/gate/pages.py and pages.mjs still stay on 127.0.0.1 /
-    # localhost, but their comments and refusal messages must not keep the
+    # #924 / #1185: scripts/gate/pages.py and pages.mjs still stay on 127.0.0.1 /
+    # localhost, point to docs/AGENT-TESTS.md for VM runs, and must not keep the
     # pre-2026-12-04 claim that test logins can never go to the test VM.
     for name in ("pages.py", "pages.mjs"):
-        text = " ".join((GATE / name).read_text().split()).lower()
+        raw = re.sub(r"\n\s*(?://\s?|#\s|\*\s?)", "\n", (GATE / name).read_text())
+        text = " ".join(raw.split()).lower()
         assert "this script runs only against a page on this computer" in text, name
+        assert "vm test logins follow docs/agent-tests.md, #924" in text, name
+        assert "for the test vm see docs/agent-tests.md" in text, name
         for stale in (
             "test logins go only to a page on this computer",
             "typed only into a page on this computer",
@@ -89,6 +101,25 @@ def test_gate_scripts_keep_local_lock_without_stale_vm_ban_wording():
             "never the vm's name",
         ):
             assert stale not in text, (name, stale)
+
+
+def test_pages_py_wires_local_url_and_loopback_docker_publish(monkeypatch, tmp_path):
+    # #1185: main() validates its URL via local_url() before touching Docker or
+    # ports, and serve() publishes the candidate container on 127.0.0.1 only.
+    pages = _pages()
+    monkeypatch.setenv("PORT", "99999")
+    with pytest.raises(SystemExit) as exc:
+        pages.main(["pages.py", "btctx:test", str(tmp_path / "out")])
+    assert "refused: http://127.0.0.1:99999" in str(exc.value)
+    assert "; for the test VM see docs/AGENT-TESTS.md" in str(exc.value)
+
+    seen = []
+    monkeypatch.setattr(pages, "docker", lambda *args, **kwargs: seen.append(args))
+    pages.serve("btctx:test", "btctx-pages-test", 9553)
+    assert len(seen) == 1
+    args = seen[0]
+    p_idx = args.index("-p")
+    assert args[p_idx + 1] == "127.0.0.1:9553:80"
 
 
 def test_every_step_reported_is_the_guides_and_both_scripts_agree():

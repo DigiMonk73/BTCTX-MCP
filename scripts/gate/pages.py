@@ -15,10 +15,10 @@ with the package's settings and the price source left to the app (INS-4's
 "Decide in BitcoinTX instead"). On 127.0.0.1 only, port $PORT (9553): this
 script runs only against the local candidate container on this computer
 (never against another host; VM test logins follow docs/AGENT-TESTS.md,
-#924). The owner's BitcoinTX (8765) and Preview (8767) are
-checked before and after and must answer the same. The container and its
-volume are removed at the end; what each step saw, a screenshot of each FAIL
-and the server's log stay in OUT_DIR (a new temp folder by default).
+#924). The owner's BitcoinTX (8765) and Preview (8767) are checked before
+and after and must answer the same. The container and its volume are
+removed at the end; what each step saw, a screenshot of each FAIL and the
+server's log stay in OUT_DIR (a new temp folder by default).
 
 Needs Docker, the repository's .venv (for the golden loader) and the
 frontend's Playwright with Chromium (`cd frontend && npm ci && npx playwright
@@ -61,10 +61,21 @@ def local_url(url):
     """The URL without its last slash, if it's a page on this computer; else refused.
     This script runs only against the local candidate container on 127.0.0.1 or
     localhost (#924), never against another host."""
-    parts = urllib.parse.urlsplit(url)
-    if parts.scheme not in ("http", "https") or parts.hostname not in THIS_COMPUTER or "@" in parts.netloc:
-        raise SystemExit(f"refused: {url}: this script runs only against a page on this computer, "
-                         f"{' or '.join(THIS_COMPUTER)}")
+    try:
+        parts = urllib.parse.urlsplit(url)
+        _ = parts.port
+    except ValueError:
+        parts = None
+    if (
+        parts is None
+        or parts.scheme not in ("http", "https")
+        or parts.hostname not in THIS_COMPUTER
+        or "@" in parts.netloc
+    ):
+        raise SystemExit(
+            f"refused: {url}: this script runs only against a page on this computer, "
+            f"{' or '.join(THIS_COMPUTER)}; for the test VM see docs/AGENT-TESTS.md"
+        )
     return url.rstrip("/")
 
 

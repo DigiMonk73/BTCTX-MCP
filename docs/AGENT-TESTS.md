@@ -514,9 +514,9 @@ BLOCKED (rule 3), never left waiting. After INS-5, only the login page's
 submit sets the tax timezone on an empty ledger, so a sign-in by script
 also sends the page's request with its cookie jar:
 `curl --cacert ca.crt -s -b jar -X POST $API/settings/tax-timezone/fill -H 'Content-Type: application/json' -d '{"timezone":"America/New_York"}'`,
-expecting `"filled":true` (at this first sign-in only; sent again later
-it answers `"filled":false` and changes nothing); either way, Settings,
-**Account** reads "Current: America/New_York" before GLD-1. Every limit in
+expecting `"filled":true` (at this first sign-in only; sent again later on
+this install it answers `"filled":false` and changes nothing); either way,
+Settings, **Account** reads "Current: America/New_York" before GLD-1. Every limit in
 **Test logins and AI keys on the test VM** under
 [What stays by hand](#what-stays-by-hand) applies: throwaway test-VM
 passwords only (for the agent running the VM tests on the local StartOS
@@ -575,8 +575,9 @@ Start from the `clean` snapshot.
   America/New_York": a login adopts the browser's timezone while the
   ledger is empty (#334).
   By script: `scripts/gate/pages.py` on `127.0.0.1` (#935).
-  On the VM: the check in The golden ledger's sign-in paragraph stands in
-  for this, recorded under AUTH-3.
+  On the VM: the check in [The golden ledger](#the-golden-ledger), "To
+  sign the VM's browser in", stands in for this, recorded under AUTH-3,
+  beside the script's result.
 - **AUTH-4** Expect the card "Bitcoin prices" on the Dashboard only (not on
   other pages), nothing chosen, its status line "Not chosen yet: nothing is
   contacted." Choose **Nobody**, then **Use this**. Expect: no page reload,
@@ -1888,9 +1889,8 @@ recorded BLOCKED on the VM (rules 2 and 3), never PASS.
   BitcoinTX Settings > Connect an AI Assistant if someone else may have
   it. Your transactions are not touched.", then "Login Credentials" with `admin`
   and a new password; record it (for the session's own use, never in the
-  report). Start the service. Expect: `tester` no
-  longer logs in; `admin` with the new password does; every golden figure
-  is intact.
+  report). Start the service. Expect: `tester` no longer logs in; `admin`
+  with the new password does; every golden figure is intact.
 
 ### BAK (StartOS backup)
 

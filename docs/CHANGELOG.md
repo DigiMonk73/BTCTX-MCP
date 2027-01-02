@@ -13,6 +13,17 @@ All notable changes to BitcoinTX are documented in this file.
   backend, database, or tax-figure changes.
 
 ### Fixed
+- **Release-gate script URL validation and `AGENT-TESTS.md` follow-ups
+  (#1185):** `scripts/gate/pages.py` and `scripts/gate/pages.mjs` now
+  append `; for the test VM see docs/AGENT-TESTS.md` to non-local refusal
+  messages, and `pages.py`'s `local_url` validates `parts.port` and catches
+  `ValueError` so malformed ports or bracketed IPv4 hosts raise a clean
+  `SystemExit` refusal instead of a raw `ValueError`. Expanded
+  `test_gate_pages_924.py` to cover scheme, `0.0.0.0`, userinfo, and
+  malformed-port/bracket cases, plus `pages.py`'s `main()`/`serve()`
+  loopback wiring. Clarified `AUTH-3` and `tax-timezone/fill` wording in
+  `docs/AGENT-TESTS.md` and reflowed three short lines. Tooling, tests, and
+  docs only; no app code, database, `startos/`, or tax-figure changes.
 - **Draft-form phrase checks hardening (#1175):** `draft_forms.printed_year`
   now keeps the four year digits in Form 8949 and Schedule D titles on a
   single line (and rejects a trailing digit glued onto Schedule D's year),
