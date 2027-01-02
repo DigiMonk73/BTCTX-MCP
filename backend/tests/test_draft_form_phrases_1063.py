@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 from pypdf import PdfReader, PdfWriter
-from pypdf.generic import NameObject
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 from reportlab.pdfgen import canvas
 
 from backend.routers.reports import get_supported_years, get_template_path
@@ -47,6 +47,34 @@ def _write_pdf(path: Path, *pages_lines: tuple[str, ...]) -> Path:
     writer = PdfWriter()
     for lines in pages_lines:
         writer.add_page(_page_with_lines(*lines))
+    with open(path, "wb") as f:
+        writer.write(f)
+    return path
+
+
+def _write_raw_tj_pdf(path: Path, *pages_tj_lines: tuple[bytes, ...]) -> Path:
+    """Build a minimal PDF whose text uses raw TJ positioning arrays so pypdf
+    really splits or joins glyphs by position rather than typed spaces (#1175)."""
+    writer = PdfWriter()
+    for tj_lines in pages_tj_lines:
+        page = writer.add_blank_page(width=612, height=792)
+        font = DictionaryObject({
+            NameObject("/Type"): NameObject("/Font"),
+            NameObject("/Subtype"): NameObject("/Type1"),
+            NameObject("/BaseFont"): NameObject("/Helvetica"),
+            NameObject("/Encoding"): NameObject("/WinAnsiEncoding"),
+        })
+        page[NameObject("/Resources")] = DictionaryObject({
+            NameObject("/Font"): DictionaryObject({NameObject("/F1"): writer._add_object(font)}),
+        })
+        ops = [b"BT /F1 12 Tf"]
+        for idx, tj in enumerate(tj_lines):
+            y = 740 - 20 * idx
+            ops.append(f"1 0 0 1 72 {y} Tm ".encode("ascii") + tj + b" TJ")
+        ops.append(b"ET")
+        stream = DecodedStreamObject()
+        stream.set_data(b"\n".join(ops))
+        page[NameObject("/Contents")] = writer._add_object(stream)
     with open(path, "wb") as f:
         writer.write(f)
     return path
@@ -110,11 +138,61 @@ def _build_template_pair(
     f"F orm 8 949 ( {YEAR} )",
     f"Sche dule D (Fo rm 10 40) {str(YEAR)[:2]} {str(YEAR)[2:]}",
     f"Schedule  D  ( Form  1040 )  {YEAR}",
+    f"Schedule D (Form 1040) {str(YEAR)[:2]}  {str(YEAR)[2:]}",
+    f"Schedule D (Form 1040) {YEAR} Page 2",
+    f"Schedule D (Form 1040) {YEAR} 2",
 ])
 def test_printed_year_matches_split_form_titles(tmp_path, line):
     pdf = _write_pdf(tmp_path / "split.pdf", ("See 2024 instructions. 2024.", line))
     assert draft_forms.printed_year(pdf) == YEAR
     assert _irs_new_year().form_year(pdf) == YEAR
+
+
+@pytest.mark.parametrize("lines", [
+    ("Form 8949", f"({str(YEAR)[:2]} {str(YEAR)[2:]})"),
+    ("Schedule D", "(Form 1040)", f"{str(YEAR)[:2]} {str(YEAR)[2:]}"),
+])
+def test_printed_year_accepts_wrapped_title_with_single_line_year(tmp_path, lines):
+    pdf = _write_pdf(tmp_path / "wrapped.pdf", ("2024 2024", *lines))
+    assert draft_forms.printed_year(pdf) == YEAR
+    assert _irs_new_year().form_year(pdf) == YEAR
+
+
+@pytest.mark.parametrize("lines,expected", [
+    (("Schedule D (Form 1040)", "20", "21"), None),
+    (("Schedule D (Form 1040)", "20", "21", "2024"), 2024),
+    (("Form 8949 (20", "25)"), None),
+    (("Form 8949 (20", "25)", "2024"), 2024),
+    ((f"Schedule D (Form 1040) {YEAR}0",), None),
+    ((f"Schedule D (Form 1040) {YEAR}0", "2024"), 2024),
+])
+def test_printed_year_keeps_title_year_digits_on_one_line(tmp_path, lines, expected):
+    pdf = _write_pdf(tmp_path / "cross-line.pdf", lines)
+    assert draft_forms.printed_year(pdf) == expected
+    assert _irs_new_year().form_year(pdf) == expected
+
+
+@pytest.mark.parametrize("pages", [
+    ((b"[(Schedule D \\(Form 1040\\) 20)]",), (b"[(25)]",)),
+    ((b"[(Form 8949 \\(20)]",), (b"[(25\\))]",)),
+])
+def test_printed_year_does_not_join_year_digits_across_pages(tmp_path, pages):
+    pdf = _write_raw_tj_pdf(tmp_path / "cross-page.pdf", *pages)
+    assert not (PdfReader(str(pdf)).pages[0].extract_text() or "").endswith("\n")
+    assert draft_forms.printed_year(pdf) is None
+    assert _irs_new_year().form_year(pdf) is None
+
+
+@pytest.mark.parametrize("lines,expected", [
+    (("Cat. No. 120", "26 lines"), None),
+    (("Sequence No. 20", "25 rows", "2024"), 2024),
+    (("Ref 12026",), None),
+    (("Ref 20260",), None),
+])
+def test_printed_year_fallback_keeps_word_boundaries_on_original_text(tmp_path, lines, expected):
+    pdf = _write_pdf(tmp_path / "fallback.pdf", lines)
+    assert draft_forms.printed_year(pdf) == expected
+    assert _irs_new_year().form_year(pdf) == expected
 
 
 @pytest.mark.parametrize("line", [
@@ -162,6 +240,8 @@ def test_problems_and_install_accept_split_words_across_all_checks(tmp_path, mon
     "DRAFT — NOT FOR FILING",
     "DO NOT FILE",
     "DRAFT - DO NOT FILE",
+    "DRAFT DO NOT FILE",
+    "draft — do not file",
     "",
 ])
 def test_problems_refuses_different_draft_mark_phrases(tmp_path, bad_mark):
@@ -218,6 +298,11 @@ def test_printed_boxes_rejects_different_box_phrases_in_draft_forms_and_script(t
     assert _irs_new_year()._check_printed_boxes(YEAR, folder) is False
 
 
+def test_printed_boxes_limits_box_letters_to_a_through_l():
+    assert draft_forms.printed_boxes("(M) Short-term\n(A) Short-term") == ["A"]
+    assert draft_forms.printed_boxes("(Z) Long-term\n(L) Long-term\n(a) Short-term") == ["L"]
+
+
 def test_irs_new_year_verify_accepts_split_draft_and_split_final_forms(tmp_path):
     script = _irs_new_year()
     split_draft = _build_template_pair(tmp_path / "verify-draft")
@@ -230,10 +315,19 @@ def test_irs_new_year_verify_accepts_split_draft_and_split_final_forms(tmp_path)
 
 @pytest.mark.parametrize("text", [
     "DR AFT",
+    "DR  AFT",
+    "DR\nAFT",
     "D R A F T",
     "Caution: DR AFT — NOT FOR FILING",
     "IRS AND OMB USE ONLY DR AFT\nDR AFT — DO N OT FI LE",
     "ONLYDRAFT — DO NOT FILE",
+    "2026DRAFT — DO NOT FILE",
+    "DRAFTAS OF 09/15/2026",
+    "DR  AFTAS\nOF 09/15/2026",
+    "DRAFTASOF",
+    "ONLYDRAFT",
+    "TREASURY/IRS AND OMB USE ONLYDRAFT",
+    "ON\nLYDR  AFT",
 ])
 def test_is_draft_matches_split_draft_mark(tmp_path, text):
     pdf = _write_pdf(tmp_path / "sample.pdf", tuple(text.splitlines()))
@@ -243,16 +337,82 @@ def test_is_draft_matches_split_draft_mark(tmp_path, text):
 @pytest.mark.parametrize("text", [
     f"Form 8949 ({YEAR})",
     "OVERDRAFT",
+    "OVERDRAFT AS OF 09/15/2026",
+    "OVERDRAFTAS OF 09/15/2026",
+    "DRAFTAS OFTEN",
     "REDRAFT",
     "DRAFTER",
+    "DRAFTS",
+    "ONLYDRAFTER",
+    "ONLYDRAFTS",
+    "COMMONLYDRAFT",
     "ADDR AFTER",
     "CRAFT",
     "DO NOT FILE",
+    "only draft",
+    "draft as of 09/15/2026",
     "The draft you are looking for begins on the next page.",
 ])
 def test_is_draft_rejects_other_words_and_phrases(tmp_path, text):
     pdf = _write_pdf(tmp_path / "final.pdf", (text,))
     assert _irs_new_year().is_draft(pdf) is False
+
+
+def test_is_draft_matches_irs_dft_path(tmp_path):
+    folder = tmp_path / "irs-dft"
+    folder.mkdir()
+    pdf = _write_pdf(folder / "f8949.pdf", (f"Form 8949 ({YEAR})",))
+    assert _irs_new_year().is_draft(pdf) is True
+
+
+def test_position_split_tj_streams_match_all_phrase_checks(tmp_path):
+    """Real pypdf position splits (TJ kerning offsets, no typed spaces inside
+    split words) are handled by every draft and template phrase check (#1175)."""
+    script = _irs_new_year()
+    y_hi, y_lo = str(YEAR)[:2].encode("ascii"), str(YEAR)[2:].encode("ascii")
+
+    split_8949 = _write_raw_tj_pdf(
+        tmp_path / "tj-8949.pdf",
+        (b"[(be) -300 (gins on the ne) -300 (xt pa) -300 (ge)]",),
+        (
+            b"[(Fo) -300 (rm 89) -300 (49 \\(" + y_hi + b") -300 (" + y_lo + b"\\))]",
+            b"[(DR) -300 (AFT \\227 DO N) -300 (OT FI) -300 (LE)]",
+            b"[(\\(A\\) Sh) -300 (ort-te) -300 (rm)]",
+        ),
+    )
+    cover_text = PdfReader(str(split_8949)).pages[0].extract_text() or ""
+    body_text = PdfReader(str(split_8949)).pages[1].extract_text() or ""
+    assert "be gins" in cover_text and "Fo rm" in body_text and "DR AFT" in body_text
+    assert draft_forms.first_form_page(split_8949) == 1
+    assert draft_forms.printed_year(split_8949) == YEAR
+    assert script.form_year(split_8949) == YEAR
+    assert draft_forms.has_phrase(body_text, draft_forms.DRAFT_MARK) is True
+    assert draft_forms.printed_boxes(body_text) == ["A"]
+    assert script.is_draft(split_8949) is True
+
+    split_sd = _write_raw_tj_pdf(
+        tmp_path / "tj-sd.pdf",
+        (
+            b"[(DR) -300 (AFT)]",
+            b"[(Sche) -300 (dule D \\(Fo) -300 (rm 10) -300 (40\\) " + y_hi + b") -300 (" + y_lo + b")]",
+        ),
+    )
+    sd_text = PdfReader(str(split_sd)).pages[0].extract_text() or ""
+    assert "DR AFT" in sd_text and "Sche dule" in sd_text
+    assert draft_forms.printed_year(split_sd) == YEAR
+    assert script.is_draft(split_sd) is True
+
+
+@pytest.mark.parametrize("tj_line,expected_joined", [
+    (b"[(DRAFT) -80 (AS OF 09/15/2026)]", "DRAFTAS OF 09/15/2026"),
+    (b"[(USE ONLY) -80 (DRAFT)]", "USE ONLYDRAFT"),
+])
+def test_position_joined_tj_streams_detected_by_is_draft(tmp_path, tj_line, expected_joined):
+    """Real pypdf position joins (~1 pt gap) glue DRAFT to its neighbour."""
+    pdf = _write_raw_tj_pdf(tmp_path / "tj-join.pdf", (tj_line,))
+    extracted = PdfReader(str(pdf)).pages[0].extract_text() or ""
+    assert expected_joined in extracted
+    assert _irs_new_year().is_draft(pdf) is True
 
 
 def test_bundled_final_and_shipped_draft_templates_unchanged():

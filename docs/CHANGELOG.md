@@ -13,6 +13,17 @@ All notable changes to BitcoinTX are documented in this file.
   backend, database, or tax-figure changes.
 
 ### Fixed
+- **Draft-form phrase checks hardening (#1175):** `draft_forms.printed_year`
+  now keeps the four year digits in Form 8949 and Schedule D titles on a
+  single line (and rejects a trailing digit glued onto Schedule D's year),
+  so digits on separate lines or pages cannot join into a year.
+  `scripts/irs_new_year.py`'s `is_draft` now also detects IRS draft stamps
+  when `pypdf` joins `DRAFT` to an adjacent word (`DRAFTAS OF` and
+  `ONLYDRAFT`) while still rejecting words like `OVERDRAFT` or `ONLYDRAFTS`.
+  Added the deferred mutation-killing and raw `TJ` position-split/join PDF
+  regression tests and listed `test_draft_form_phrases_1063.py` in
+  `docs/IRS_FORM_GENERATION.md`. No shipped IRS templates, printed forms, or
+  tax figures change.
 - **Exchange and River import preview warnings for impossible dates (#1217):**
   Import preview now warns on rows dated before Bitcoin existed (3 January
   2009) or more than a day in the future and skips them (matching `#1202`'s

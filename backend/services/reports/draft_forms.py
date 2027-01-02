@@ -77,15 +77,26 @@ def _no_spaces(text: str | None) -> str:
     return re.sub(r"\s+", "", text or "")
 
 
+# Year digits stay on one line so digits on separate lines cannot join into a year (#1175).
+_ONE_LINE_YEAR = r"2[ \t]*0[ \t]*\d[ \t]*\d"
+_FORM_8949_YEAR = re.compile(
+    r"F\s*o\s*r\s*m\s*8\s*9\s*4\s*9\s*\(\s*(" + _ONE_LINE_YEAR + r")\s*\)"
+)
+_SCHEDULE_D_YEAR = re.compile(
+    r"S\s*c\s*h\s*e\s*d\s*u\s*l\s*e\s*D\s*\(\s*F\s*o\s*r\s*m\s*1\s*0\s*4\s*0\s*\)\s*("
+    + _ONE_LINE_YEAR
+    + r")(?!\d)"
+)
+
+
 def printed_year(path: Path) -> int | None:
     """Tax year printed on the form, e.g. 'Form 8949 (2025)' / 'Schedule D (Form 1040) 2025'."""
     from collections import Counter
 
-    text = " ".join((p.extract_text() or "") for p in PdfReader(str(path)).pages[:2])
-    compact = _no_spaces(text)
-    m = re.search(r"Form8949\((20\d\d)\)", compact) or re.search(r"ScheduleD\(Form1040\)(20\d\d)", compact)
+    text = "\n".join((p.extract_text() or "") for p in PdfReader(str(path)).pages[:2])
+    m = _FORM_8949_YEAR.search(text) or _SCHEDULE_D_YEAR.search(text)
     if m:
-        return int(m.group(1))
+        return int(_no_spaces(m.group(1)))
     years = Counter(re.findall(r"\b(20\d\d)\b", text))
     return int(years.most_common(1)[0][0]) if years else None
 
