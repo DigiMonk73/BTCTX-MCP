@@ -250,12 +250,14 @@ def test_the_check_leaves_a_citation_in_our_words_alone(fine):
 
 # The owner's 2026-12-04 decision (#924) and 2026-12-22 decision (#1203):
 # throwaway BitcoinTX test logins/AI keys on the StartOS test VM and, on the
-# Mac mini, agent-managed throwaway StartOS test passwords for the local
-# StartOS test VMs kept in a locked local folder outside every repository are
-# allowed; real passwords (Mac app, live StartOS node, GitHub, exchanges),
-# real ledgers, real backups, storing VM passwords in a repository, and
-# posting any VM name, address, password or key on GitHub remain strictly
-# forbidden, and a session's own safety rules still apply.
+# Mac mini, a throwaway StartOS password managed by the agent running the VM
+# tests for the local StartOS test VMs on the Mac mini (kept in a locked local
+# folder outside every repository; never changing what review agents do) are
+# allowed; the owner's own StartOS server, any VM with real data, real
+# passwords (Mac app, live StartOS node, GitHub, exchanges), real ledgers,
+# real backups, storing VM passwords in a repository, and posting any VM
+# name, address, password or key on GitHub remain strictly forbidden, and a
+# session's own safety rules still apply.
 def test_agent_tests_records_the_vm_test_login_rule():
     guide = (ROOT / "docs/AGENT-TESTS.md").read_text()
     by_hand = " ".join(section(guide, "What stays by hand").split())
@@ -265,12 +267,13 @@ def test_agent_tests_records_the_vm_test_login_rule():
     refused, own_rules = rest.split("- **A session's own safety rules still apply.**", 1)
 
     assert "Approved by the owner, 2026-12-04 6:23 AM Central, in chat with 2.0.4's lead" in header
-    assert "approved by the owner, 2026-12-22, in the Antigravity chat" in header
+    assert "approved by the owner, 2026-12-22 8:42 PM Central, in the project chat" in header
     for words in (
         "a session may send BitcoinTX's own test login",
         "the AI key that install generates to the StartOS test VM, by script or on BitcoinTX's own pages there",
-        "on the Mac mini, maintenance and review agents may manage and read throwaway StartOS test passwords for the local StartOS test VMs",
-        "stored only in a locked local folder outside every repository",
+        "the agent running the VM tests on the Mac mini may set, keep and read its own throwaway StartOS password for the local StartOS test VMs on the Mac mini, stored only in a locked local folder outside every repository",
+        "run StartOS backup and restore there with `start-cli`",
+        "This permission is only for the agent running the VM tests on the Mac mini: it does not change what review agents do.",
         "Test values only",
         "never repeated in an issue, a pull request, chat, a commit or the report",
         "the report says a value was shown, never the value itself",
@@ -279,16 +282,18 @@ def test_agent_tests_records_the_vm_test_login_rule():
         assert words in allowed, words
     assert not re.search(r"\breal\b", allowed.lower())
     assert "live StartOS" not in allowed
+    assert "maintenance and review agents" not in allowed
     assert "—" not in by_hand
 
     for words in (
+        "it never covers the owner's own StartOS server or any VM with real data",
         "the owner's real passwords, anywhere",
         "live StartOS node",
         "GitHub, exchanges",
         "any real ledger or real backup on a test VM",
         "storing any VM password inside a repository",
         "posting any VM name, address, password or key on GitHub, in a commit or in a report",
-        "Outside the Mac mini's local StartOS test VMs, whoever set up the VM still types its StartOS password by hand.",
+        "Outside the local StartOS test VMs on the Mac mini, whoever set up the VM still types its StartOS password by hand.",
     ):
         assert words in refused and words not in allowed, words
 
@@ -339,8 +344,8 @@ def test_agent_tests_vm_signin_and_timezone_step():
         "`curl --cacert ca.crt -s -b jar -X POST $API/settings/tax-timezone/fill -H 'Content-Type: application/json' -d '{\"timezone\":\"America/New_York\"}'`",
         'expecting `"filled":true` (at this first sign-in only; sent again later it answers `"filled":false` and changes nothing)',
         'Settings, **Account** reads "Current: America/New_York" before GLD-1',
-        "throwaway test-VM passwords only (kept in a locked local folder outside every repository for local StartOS test VMs on the Mac mini, #1203)",
-        "never the owner's real passwords (Mac app, live StartOS node, GitHub or exchanges)",
+        "throwaway test-VM passwords only (for the agent running the VM tests on the local StartOS test VMs on the Mac mini, kept in a locked local folder outside every repository, #1203; this does not change what review agents do)",
+        "never the owner's own StartOS server, any VM with real data, the owner's real passwords (Mac app, live StartOS node, GitHub or exchanges)",
         "a real ledger or real backup on a test VM",
         "any VM name, address, password or key on GitHub",
     ):
@@ -369,6 +374,7 @@ def test_agent_tests_has_no_stale_924_open_question_or_vm_ban():
         "never startos's own sign-in",
         "never the vm's startos password",
         "once the owner has run `start-cli -h $url auth login`",
+        "maintenance and review agents",
     ):
         assert stale not in guide, stale
 
@@ -378,8 +384,8 @@ def test_agent_tests_has_no_stale_924_open_question_or_vm_ban():
         .split("\n### ", 1)[0]
         .split()
     )
-    assert "throwaway test password from a locked local folder outside every repository (#1203)" in machine
-    assert "throwaway StartOS password kept in a locked local folder outside every repository, #1203" in machine
+    assert "the agent running the VM tests may read its own throwaway test password from a locked local folder outside every repository (#1203; this does not change what review agents do)" in machine
+    assert "the agent running the VM tests on the Mac mini using its own throwaway StartOS password kept in a locked local folder outside every repository, #1203" in machine
 
 
 def test_docs_state_the_no_outside_backlink_rule():

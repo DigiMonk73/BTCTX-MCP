@@ -98,15 +98,18 @@ All notable changes to BitcoinTX are documented in this file.
   (#1203):** Updated `docs/AGENT-TESTS.md` (and its rule pins in
   `backend/tests/test_agent_rules.py` and
   `backend/tests/test_gate_scripts_848.py`) to record the owner's
-  2026-12-22 approval allowing maintenance and review agents on the Mac
-  mini to manage and read throwaway StartOS test passwords for the local
-  StartOS test VMs from a locked local folder outside every repository so
-  backup/restore VM tests (`BAK-5`, `UPG-5b`, `start-cli auth login`) can
-  run end-to-end, while keeping the owner's real passwords (Mac app, live
-  StartOS node, GitHub, exchanges), real ledgers, real backups, storing VM
-  passwords in a repository, and posting any VM name, address, password, or
-  key on GitHub strictly forbidden. Docs and tests only; no app code,
-  database, `startos/`, or tax-figure changes.
+  2026-12-22 approval allowing the agent running the VM tests on the Mac
+  mini to set, keep, and read its own throwaway StartOS password for the
+  local StartOS test VMs on the Mac mini from a locked local folder outside
+  every repository and run backup and restore there with `start-cli`
+  (`BAK-5`, `UPG-5b`, `start-cli auth login`). This permission applies only
+  to the agent running the VM tests on the Mac mini, does not change what
+  review agents do, and never covers the owner's own StartOS server, any VM
+  with real data, real passwords (Mac app, live StartOS node, GitHub,
+  exchanges), real ledgers, real backups, storing VM passwords in a
+  repository, or posting any VM name, address, password, or key on GitHub.
+  Docs and tests only; no app code, database, `startos/`, or tax-figure
+  changes.
 - **2.0.5 docs read and `#1188` polish (for #1199):** Updated the CSV import
   instructions PDF (`backend/assets/csv_import_instructions.pdf`) so Step 4
   and the Troubleshooting tip match the screen's `"Import N Transactions"`

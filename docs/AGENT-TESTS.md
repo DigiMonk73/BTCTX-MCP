@@ -55,12 +55,13 @@ feeling.
 
 Everything else is for an agent; what is already a script is in [The
 golden ledger](#the-golden-ledger), "Every figure the same, by script".
-Only these need a person, so the owner's part is short and known before a
-run starts:
+Only these need a person (except the VM's StartOS password on the local
+StartOS test VMs on the Mac mini, noted in row 1 below), so the owner's
+part is short and known before a run starts:
 
 | What | Who | Steps |
 |---|---|---|
-| The VM's StartOS password, typed for a StartOS backup or its restore, and for `start-cli -H $URL auth login` once per VM | whoever set up the VM, unless using a local StartOS test VM's agent-managed throwaway password kept in a locked local folder outside every repository (#1203, below) | BAK-5 and UPG-5b only when the release changes the backup path (`scripts/gate/backup_path_changed.py`, below); WAY-1 to WAY-5, BETA-1 and CB, the rare tracks; the login before any `start-cli` step |
+| The VM's StartOS password, typed for a StartOS backup or its restore, and for `start-cli -H $URL auth login` once per VM (not needed from a person on the local StartOS test VMs on the Mac mini; see below) | whoever set up the VM (on the local StartOS test VMs on the Mac mini, the agent running the VM tests sets and reads its own throwaway password from a locked local folder outside every repository, #1203) | BAK-5 and UPG-5b only when the release changes the backup path (`scripts/gate/backup_path_changed.py`, below); WAY-1 to WAY-5, BETA-1 and CB, the rare tracks; the login before any `start-cli` step |
 | A downloaded Mac app's first open: Control-click > Open, or **Open Anyway** in System Settings | a person at the Mac | MAC-1 (`desktop/run-test-build.sh`'s launches need none: it runs its own copy, without the quarantine) |
 | The agent's own approval prompts (a tool's or a site's permission, a browser extension's) | whoever runs the agent, granting what the run needs before it starts | every track |
 | The owner's own test: the release loaded and a few basics tried on their own install, with StartOS's **My Mempool on this server** (PRC-4, which needs their synced node) | the owner | after the gate, before "merge" |
@@ -68,10 +69,10 @@ run starts:
 **The StartOS backup and restore** (BAK-5, UPG-5b): on StartOS
 0.4.3, both live under **System › Backups** (which lists the backup disk by
 its target name/label on `/dev/sda1`; earlier 0.4.x listed `/dev/sda1` under
-separate Create/Restore menu items). On the Mac mini's local StartOS test
-VMs, an agent may run these end-to-end using the VM's agent-managed
-throwaway StartOS password (#1203, below); elsewhere, whoever set up the VM
-runs them by hand. Between the backup and the agent's check, nobody runs Set Login
+separate Create/Restore menu items). On the local StartOS test VMs on the
+Mac mini, the agent running the VM tests may run these end-to-end with
+`start-cli` using its own throwaway StartOS password (#1203, below);
+elsewhere, whoever set up the VM runs them by hand. Between the backup and the agent's check, nobody runs Set Login
 Credentials or signs in to BitcoinTX: its login isn't needed, and the
 restore is checked against the login it backed up (#936).
 
@@ -127,11 +128,12 @@ No longer a person's:
 - Signing the VM's browser in to BitcoinTX (INS-3's login, then LCK-2's,
   after INS-5, AUTH-5, BAK-4 and LCK-2): see **Test logins and AI keys on
   the test VM**, below (#924).
-- Using a local StartOS test VM's throwaway StartOS password on the Mac
-  mini (for `start-cli auth login`, BAK-5, UPG-5b and StartOS
-  backup/restore tracks, kept only in a locked local folder outside every
-  repository; never a live StartOS node): see **Test logins and AI keys on
-  the test VM**, below (#1203).
+- Using a local StartOS test VM's throwaway StartOS password by the agent
+  running the VM tests on the Mac mini (for `start-cli auth login`, BAK-5,
+  UPG-5b and StartOS backup/restore tracks, kept only in a locked local
+  folder outside every repository; this does not change what review agents
+  do, and never covers the owner's own StartOS server or any VM with real
+  data): see **Test logins and AI keys on the test VM**, below (#1203).
 - Quitting the installed BitcoinTX or BitcoinTX Preview before a Mac
   launch, and logging in to it again after: the test build runs as a copy
   with a bundle id of its own, so it never shares their web view storage
@@ -147,31 +149,36 @@ No longer BLOCKED on the VM:
 **Test logins and AI keys on the test VM** (#924; local test-VM StartOS
 passwords: #1203). Approved by the owner, 2026-12-04 6:23 AM Central, in
 chat with 2.0.4's lead (BitcoinTX test logins and AI keys), and approved
-by the owner, 2026-12-22, in the Antigravity chat (agent-managed
-throwaway StartOS test-VM passwords on the Mac mini):
+by the owner, 2026-12-22 8:42 PM Central, in the project chat (the agent
+running the VM tests may set and keep its own StartOS password on the
+local StartOS test VMs on the Mac mini, stored in a locked folder outside
+every repository, and run backup and restore there with `start-cli`):
 - **Allowed:**
   - a session may send BitcoinTX's own test login (a throwaway password
     made for a test ledger on the VM) and the AI key that install
     generates to the StartOS test VM, by script or on BitcoinTX's own
     pages there;
-  - on the Mac mini, maintenance and review agents may manage and read
-    throwaway StartOS test passwords for the local StartOS test VMs
-    (`StartOS test`, `StartOS 0.4.2 pre-sdk5`), stored only in a locked
-    local folder outside every repository, so full backup/restore VM
-    tests (BAK-5, UPG-5b, `0.4.2 -> 0.4.3` restore, `start-cli auth login`
-    and the rare tracks) can run end-to-end without waiting on a person.
+  - the agent running the VM tests on the Mac mini may set, keep and read
+    its own throwaway StartOS password for the local StartOS test VMs on
+    the Mac mini, stored only in a locked local folder outside every
+    repository, and run StartOS backup and restore there with `start-cli`
+    (BAK-5, UPG-5b, `0.4.2 -> 0.4.3` restore, `start-cli auth login` and
+    the rare tracks) without waiting on a person. This permission is only
+    for the agent running the VM tests on the Mac mini: it does not change
+    what review agents do.
   Test values only: made in the session, kept in that locked local folder
   outside every repository, or read from the project's fixtures, never
   repeated in an issue, a pull request, chat, a commit or the report (the
   report says a value was shown, never the value itself; the script
   route's session cookie counts as a test value too).
-- **Still strictly forbidden:** the owner's real passwords, anywhere (the
-  Mac app, any live StartOS node, GitHub, exchanges or any other
-  account); any real ledger or real backup on a test VM; storing any
-  VM password inside a repository; or posting any VM name, address,
-  password or key on GitHub, in a commit or in a report. Outside the Mac
-  mini's local StartOS test VMs, whoever set up the VM still types its
-  StartOS password by hand.
+- **Still strictly forbidden:** it never covers the owner's own StartOS
+  server or any VM with real data; the owner's real passwords, anywhere
+  (the Mac app, any live StartOS node, GitHub, exchanges or any other
+  account); any real ledger or real backup on a test VM; storing any VM
+  password inside a repository; or posting any VM name, address, password
+  or key on GitHub, in a commit or in a report. Outside the local StartOS
+  test VMs on the Mac mini, whoever set up the VM still types its StartOS
+  password by hand.
 - **A session's own safety rules still apply.** If a session's rules stop
   it from typing a password into a page not on the Mac itself, it sends
   the test login by script instead (for example, logging in with curl and
@@ -256,12 +263,13 @@ names the release walk's corrections.
   0.4.2 or later; 2.0.2, start-sdk 4.0.0, on 0.4.1 or later). Finish
   StartOS setup, then snapshot it as `clean`. Tracks A and B each start
   from `clean`. A StartOS backup and its restore ask for the VM's StartOS
-  password: on the Mac mini's local StartOS test VMs, an agent may read the
-  VM's throwaway test password from a locked local folder outside every
-  repository (#1203); elsewhere (or where a session's own rules forbid it),
-  the person who set up the VM types it, and without them those steps are
-  marked BLOCKED. BAK-5 and UPG-5b run only when the release changes the
-  backup path (What stays by hand).
+  password: on the local StartOS test VMs on the Mac mini, the agent
+  running the VM tests may read its own throwaway test password from a
+  locked local folder outside every repository (#1203; this does not change
+  what review agents do); elsewhere (or where a session's own rules forbid
+  it), the person who set up the VM types it, and without them those steps
+  are marked BLOCKED. BAK-5 and UPG-5b run only when the release changes
+  the backup path (What stays by hand).
 - **Optional services on the VM:** Tor (PRC-3, PRC-3b). Mempool (PRC-4) needs a
   synced Bitcoin node, so skip it unless the VM has one.
 - **Your browser runs in `America/New_York`.** The transaction form reads
@@ -291,8 +299,9 @@ names the release walk's corrections.
   it in UTM (an APFS clone, no extra space).
 - `start-cli` (the release CI uses, `start-cli_aarch64-macos`) drives the
   VM once `start-cli -H $URL auth login` has run (by the person who set up
-  the VM, or by an agent using the local test VM's throwaway StartOS
-  password kept in a locked local folder outside every repository, #1203). Note that
+  the VM, or by the agent running the VM tests on the Mac mini using its
+  own throwaway StartOS password kept in a locked local folder outside every
+  repository, #1203). Note that
   `start-cli` 3.0.0 targets StartOS 0.4.3 and later and cannot talk to a
   0.4.2 server (`websocket upgrade failed: unexpected status code: 200 OK`):
   keep `start-cli` 2.8.0 beside it when driving a 0.4.2 VM. It needs
@@ -510,8 +519,10 @@ it answers `"filled":false` and changes nothing); either way, Settings,
 **Account** reads "Current: America/New_York" before GLD-1. Every limit in
 **Test logins and AI keys on the test VM** under
 [What stays by hand](#what-stays-by-hand) applies: throwaway test-VM
-passwords only (kept in a locked local folder outside every repository for
-local StartOS test VMs on the Mac mini, #1203), never the owner's real
+passwords only (for the agent running the VM tests on the local StartOS
+test VMs on the Mac mini, kept in a locked local folder outside every
+repository, #1203; this does not change what review agents do), never the
+owner's own StartOS server, any VM with real data, the owner's real
 passwords (Mac app, live StartOS node, GitHub or exchanges), a real ledger
 or real backup on a test VM, or any VM name, address, password or key on
 GitHub.
