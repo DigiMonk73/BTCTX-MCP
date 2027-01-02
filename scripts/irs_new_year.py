@@ -62,10 +62,18 @@ def say(ok: bool, msg: str) -> bool:
     return ok
 
 
+_DRAFT_PATTERNS = (
+    # Match word-split "DR AFT" (pypdf 7.x, #1063) without matching words like OVERDRAFT.
+    re.compile(r"\bD\s*R\s*A\s*F\s*T\b"),
+    # Also match the IRS draft stamps if pypdf joins DRAFT to its neighbouring word (#1175).
+    re.compile(r"\bD\s*R\s*A\s*F\s*T\s*A\s*S\s*O\s*F\b"),
+    re.compile(r"\bO\s*N\s*L\s*Y\s*D\s*R\s*A\s*F\s*T\b"),
+)
+
+
 def is_draft(path: Path) -> bool:
-    text = " ".join((p.extract_text() or "") for p in PdfReader(str(path)).pages[:2])
-    # Match word-split "DR AFT" (pypdf 7.x, #1063) without matching words like OVERDRAFT
-    return bool(re.search(r"\bD\s*R\s*A\s*F\s*T\b", text)) or has_phrase(text, DRAFT_MARK) or "irs-dft" in str(path)
+    text = "\n".join((p.extract_text() or "") for p in PdfReader(str(path)).pages[:2])
+    return any(p.search(text) for p in _DRAFT_PATTERNS) or has_phrase(text, DRAFT_MARK) or "irs-dft" in str(path)
 
 
 def download(year: int, dest: Path) -> bool:
