@@ -313,11 +313,13 @@ def watch(tmp_path, monkeypatch):
 
 def _follows_the_figures_rule(body):
     """A new year's forms follow the figures rule (AGENTS.md, "Reviews"):
-    the printed forms checked; no existing figure moved, Claude merges; an
+    the printed forms checked; no existing figure moved, the lead merges; an
     existing figure in a different box or line, the owner's OK on the
     before-and-after. Never the owner's "merge" on the code."""
     assert "the figures rule" in body and "test_printed_forms.py" in body
-    assert "Claude merges it" in body and "before-and-after" in body
+    assert "For the maintenance lead:" in body
+    assert "the lead merges it" in body and "before-and-after" in body
+    assert "Claude" not in body
     assert "so it waits for the owner's" not in body
 
 
@@ -338,7 +340,9 @@ def test_the_watch_notices_a_revised_draft(watch):
     shutil.copytree(irs["draft"], draft_forms.SHIPPED_DIR / str(YEAR))
     with open(irs["draft"] / "f8949.pdf", "ab") as f:
         f.write(b"\n% the IRS's revision\n")
-    assert [s["title"] for s in script.due()] == [f"IRS forms: ship the {YEAR} draft as the preview (the IRS revised it)"]
+    steps = script.due()
+    assert [s["title"] for s in steps] == [f"IRS forms: ship the {YEAR} draft as the preview (the IRS revised it)"]
+    _follows_the_figures_rule(steps[0]["body"])
 
 
 def test_the_watch_asks_for_the_final_forms(watch, tmp_path):

@@ -563,10 +563,11 @@ def test_grok_review_guide_systematizes_pr_checks():
 
     # Nowhere is Claude Code's review still required.
     for path in ("AGENTS.md", "docs/GROK-REVIEW.md", "docs/HOW-CHANGES-FLOW.md", LEAD, "docs/TESTING.md",
-                 "docs/IRS_ANNUAL_FORM_UPDATE.md", "docs/MAINTENANCE.md", "docs/RELEASING.md"):
+                 "docs/IRS_ANNUAL_FORM_UPDATE.md", "docs/MAINTENANCE.md", "docs/RELEASING.md",
+                 "scripts/irs_new_year.py"):
         text = " ".join((ROOT / path).read_text().split())
         for stale in ("**Claude Code** reviews too", "until the owner ends", "where it reviews too",
-                      "Claude's review", "Claude merges"):
+                      "Claude's review", "Claude merges", "For Claude:"):
             assert stale not in text, f"{path}: {stale}"
 
     # No stale "2.0.5 trial" or leftover "fresh Claude" in live workflow docs.

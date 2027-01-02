@@ -13,6 +13,16 @@ All notable changes to BitcoinTX are documented in this file.
   backend, database, or tax-figure changes.
 
 ### Fixed
+- **IRS forms watch issue wording and two-page `is_draft` boundary pin
+  (#1235):** Updated `scripts/irs_new_year.py` (`FORMS_RULE`, `FINAL_DUE`,
+  and `DRAFT_DUE`) from `"For Claude"` / `"Claude merges it"` to
+  role-neutral lead wording (`"For the maintenance lead"` / `"the lead
+  merges it"`), matching `AGENTS.md` and `docs/MAINTENANCE-LEAD.md`, and
+  pinned the wording in `test_draft_forms.py` and `test_agent_rules.py`.
+  Added a two-page raw-`TJ` boundary test (`OVER` / `DRAFT`) in
+  `test_draft_form_phrases_1063.py` pinning `is_draft`'s `"\n".join(...)`
+  page separator. Tooling and tests only; no shipped IRS templates,
+  printed forms, app code, database, `startos/`, or tax-figure changes.
 - **Start9 watch & backlink tooling follow-ups (#1183):** Aligned
   `scripts/start9-watch.sh` and `scripts/monday-report.sh` on an explicit
   control- and invisible-character strip class
