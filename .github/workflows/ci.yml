@@ -85,7 +85,7 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - name: Install dependencies
@@ -125,7 +125,7 @@ jobs:
       # Node runs the StartOS package's error-reading code in
       # test_startos_action_errors_465.py and test_startos_ai_preview_721.py
       # (type stripping: 22.6 or later)
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - name: Install dependencies
@@ -228,7 +228,7 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -301,7 +301,7 @@ jobs:
           python-version: "3.13"
           cache: pip
       - run: pip install --require-hashes -r backend/requirements.txt
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -426,7 +426,7 @@ jobs:
         working-directory: startos
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # npm ci builds diskusage (bitcoin-core-startos, via mempool-startos)
           # from source: a Node whose headers can't build it fails here (#32)
@@ -484,7 +484,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # npm ci builds diskusage (bitcoin-core-startos, via mempool-startos)
           # from source: a Node whose headers can't build it fails here (#32)
@@ -496,7 +496,7 @@ jobs:
       # takes the image with `docker image save --platform`, and from 2.4
       # makes the SquashFS image itself: no squashfs-tools
       - name: Docker (current release, containerd image store for multi-arch)
-        uses: docker/setup-docker-action@3f1ab1ab0e29231562e4db4ca600c1a49653bac6 # v5.7.0
+        uses: docker/setup-docker-action@73d4724fbf5a35e09681793722cf06186c27f833 # v5.8.0
         with:
           daemon-config: '{"features":{"containerd-snapshotter":true}}'
       - name: start-cli
@@ -543,7 +543,7 @@ jobs:
       # Temporary exceptions for unpatched pillow==13.0.0 (#1194) and deferred pypdf==7.1.1 (#1065); see docs/MAINTENANCE.md ("Audit scope").
       - run: pip-audit --disable-pip --ignore-vuln CVE-2026-137940 --ignore-vuln GHSA-vxwm-8m4v-3m2w --ignore-vuln GHSA-8228-3pmm-p2wh --ignore-vuln GHSA-q8xc-gmv4-62h9 --ignore-vuln GHSA-q6rc-4jr6-xr5p --ignore-vuln GHSA-qhwx-25gm-r8w7 --ignore-vuln GHSA-cqgj-xrgp-fjxw --ignore-vuln GHSA-897p-rv66-3vvf --ignore-vuln GHSA-rvrg-hgq3-7xhv --ignore-vuln GHSA-rv89-cpj4-746j -r backend/requirements.txt -r desktop/requirements.txt -r .github/release-tools/requirements.txt
       - run: pip-audit -r requirements-dev.txt
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - run: cd frontend && npm audit --audit-level=high
@@ -580,7 +580,7 @@ jobs:
         id: python
         with:
           python-version: "3.13"  # the Mac app's, on purpose and tested (#284): the newest in ci.yml's matrix
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - name: Build the app (BitcoinTX, or BitcoinTX Preview for a pre-release)
